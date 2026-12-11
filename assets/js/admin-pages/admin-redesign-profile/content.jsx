@@ -16,7 +16,15 @@ import { arrowLeft } from '@wordpress/icons';
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { applyColorScheme, withColorScheme } from '../../admin-shared/color-scheme';
 import { AdoptedNotices, ClassicViewLink, LegacySections, SaveBar, list } from '../../admin-shared/core-settings';
-import { SchemaSections, toDataFormField, toSections, toValidity, writeClassicFields } from '../../admin-shared/schema-form';
+import {
+	ErrorList,
+	SchemaSections,
+	toDataFormField,
+	toSections,
+	toValidity,
+	useRevealValidity,
+	writeClassicFields,
+} from '../../admin-shared/schema-form';
 import useNotices from '../../admin-shared/use-notices';
 import AppPasswords from './app-passwords';
 import '@wordpress/dataviews/build-style/style.css';
@@ -211,24 +219,8 @@ const ProfileStage = () => {
 
 	const validity = useMemo(() => toValidity(ERRORS.filter((error) => FIELD_IDS.has(error.field)), SECTIONS), []);
 
-	/*
-	 * DataForm shows a field's error once the field is touched or reports itself invalid. These
-	 * come from the server, so ask every field to report, which puts each message under its own.
-	 */
 	const stageRef = useRef(null);
-	useEffect(() => {
-		if (!validity) {
-			return undefined;
-		}
-
-		const timer = window.setTimeout(() => {
-			stageRef.current
-				?.querySelectorAll('.admin-redesign-settings-sections :is(input, textarea, select)')
-				.forEach((control) => control.checkValidity());
-		});
-
-		return () => window.clearTimeout(timer);
-	}, [validity]);
+	useRevealValidity(stageRef, validity);
 
 	// Errors about a plugin's fields go under those fields, as on the Settings screens.
 	const pluginErrors = useMemo(
@@ -330,27 +322,19 @@ const ProfileStage = () => {
 					</div>
 				</div>
 
-				{ERRORS.length > 0 && (
-					<Notice status="error" isDismissible={false} className="admin-redesign-profile__notice">
-						<p>
-							{sprintf(
-								/* translators: %d: number of problems. */
-								_n(
-									'The profile wasn’t saved. %d thing needs fixing:',
-									'The profile wasn’t saved. %d things need fixing:',
-									ERRORS.length,
-									'admin-redesign-exploration',
-								),
-								ERRORS.length,
-							)}
-						</p>
-						<ul>
-							{ERRORS.map((error) => (
-								<li key={`${error.field}-${error.message}`}>{error.message}</li>
-							))}
-						</ul>
-					</Notice>
-				)}
+				<ErrorList
+					errors={ERRORS}
+					heading={sprintf(
+						/* translators: %d: number of problems. */
+						_n(
+							'The profile wasn’t saved. %d thing needs fixing:',
+							'The profile wasn’t saved. %d things need fixing:',
+							ERRORS.length,
+							'admin-redesign-exploration',
+						),
+						ERRORS.length,
+					)}
+				/>
 
 				<SchemaSections
 					sections={SECTIONS}

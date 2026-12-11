@@ -11,7 +11,7 @@
 import { createInterpolateElement, useState, useCallback, useMemo, useRef } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { Spinner } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { withColorScheme } from '../../admin-shared/color-scheme';
@@ -25,11 +25,14 @@ import {
 	list,
 } from '../../admin-shared/core-settings';
 import {
+	ErrorList,
 	SchemaSections,
 	fromStored,
 	toDataFormField,
 	toSections,
 	toStored,
+	toValidity,
+	useRevealValidity,
 	writeClassicFields,
 } from '../../admin-shared/schema-form';
 import useNotices from '../../admin-shared/use-notices';
@@ -41,6 +44,23 @@ const FIELDS = list(CONFIG.fields);
 
 const DATAFORM_FIELDS = FIELDS.map(toDataFormField);
 const SECTIONS = toSections(CONFIG.sections);
+
+/*
+ * Errors a classic save came back with (Add User): the page's own fields show theirs inline,
+ * and the rest go under the plugin field they name.
+ */
+const FIELD_IDS = new Set(FIELDS.map((field) => field.id));
+const ERRORS = list(CONFIG.errors);
+const VALIDITY = toValidity(ERRORS.filter((error) => FIELD_IDS.has(error.field)), SECTIONS);
+const SETTINGS_ERRORS = [
+	...list(CONFIG.settingsErrors),
+	...ERRORS.filter((error) => !FIELD_IDS.has(error.field)).map((error) => ({
+		setting: error.field,
+		code: error.field,
+		message: error.message,
+		type: 'error',
+	})),
+];
 
 const CoreSettingsStage = () => {
 	const { record, hasResolved, isRestDirty } = useSelect((select) => {
@@ -61,7 +81,10 @@ const CoreSettingsStage = () => {
 	const { notifySuccess, notifyError } = useNotices();
 
 	const [classicValues, setClassicValues] = useState(() => CONFIG.values ?? {});
-	const [isClassicDirty, setIsClassicDirty] = useState(false);
+	const [isClassicDirty, setIsClassicDirty] = useState(ERRORS.length > 0);
+	const stageRef = useRef(null);
+
+	useRevealValidity(stageRef, VALIDITY);
 	const [isLegacyDirty, setIsLegacyDirty] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
 	const [invalidControls, setInvalidControls] = useState([]);
@@ -162,20 +185,39 @@ const CoreSettingsStage = () => {
 					: CONFIG.description
 			}
 			actions={<ClassicViewLink url={CONFIG.classicUrl} />}
-			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} />}
+			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} label={CONFIG.saveLabel} />}
 		>
-			<div className="admin-redesign-core-settings">
+			<div ref={stageRef} className="admin-redesign-core-settings">
 				<AdoptedNotices legacyElementId={CONFIG.legacyElementId} />
+				<ErrorList
+					errors={ERRORS}
+					heading={sprintf(
+						/* translators: %d: number of problems. */
+						_n(
+							'Nothing was saved. %d thing needs fixing:',
+							'Nothing was saved. %d things need fixing:',
+							ERRORS.length,
+							'admin-redesign-exploration',
+						),
+						ERRORS.length,
+					)}
+				/>
 				<ErrorSummary invalid={invalidControls} />
 				{hasResolved && (IS_CLASSIC || record) ? (
-					<SchemaSections sections={SECTIONS} fields={DATAFORM_FIELDS} data={formData} onChange={onChange} />
+					<SchemaSections
+						sections={SECTIONS}
+						fields={DATAFORM_FIELDS}
+						data={formData}
+						onChange={onChange}
+						validity={VALIDITY}
+					/>
 				) : (
 					<Spinner />
 				)}
 				{hasForm && (
 					<LegacySections
 						legacyElementId={CONFIG.legacyElementId}
-						settingsErrors={CONFIG.settingsErrors}
+						settingsErrors={SETTINGS_ERRORS}
 						onChange={onLegacyChange}
 						onErrors={setInvalidControls}
 						formRef={legacyFormRef}

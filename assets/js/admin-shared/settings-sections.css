@@ -131,3 +131,13 @@
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-md);
 }
+
+/* The errors a save came back with, at the top of the page. */
+.admin-redesign-schema-errors {
+	margin-block: 0 var(--wpds-dimension-gap-lg, 16px);
+}
+
+.admin-redesign-schema-errors ul {
+	list-style: disc;
+	margin: 0 0 0 1.5em;
+}

@@ -14,9 +14,9 @@
  * - `postAs: [ … ]` sends the value under several names (a password and its confirmation).
  */
 
-import { createInterpolateElement, useId } from '@wordpress/element';
+import { createInterpolateElement, useEffect, useId } from '@wordpress/element';
 import { DataForm } from '@wordpress/dataviews';
-import { Button } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 
 import SettingsSection from './settings-section';
 import { docLink, list, row } from './core-settings';
@@ -266,6 +266,49 @@ export const toValidity = (errors, sections = []) => {
 	);
 
 	return validity;
+};
+
+/**
+ * The errors a save came back with, listed at the top of the page.
+ *
+ * @param {object} props         Props.
+ * @param {Array}  props.errors  `{ field, message }` pairs.
+ * @param {string} props.heading What happened, in a sentence.
+ * @returns {object|null} The summary.
+ */
+export const ErrorList = ({ errors, heading }) =>
+	errors.length ? (
+		<Notice status="error" isDismissible={false} className="admin-redesign-schema-errors">
+			<p>{heading}</p>
+			<ul>
+				{errors.map((error) => (
+					<li key={`${error.field}-${error.message}`}>{error.message}</li>
+				))}
+			</ul>
+		</Notice>
+	) : null;
+
+/**
+ * Show server errors under their fields as soon as the page renders. DataForm shows a field's
+ * error once it is touched or reports itself invalid, so every field is asked to report.
+ *
+ * @param {object} ref      Ref to an element around the sections.
+ * @param {object} validity DataForm validity.
+ */
+export const useRevealValidity = (ref, validity) => {
+	useEffect(() => {
+		if (!validity) {
+			return undefined;
+		}
+
+		const timer = window.setTimeout(() => {
+			ref.current
+				?.querySelectorAll('.admin-redesign-settings-sections :is(input, textarea, select)')
+				.forEach((control) => control.checkValidity());
+		});
+
+		return () => window.clearTimeout(timer);
+	}, [ref, validity]);
 };
 
 /**

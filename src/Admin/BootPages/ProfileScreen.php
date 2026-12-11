@@ -340,6 +340,59 @@ class ProfileScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * The language select core offers when other languages are installed, with the value for a
+	 * stored locale. Null when only English is.
+	 *
+	 * @param string $locale Stored locale.
+	 *
+	 * @return array{field: array<string, mixed>, value: string}|null
+	 */
+	public static function get_language_field( string $locale ): ?array {
+		$languages = get_available_languages();
+
+		if ( ! $languages ) {
+			return null;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/translation-install.php';
+
+		$translations = wp_get_available_translations();
+		$elements     = [
+			[
+				'value' => 'site-default',
+				'label' => _x( 'Site Default', 'default site language' ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's own string.
+			],
+			[
+				'value' => '',
+				'label' => 'English (United States)',
+			],
+		];
+
+		foreach ( $languages as $available ) {
+			$elements[] = [
+				'value' => $available,
+				'label' => (string) ( $translations[ $available ]['native_name'] ?? $available ),
+			];
+		}
+
+		if ( 'en_US' === $locale ) {
+			$locale = '';
+		} elseif ( '' === $locale || ! in_array( $locale, $languages, true ) ) {
+			$locale = 'site-default';
+		}
+
+		return [
+			'field' => [
+				'id'       => 'locale',
+				'label'    => __( 'Language', 'admin-redesign-exploration' ),
+				'type'     => 'select',
+				'elements' => $elements,
+			],
+			'value' => $locale,
+		];
+	}
+
+	/**
 	 * Sections and fields, as core's form has them.
 	 *
 	 * @param WP_User $user Person.
@@ -528,45 +581,11 @@ class ProfileScreen extends AbstractInPlaceScreen {
 			$preferences[]                = 'infinite_scrolling';
 		}
 
-		$languages = get_available_languages();
+		$language = self::get_language_field( (string) $user->locale );
 
-		if ( $languages ) {
-			require_once ABSPATH . 'wp-admin/includes/translation-install.php';
-
-			$translations = wp_get_available_translations();
-			$elements     = [
-				[
-					'value' => 'site-default',
-					'label' => _x( 'Site Default', 'default site language' ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's own string.
-				],
-				[
-					'value' => '',
-					'label' => 'English (United States)',
-				],
-			];
-
-			foreach ( $languages as $locale ) {
-				$elements[] = [
-					'value' => $locale,
-					'label' => (string) ( $translations[ $locale ]['native_name'] ?? $locale ),
-				];
-			}
-
-			$locale = $user->locale;
-
-			if ( 'en_US' === $locale ) {
-				$locale = '';
-			} elseif ( '' === $locale || ! in_array( $locale, $languages, true ) ) {
-				$locale = 'site-default';
-			}
-
-			$fields[]         = [
-				'id'       => 'locale',
-				'label'    => __( 'Language', 'admin-redesign-exploration' ),
-				'type'     => 'select',
-				'elements' => $elements,
-			];
-			$values['locale'] = $locale;
+		if ( $language ) {
+			$fields[]         = $language['field'];
+			$values['locale'] = $language['value'];
 			array_unshift( $preferences, 'locale' );
 		}
 
