@@ -1,5 +1,11 @@
 # admin-redesign
 
+## 0.4.1
+
+### Patch Changes
+
+- [#16](https://github.com/fabiankaegy/wp-admin-redesign-exploration/pull/16) [`97a32b2`](https://github.com/fabiankaegy/wp-admin-redesign-exploration/commit/97a32b2f311d96d8e6e58713a5a850f05abaebf7) Thanks [@fabiankaegy](https://github.com/fabiankaegy)! - The split view drops its column of views: the list and the preview are two panels beside the admin menu.
+
 ## 0.4.0
 
 ### Minor Changes
