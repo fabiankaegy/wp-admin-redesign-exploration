@@ -24,6 +24,23 @@
 
 /* stylelint-disable selector-max-id -- core's admin menu CSS and colour schemes are `#adminmenu` ID selectors; only IDs beat them */
 
+/*
+ * ── A boot page's backdrop, in the scheme's colour ──
+ *
+ * Core's boot layout paints the area around the content frame from its own map of
+ * the nine core schemes, which is close to the menu's colour but not the same, and
+ * knows nothing of any other scheme. It also copies that colour onto `body`. Both
+ * take the skin's background instead, so menu, toolbar and backdrop are one surface
+ * whatever the scheme. The layout element's classes are hashed per build
+ * (`<hash>__layout`); the attribute selectors match that suffix, not a hash,
+ * and the `:not()` keeps it to the outermost match: components inside the
+ * page (DataForm's input wrappers among them) end in `__layout` too.
+ */
+body:has(.boot-layout-container),
+.boot-layout-container :is([class$="__layout"], [class*="__layout "]):not(:is([class$="__layout"], [class*="__layout "]) *) {
+	background-color: var(--admin-redesign-skin-bg) !important;
+}
+
 @media screen and (min-width: 783px) {
 
 	#adminmenumain :is(#adminmenuback, #adminmenuwrap, #adminmenu) {

@@ -25,11 +25,19 @@
 
 /* stylelint-disable selector-max-id -- core's toolbar CSS is `#wpadminbar` ID selectors; only IDs beat them */
 
-:root {
+/*
+ * The skin's colours. `ColorSchemes` overrides `-bg`, `-fg` and `-accent` with the
+ * person's admin colour scheme; everything else is derived from those three, so a light
+ * scheme (dark text on a pale menu) works without rules of its own.
+ *
+ * On `body`, not `:root`: core sets `--wp-admin-theme-color` per `body.admin-color-*`, and a
+ * property declared on `:root` would resolve it there, before the scheme's value applies.
+ */
+body {
 	--admin-redesign-skin-bg: var(--wpds-color-foreground-content-neutral);
 	--admin-redesign-skin-fg: var(--wpds-color-foreground-interactive-neutral-strong);
 	--admin-redesign-skin-fg-muted: color-mix(in sRGB, var(--admin-redesign-skin-fg) 70%, transparent);
-	--admin-redesign-skin-hover: var(--wpds-color-background-interactive-neutral-strong);
+	--admin-redesign-skin-hover: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
 	--admin-redesign-skin-divider: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
 	--admin-redesign-skin-badge: color-mix(in sRGB, var(--admin-redesign-skin-fg) 16%, transparent);
 	--admin-redesign-skin-accent: var(--wp-admin-theme-color);
@@ -661,3 +669,29 @@
 		}
 	}
 }
+
+/*
+ * ── The colour scheme switcher in the account menu ──
+ * Each scheme's backdrop with its accent in the corner, like the profile
+ * screen's swatches but one dot; the current scheme gets a check.
+ */
+#wpadminbar .admin-redesign-scheme-swatch {
+	background: linear-gradient(135deg, var(--swatch-bg) 55%, var(--swatch-accent) 55%);
+	block-size: 14px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px color-mix(in sRGB, var(--admin-redesign-skin-fg) 25%, transparent);
+	display: inline-block;
+	inline-size: 14px;
+	margin-inline-end: var(--wpds-dimension-gap-sm);
+	vertical-align: -2px;
+}
+
+#wpadminbar > #wp-toolbar .admin-redesign-scheme-current > .ab-item::after {
+	color: currentcolor;
+	content: "\2713";
+	font: inherit;
+	margin-inline-start: auto;
+	opacity: 1;
+	padding-inline-start: var(--wpds-dimension-gap-md);
+}
+

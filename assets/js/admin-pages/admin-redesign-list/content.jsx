@@ -37,6 +37,7 @@ import useNotices from '../../admin-shared/use-notices';
 import useEntityConfig from '../../admin-shared/entity-config';
 import useUpdateField from './use-update-field';
 import SavedFilters from './saved-filters/shelf';
+import ViewsNav from './views-nav';
 import ClassicViewCommand from './commands';
 import { HeaderActionsSlot, PageExtrasSlot } from './slots';
 import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './view-url';
@@ -474,6 +475,7 @@ const ListStage = ({ coreActions }) => {
 		<AdminPageLayout
 			title={CONFIG.pageTitle || __('All items', 'admin-redesign-exploration')}
 			subtitle={subtitle}
+			navigation={<ViewsNav view={view} onChangeView={onChangeView} />}
 			actions={actionsRegion}
 			// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
 			// would otherwise double up with it (see boot-layout.css).

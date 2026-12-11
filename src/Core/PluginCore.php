@@ -27,6 +27,7 @@ class PluginCore {
 		\AdminRedesign\Admin\ChromeSkin::class,
 		\AdminRedesign\Admin\ClassicChrome::class,
 		\AdminRedesign\Admin\ClassicListNotice::class,
+		\AdminRedesign\Admin\ColorSchemes::class,
 		\AdminRedesign\Admin\ScreenManager::class,
 		\AdminRedesign\Admin\TermEditReturnLink::class,
 		\AdminRedesign\Admin\TermScreenManager::class,

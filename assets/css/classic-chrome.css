@@ -51,7 +51,7 @@
 
 /* ── Backdrop — the dark area the stage floats on ── */
 #wpwrap {
-	background: var(--wpds-color-foreground-content-neutral);
+	background: var(--admin-redesign-skin-bg, var(--wpds-color-foreground-content-neutral));
 }
 
 /* ── The stage — every classic admin page's content area, flush top/start,
