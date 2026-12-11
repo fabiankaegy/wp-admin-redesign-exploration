@@ -174,7 +174,9 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
  * heavier rule of its own, hence the repeated class.
  */
 .dataforms-layouts__wrapper :is(label, legend):not(.components-toggle-control__label),
-.dataforms-layouts__wrapper .components-input-control__label.components-input-control__label.components-input-control__label {
+.dataforms-layouts__wrapper .components-input-control__label.components-input-control__label.components-input-control__label,
+.admin-redesign-screen__confirm :is(.components-base-control__label, legend),
+.admin-redesign-screen__confirm .components-input-control__label.components-input-control__label.components-input-control__label {
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-md);
 	font-weight: 500;

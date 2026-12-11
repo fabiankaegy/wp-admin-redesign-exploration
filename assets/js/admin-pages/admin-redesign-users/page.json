@@ -1,0 +1,6 @@
+{
+	"title": "Users",
+	"capability": "list_users",
+	"modes": ["wp-admin"],
+	"restPreload": [["/wp/v2/users", "OPTIONS"]]
+}

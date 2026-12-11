@@ -64,6 +64,9 @@ class Settings {
 		Constants::SCREEN_OPTIONS_MEDIA,
 		Constants::SCREEN_OPTIONS_PERMALINK,
 		Constants::SCREEN_OPTIONS_PRIVACY,
+		Constants::SCREEN_USERS,
+		Constants::SCREEN_USER_NEW,
+		Constants::SCREEN_PROFILE,
 	];
 
 	/**

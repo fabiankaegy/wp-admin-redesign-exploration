@@ -209,6 +209,27 @@ class Constants {
 	public const SCREEN_OPTIONS_PRIVACY = 'options_privacy';
 
 	/**
+	 * Settings record key for Users → All Users.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_USERS = 'users';
+
+	/**
+	 * Settings record key for Users → Add User.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_USER_NEW = 'user_new';
+
+	/**
+	 * Settings record key for Profile, and Edit User.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PROFILE = 'profile';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

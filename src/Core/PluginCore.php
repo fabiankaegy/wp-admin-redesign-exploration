@@ -29,6 +29,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
 		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ThemesScreen::class,
+		\AdminRedesign\Admin\BootPages\UsersScreen::class,
 		\AdminRedesign\Admin\BootPages\WritingSettingsScreen::class,
 		\AdminRedesign\Admin\ChromeSkin::class,
 		\AdminRedesign\Admin\ClassicChrome::class,
