@@ -257,6 +257,11 @@ class SettingsScreen implements ModuleInterface {
 				'label'      => __( 'Themes', 'admin-redesign-exploration' ),
 				'classicUrl' => ThemesScreen::get_classic_url(),
 			],
+			[
+				'key'        => Constants::SCREEN_OPTIONS_GENERAL,
+				'label'      => __( 'General Settings', 'admin-redesign-exploration' ),
+				'classicUrl' => GeneralSettingsScreen::get_classic_url(),
+			],
 		];
 	}
 

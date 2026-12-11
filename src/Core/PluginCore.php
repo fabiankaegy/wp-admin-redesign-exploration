@@ -20,6 +20,7 @@ class PluginCore {
 	 * @var array<int, class-string<ModuleInterface>>
 	 */
 	private const MODULES = [
+		\AdminRedesign\Admin\BootPages\GeneralSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
 		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ThemesScreen::class,

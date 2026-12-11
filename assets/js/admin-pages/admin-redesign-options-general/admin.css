@@ -1,0 +1,68 @@
+/**
+ * Settings → General styles.
+ *
+ * Page chrome comes from assets/js/admin-shared/boot-layout.css. One column
+ * capped at 44rem so values sit beside their labels, one flex gap for the
+ * rhythm between notices, cards and the classic sections.
+ */
+
+.admin-redesign-general-settings {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-xl);
+	max-inline-size: 44rem;
+}
+
+.admin-redesign-general-settings > .components-notice,
+.admin-redesign-general-settings__notices .notice {
+	margin: 0;
+}
+
+.admin-redesign-general-settings__notices {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-general-settings__notices:empty {
+	display: none;
+}
+
+/* Matches the DataForm cards above it: same surface, stroke and radius. */
+.admin-redesign-general-settings__legacy {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-general-settings__legacy-title {
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	margin: 0;
+}
+
+.admin-redesign-general-settings__legacy-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: var(--wpds-dimension-gap-xs) 0 0;
+}
+
+/*
+ * The plugin markup itself stays classic: wp-admin's own form-table styles,
+ * which is what its authors tested against. Only its outer spacing is reset,
+ * and section headings get the card's sub-heading weight.
+ */
+.admin-redesign-legacy-settings .form-table {
+	margin-block: var(--wpds-dimension-gap-md) 0;
+}
+
+.admin-redesign-legacy-settings h2 {
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	margin-block: var(--wpds-dimension-gap-xl) 0;
+}
+
+.admin-redesign-legacy-settings .form-table th {
+	padding-inline-start: 0;
+	inline-size: 160px;
+}

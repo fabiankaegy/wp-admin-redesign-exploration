@@ -54,7 +54,7 @@ class Settings {
 	 *
 	 * @var string[]
 	 */
-	public const SCREENS = [ Constants::SCREEN_PLUGINS, Constants::SCREEN_THEMES ];
+	public const SCREENS = [ Constants::SCREEN_PLUGINS, Constants::SCREEN_THEMES, Constants::SCREEN_OPTIONS_GENERAL ];
 
 	/**
 	 * Prefix a taxonomy's record key gets.

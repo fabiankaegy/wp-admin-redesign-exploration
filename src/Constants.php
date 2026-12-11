@@ -160,6 +160,20 @@ class Constants {
 	public const SCREEN_THEMES = 'themes';
 
 	/**
+	 * Settings-record key for the Settings → General screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_GENERAL = 'options_general';
+
+	/**
+	 * Slug of the generated boot page that renders Settings → General in place.
+	 *
+	 * @var string
+	 */
+	public const OPTIONS_GENERAL_PAGE_SLUG = 'admin-redesign-options-general';
+
+	/**
 	 * Default page size, and the ceiling the REST controller clamps `perPage` to.
 	 *
 	 * @var int
