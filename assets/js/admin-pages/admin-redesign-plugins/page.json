@@ -1,0 +1,6 @@
+{
+	"title": "Plugins",
+	"capability": "activate_plugins",
+	"modes": ["wp-admin"],
+	"restPreload": ["/wp/v2/plugins?context=edit", ["/wp/v2/plugins", "OPTIONS"]]
+}

@@ -1,0 +1,121 @@
+/**
+ * The record drawer, and the shell of the forms inside it.
+ *
+ * Shared by every screen that edits a record without leaving the list: the
+ * post list's quick edit and the term screens' add/edit drawer. Imported by
+ * `record-drawer.jsx`, so a screen that uses the drawer gets the CSS with
+ * it. The term screens' split-view pane uses the same form shell.
+ *
+ * The drawer itself (`@wordpress/ui`'s `Drawer`) brings its own surface,
+ * header, footer, backdrop and slide; nothing here restyles or animates it.
+ *
+ * The `quick-edit` classes are a contract between a host and the form it
+ * holds: a form that splits itself into `__body` and `__actions` gets a
+ * scrolling body and a pinned actions row (`term-form.jsx` does, for the
+ * pane). Quick edit uses the drawer's own `Content` and `Footer` instead.
+ */
+
+/* The drawer ------------------------------------------------------------ */
+
+/* The term form brings its own scrolling body and actions row, so it sits
+ * under the drawer's header directly and takes the rest of the height.
+ */
+.admin-redesign-term-drawer {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-redesign-term-drawer > .admin-redesign__quick-edit {
+	flex: 1;
+}
+
+/* wp-admin never resets box-sizing, so the term form's full-width actions
+ * row and its 24px padding would overflow the drawer and clip Save.
+ */
+.admin-redesign-drawer .admin-redesign__quick-edit,
+.admin-redesign-drawer .admin-redesign__quick-edit *,
+.admin-redesign-drawer .admin-redesign__quick-edit *::before,
+.admin-redesign-drawer .admin-redesign__quick-edit *::after {
+	box-sizing: border-box;
+}
+
+/* The drawer portals to the body at z-index 1000000003, above everything
+ * wp-admin layers on top of a page. Anything opened from inside it has to
+ * come up above it: the classic media modal (an image meta field), the
+ * components `Modal` (the term delete confirmation) and components popovers
+ * (dropdown controls). The modal goes above its own backdrop.
+ */
+body:has(.admin-redesign-drawer) .media-modal-backdrop {
+	z-index: 1000000010;
+}
+
+body:has(.admin-redesign-drawer) .media-modal {
+	z-index: 1000000011;
+}
+
+body:has(.admin-redesign-drawer) .components-modal__screen-overlay,
+body:has(.admin-redesign-drawer) .components-popover {
+	z-index: 1000000012;
+}
+
+/* The form shell -------------------------------------------------------- */
+
+.admin-redesign__quick-edit {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* Quick edit's form, inside the drawer's own scrolling `Content`. */
+.admin-redesign-quick-edit-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+/* Loading, or the record could not be read. */
+.admin-redesign__quick-edit-state {
+	display: flex;
+	justify-content: center;
+	padding-block: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__quick-edit-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__quick-edit-actions {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	flex-shrink: 0;
+	margin-block-start: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+/* DataForm's flat (`regular`) top-level layout sets its `gap` as an inline
+ * style through `@wordpress/ui`'s Stack, reading `--wpds-dimension-gap-lg`
+ * (16px by default): a value no stylesheet rule can outrank directly, so
+ * the rhythm is tuned through the custom property that inline value reads
+ * (wp-boot-admin-pages gotcha 32). One continuous form needs more air
+ * between fields than that default, so each field still reads as its own
+ * control rather than a line in a list. Two classes outrank the `:root`
+ * rule that defines the token, whichever stylesheet loads last.
+ */
+:is(.admin-redesign__quick-edit, .admin-redesign-quick-edit-form) .dataforms-layouts__wrapper {
+	/* Scoped on purpose: DataForm spaces fields by gap-lg, and this form needs xl (see above) */
+	--wpds-dimension-gap-lg: var(--wpds-dimension-gap-xl);
+}
+
+/* Long labels in a narrow drawer: let text wrap rather than squeezing the
+ * input next to it.
+ */
+:is(.admin-redesign__quick-edit, .admin-redesign-quick-edit-form) .dataforms-layouts-regular__field-label {
+	text-wrap: pretty;
+}

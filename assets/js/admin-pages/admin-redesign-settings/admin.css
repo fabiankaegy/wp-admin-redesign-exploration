@@ -1,0 +1,45 @@
+/**
+ * Settings page styles.
+ *
+ * Folded into dist/modules/settings/content.css by the build. The page
+ * chrome — header, scroll region, save footer, notes, section titles —
+ * comes from assets/js/admin-shared/boot-layout.css.
+ */
+
+/* ── Cards grid ──
+ * One card today, but the grid is the layout the page grows into: each
+ * top-level card becomes a cell, two-up where there is room. The
+ * container-query root is the content region, not the viewport.
+ */
+.admin-redesign-settings__cards {
+	align-items: start;
+	display: grid;
+	gap: var(--wpds-dimension-gap-xl);
+	grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+}
+
+/* Grid children default to `min-width: auto`, which lets a long
+ * description push the card wider than its track.
+ */
+.admin-redesign-settings__cards > .dataforms-layouts__wrapper {
+	min-inline-size: 0;
+}
+
+/* ── DataForm field overrides ──
+ * Classnames here are the dataviews >= 14 set: the card layout was rebuilt
+ * on `@wordpress/ui`, so `…-card__field-header` / `…-card__field-header-
+ * label` / `…-card__field-control` no longer exist. The card header content
+ * is `…-card__field-header-content`; the controls inside a card are ordinary
+ * `regular` layout fields.
+ */
+.dataforms-layouts-card__field-header-content {
+	white-space: nowrap;
+}
+
+/* A toggle row's label is the sentence "Use DataViews for Posts", which is
+ * longer than DataForm's default label column wants to be — let it wrap
+ * instead of squeezing the control.
+ */
+.admin-redesign-settings__cards .dataforms-layouts-regular__field-label {
+	text-wrap: pretty;
+}

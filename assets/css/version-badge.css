@@ -1,0 +1,129 @@
+/* ── Floating version-info badge ──
+ * Replaces the WordPress version readout `#wpfooter` used to carry, now that
+ * `ClassicChrome` hides the footer on every classic screen it frames and
+ * boot pages never render one at all (see `classic-chrome.css`'s header
+ * comment). Fixed to the viewport so it appears identically over the classic
+ * frame's dark `#wpwrap` backdrop and over boot's own dark `.boot-layout`
+ * backdrop.
+ *
+ * Styled as a quiet Apple-style info affordance rather than a chip: a
+ * thin-stroke outline "i" glyph, muted and semi-transparent at rest, with no
+ * background, border box, or shadow of its own — a mid-gray glyph at partial
+ * opacity is legible enough on both the white stage and the dark gutter
+ * without competing for attention the way a solid, high-contrast badge would.
+ * The 24×24px button is a hit-area only; the visible SVG glyph inside it is
+ * smaller (16×16px), matching the "generous tap target, small mark" shape of
+ * a native iOS/macOS info button.
+ *
+ * The tooltip's declarations are copied from core's own `.components-tooltip`
+ * (`wp-includes/css/dist/components/style.css`) rather than reused — classic
+ * screens carry no React, so there is no live `.components-tooltip` element
+ * to defer to — so the badge's tooltip looks identical to every other
+ * tooltip in wp-admin. Core's values are mapped to the nearest WordPress
+ * 7.1 design tokens (`--wpds-*`), with no fallbacks: the plugin requires
+ * 7.1, which always ships them.
+ */
+
+/* Below wp-admin's modal/overlay layer (~100000), above the framed stage. */
+.admin-redesign-version-badge {
+	inset-block-end: var(--wpds-dimension-gap-md);
+	inset-inline-end: var(--wpds-dimension-gap-md);
+	position: fixed;
+	z-index: 9990;
+}
+
+.admin-redesign-version-badge__button {
+	align-items: center;
+	background: transparent;
+	block-size: 24px;
+	border: 0;
+	border-radius: 50%;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	cursor: help;
+	display: flex;
+	inline-size: 24px;
+	justify-content: center;
+	opacity: 0.6;
+	padding: 0;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: background-color 120ms ease, opacity 120ms ease;
+	}
+}
+
+/* A faint neutral wash, not a light/dark-specific tint, since the button
+ * sits on both the white stage and the dark gutter.
+ */
+.admin-redesign-version-badge__button:focus-visible {
+	background: color-mix(in sRGB, var(--wpds-color-stroke-surface-neutral-strong) 20%, transparent);
+	opacity: 1;
+	outline: 2px solid var(--wpds-color-stroke-surface-brand);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign-version-badge__button:hover {
+		background: color-mix(in sRGB, var(--wpds-color-stroke-surface-neutral-strong) 20%, transparent);
+		opacity: 1;
+	}
+}
+
+.admin-redesign-version-badge__icon {
+	display: block;
+}
+
+/* Copied from core's `.components-tooltip` (`@wordpress/components`), so a
+ * classic screen with no React gets the same tooltip everywhere else in
+ * wp-admin renders.
+ */
+.admin-redesign-version-badge__tooltip {
+	background: var(--wpds-color-background-interactive-neutral-strong);
+	border-radius: var(--wpds-border-radius-md);
+	box-shadow: 0 1px 2px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 5%, transparent), 0 2px 3px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 4%, transparent), 0 6px 6px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 3%, transparent), 0 8px 8px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 2%, transparent);
+	color: var(--wpds-color-foreground-interactive-neutral-strong);
+	display: flex;
+	flex-direction: column;
+	font-family: -apple-system, system-ui, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: var(--wpds-typography-font-size-sm);
+	gap: calc(var(--wpds-dimension-gap-xs) / 2);
+	inset-block-end: calc(100% + var(--wpds-dimension-gap-sm));
+	inset-inline-end: 0;
+	line-height: 1.4;
+	opacity: 0;
+	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	pointer-events: none;
+	position: absolute;
+	text-align: center;
+	visibility: hidden;
+	white-space: nowrap;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: opacity 120ms ease, visibility 120ms ease;
+	}
+}
+
+.admin-redesign-version-badge__button:focus-visible + .admin-redesign-version-badge__tooltip {
+	opacity: 1;
+	visibility: visible;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign-version-badge__button:hover + .admin-redesign-version-badge__tooltip {
+		opacity: 1;
+		visibility: visible;
+	}
+}
+
+.admin-redesign-version-badge__item {
+	display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.admin-redesign-version-badge__button,
+	.admin-redesign-version-badge__tooltip {
+		transition: none;
+	}
+}

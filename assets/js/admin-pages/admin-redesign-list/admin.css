@@ -1,0 +1,425 @@
+/**
+ * List page styles.
+ *
+ * Imported by the list's content module, so the build folds it into
+ * dist/modules/list/content.css, which ListScreen enqueues alongside the
+ * module. Page-scoped by design: nothing here loads on any other admin
+ * screen. The page header, scroll region and inline notices come from
+ * assets/js/admin-shared/boot-layout.css; the chrome this screen shares
+ * with the term screens — the flex column, the title and parent cells,
+ * the empty state, the confirm modal, the row-actions override — comes
+ * from assets/js/admin-shared/dataviews-screen.css, imported by
+ * content.jsx BEFORE this file so anything here can still override it.
+ *
+ * Two things to know before editing:
+ *
+ * 1. DataViews' own CSS is injected as an inline style element at
+ *    script-module EVALUATION time, i.e. after every classic stylesheet,
+ *    so cascade order cannot be relied on. Overrides here match or exceed
+ *    the specificity of the actual selector they are fighting, rather than
+ *    assuming they load later.
+ * 2. Responsiveness is container queries, not media queries: collapsing
+ *    the admin menu changes the width available to this region without
+ *    changing the viewport at all. The container root is
+ *    `.admin-redesign-boot-content`.
+ */
+
+/* Split view ------------------------------------------------------------ */
+
+/* The `list` layout is a two-pane screen, the way the Site Editor's Pages
+ * screen is: a narrow record list on the left, the selected item rendered
+ * full-size on the right. The panes are siblings in a row rather than the
+ * preview being nested in the list, so the list keeps its own scroll
+ * region and the preview keeps its own.
+ */
+.admin-redesign__views--split {
+	flex-direction: row;
+	gap: 0;
+}
+
+.admin-redesign__views--split .admin-redesign__records {
+	border-inline-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	flex: 0 0 420px;
+	max-inline-size: 100%;
+	min-inline-size: 0;
+}
+
+.admin-redesign__preview {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+	padding: var(--wpds-dimension-padding-lg);
+	position: relative;
+}
+
+/* The canvas frame. BlockPreview renders its own iframe inside this, so the
+ * rounded corners have to clip it — `overflow: hidden` rather than a radius
+ * on the frame alone.
+ */
+.admin-redesign__preview-canvas {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	box-shadow: 0 1px 3px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 6%, transparent);
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow: hidden;
+	position: relative;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: border-color 120ms ease, box-shadow 120ms ease;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.admin-redesign__preview-canvas {
+		transition: none;
+	}
+}
+
+.admin-redesign__preview-canvas > .block-editor-block-preview__container,
+.admin-redesign__preview-canvas > .components-disabled {
+	flex: 1;
+	min-block-size: 0;
+}
+
+/* Entering the editor -------------------------------------------------- */
+
+/* The whole canvas is one link into the block editor. BlockPreview's
+ * contents are inert, so a transparent overlay can own every pointer event
+ * without anything underneath competing for it.
+ */
+.admin-redesign__preview-enter {
+	align-items: flex-end;
+	border-radius: inherit;
+	display: flex;
+	inset: 0;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-lg);
+	position: absolute;
+	z-index: 2;
+}
+
+.admin-redesign__preview-canvas:focus-within {
+	border-color: var(--wpds-color-stroke-interactive-brand);
+	box-shadow: 0 2px 8px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 12%, transparent);
+}
+
+@media (hover: hover) {
+
+	.admin-redesign__preview-canvas:hover {
+		border-color: var(--wpds-color-stroke-interactive-brand);
+		box-shadow: 0 2px 8px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 12%, transparent);
+	}
+}
+
+/* The focus ring goes on the FRAME, not on the overlay: the overlay is the
+ * size of the canvas, so its own ring would be indistinguishable from the
+ * border it sits inside.
+ */
+.admin-redesign__preview-enter:focus-visible {
+	outline: 2px solid transparent;
+}
+
+.admin-redesign__preview-canvas:has(.admin-redesign__preview-enter:focus-visible) {
+	outline: 2px solid var(--wpds-color-stroke-focus);
+	outline-offset: 2px;
+}
+
+/* A quiet pill rather than a full scrim: the point of the canvas is to read
+ * the page, so the affordance appears on hover and focus and otherwise
+ * stays out of the way.
+ */
+.admin-redesign__preview-enter-label {
+	background: var(--wpds-color-background-interactive-brand-strong);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-interactive-neutral-strong);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: 500;
+	line-height: 1;
+	opacity: 0;
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: opacity 120ms ease;
+	}
+}
+
+.admin-redesign__preview-enter:focus-visible .admin-redesign__preview-enter-label {
+	opacity: 1;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign__preview-enter:hover .admin-redesign__preview-enter-label {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.admin-redesign__preview-enter-label {
+		transition: none;
+	}
+}
+
+/* Loading and placeholder states ----------------------------------------- */
+
+.admin-redesign__preview-loading {
+	align-items: center;
+	display: flex;
+	flex: 1;
+	justify-content: center;
+	min-block-size: 200px;
+}
+
+.admin-redesign__preview-placeholder {
+	align-items: center;
+	display: flex;
+	flex: 1;
+	justify-content: center;
+	min-block-size: 200px;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__preview-placeholder p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+	text-align: center;
+}
+
+/* Below roughly a laptop's worth of content width there is no room for two
+ * panes, so the preview stands down and the record list takes the whole
+ * region — the same trade the Site Editor makes on a narrow screen. A
+ * container query, not a media query: collapsing the admin menu changes the
+ * width available here without changing the viewport.
+ */
+@container (max-width: 960px) {
+
+	.admin-redesign__views--split {
+		flex-direction: column;
+	}
+
+	.admin-redesign__views--split .admin-redesign__records {
+		border-inline-end: 0;
+		flex: 1;
+	}
+
+	.admin-redesign__preview {
+		display: none;
+	}
+}
+
+/* Hierarchy ------------------------------------------------------------- */
+
+/* A child row's indent. DataViews prints one em dash per level of depth in
+ * front of the title, which is exactly what the classic pages table did — the
+ * accumulating dashes ARE the indentation. All this does is make them read as
+ * structure rather than as content: muted, evenly spaced, and not selectable,
+ * so copying a run of titles does not carry a row of dashes with it.
+ *
+ * `ch` rather than `px`: the unit is the width of one character in the current
+ * font, so every level indents by the same amount the dash itself occupies and
+ * the titles line up in a column whatever the density setting does to the font
+ * size.
+ */
+.admin-redesign .dataviews-view-table__level {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex: none;
+	letter-spacing: 0.5ch;
+	opacity: 0.6;
+	user-select: none;
+	white-space: pre;
+}
+
+/* Fields ---------------------------------------------------------------- */
+
+.admin-redesign__terms {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Status reads as a quiet pill rather than a coloured badge: on a list
+ * where most rows are published, colouring every row's status turns the
+ * status column into noise. Only the states that need attention get a
+ * tint.
+ */
+.admin-redesign__status {
+	border-radius: var(--wpds-border-radius-sm);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm);
+	padding: calc(var(--wpds-dimension-padding-xs) / 2) var(--wpds-dimension-padding-xs);
+	white-space: nowrap;
+}
+
+.admin-redesign__status.is-draft,
+.admin-redesign__status.is-pending {
+	background: var(--wpds-color-background-surface-warning-weak);
+	color: var(--wpds-color-foreground-content-caution-weak);
+}
+
+.admin-redesign__status.is-future {
+	background: var(--wpds-color-background-surface-info-weak);
+	color: var(--wp-admin-theme-color);
+}
+
+.admin-redesign__status.is-trash {
+	background: var(--wpds-color-background-surface-error-weak);
+	color: var(--wpds-color-foreground-content-error);
+}
+
+/* The grid draws a grey media placeholder unconditionally when a row has
+ * no media, which on a list where most items have no featured image is a
+ * wall of grey rectangles. The empty thumbnail in
+ * admin-shared/meta-fields.css is the intentional one.
+ */
+.dataviews-view-grid__media--placeholder {
+	display: none;
+}
+
+/* Grid card live previews ------------------------------------------------ */
+
+/* The grid layout's `mediaField` slot (see layouts.js's `livePreviews`
+ * flag and card-preview.jsx). DataViews' own `.dataviews-view-grid__media`
+ * wrapper already reserves the box — fixed aspect ratio, `overflow:
+ * hidden`, rounded corners — before this ever renders, which is what
+ * keeps the placeholder-to-preview swap from shifting the card: this only
+ * has to fill the box it is handed, never define its own size.
+ */
+.admin-redesign__card-preview {
+	block-size: 100%;
+	inline-size: 100%;
+	position: relative;
+}
+
+.admin-redesign__card-preview > .block-editor-block-preview__container,
+.admin-redesign__card-preview > .components-disabled {
+	block-size: 100%;
+}
+
+.admin-redesign__card-preview-image {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+.admin-redesign__card-preview-placeholder {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 100%;
+	inline-size: 100%;
+}
+
+/* Saved filters --------------------------------------------------------- */
+
+.admin-redesign__saved-filters {
+	align-items: center;
+	display: flex;
+	position: relative;
+}
+
+.admin-redesign__saved-filters-badge {
+	background: var(--wpds-color-background-surface-brand);
+	border-radius: var(--wpds-border-radius-lg);
+	color: var(--wpds-color-foreground-interactive-neutral-strong);
+	font-size: var(--wpds-typography-font-size-xs);
+	line-height: 1;
+	margin-block-start: calc(var(--wpds-dimension-gap-sm) * -1);
+	margin-inline-start: calc(var(--wpds-dimension-gap-xs) * -1);
+	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-xs);
+	pointer-events: none;
+}
+
+.admin-redesign__saved-filters-shelf {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	inline-size: 320px;
+	max-block-size: 60vh;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign__saved-filters-shelf-header {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+}
+
+.admin-redesign__saved-filters-shelf-header h2 {
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 600;
+	margin: 0;
+}
+
+.admin-redesign__saved-filters-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign__saved-filters-item {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	justify-content: space-between;
+	margin: 0;
+}
+
+.admin-redesign__saved-filters-apply {
+	flex: 1;
+	justify-content: flex-start;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.admin-redesign__saved-filters-item-actions,
+.admin-redesign__saved-filters-rename-actions {
+	display: flex;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign__saved-filters-rename {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	inline-size: 100%;
+}
+
+.admin-redesign__saved-filters-shelf-footer {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign__saved-filters-empty,
+.admin-redesign__saved-filters-hint {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	margin: 0;
+}
+
+/* Narrow containers ----------------------------------------------------- */
+
+/* Below roughly a tablet's worth of content width a 320px popover starts
+ * overhanging the region it is anchored in, so it gives up its fixed
+ * width and takes what is there.
+ */
+@container (max-width: 600px) {
+
+	.admin-redesign__saved-filters-shelf {
+		inline-size: auto;
+		min-inline-size: 260px;
+	}
+}
