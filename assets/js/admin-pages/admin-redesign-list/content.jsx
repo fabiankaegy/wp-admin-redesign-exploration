@@ -43,7 +43,6 @@ import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './vi
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
-import ViewsNav from './views-nav';
 import EditPanel from './edit-panel';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
@@ -402,8 +401,8 @@ const ListStage = ({ coreActions }) => {
 	);
 
 	/*
-	 * The split view is the Site Editor's Pages screen: the screen's views in a dark column, the
-	 * list in a panel, and the selected item previewed in a second panel. The title and the way
+	 * The split view is the Site Editor's Pages screen beside the admin menu: the list in a panel
+	 * and the selected item previewed in a second panel, on the dark frame. The title and the way
 	 * to add one move into the list's own header.
 	 */
 	if (isSplitPreview) {
@@ -412,8 +411,6 @@ const ListStage = ({ coreActions }) => {
 				<ClassicViewCommand />
 
 				<div className="admin-redesign-split">
-					<ViewsNav view={view} onChangeView={onChangeView} />
-
 					<section className="admin-redesign-split__list admin-redesign">
 						<header className="admin-redesign-split__list-header">
 							<h2>{CONFIG.pageTitle}</h2>
