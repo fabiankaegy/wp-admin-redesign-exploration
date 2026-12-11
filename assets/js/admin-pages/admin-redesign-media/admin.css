@@ -513,6 +513,11 @@ body.admin-redesign-scheme-dark .admin-redesign-media__details .components-butto
 	color: var(--wpds-color-foreground-interactive-brand);
 }
 
+/* Icon buttons (close, copy, the reset in "Attached to") turn the accent on hover: the same step. */
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
 body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button.is-tertiary:not(.is-destructive) {
 	border-color: transparent;
 }
