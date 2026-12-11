@@ -43,6 +43,7 @@ import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './vi
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
+import ViewsNav from './views-nav';
 import EditPanel from './edit-panel';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
@@ -358,6 +359,94 @@ const ListStage = ({ coreActions }) => {
 		</>
 	);
 
+	const dataViews = (
+		<DataViews
+			data={items}
+			fields={fields}
+			view={shownView}
+			onChangeView={onChangeView}
+			actions={actions}
+			defaultLayouts={defaultLayouts}
+			// Totals come from core's X-WP-Total / X-WP-TotalPages.
+			paginationInfo={paginationInfo}
+			isLoading={isLoading}
+			getItemId={(item) => String(item.id)}
+			/*
+			 * The row's depth in the tree, which DataViews draws as the
+			 * classic `— —` indent in front of the title. Only consulted
+			 * when the view has `showLevels` on, and the endpoint only sends
+			 * a `level` when it drew a tree — so a flat page reads as zero
+			 * either way.
+			 */
+			getItemLevel={(item) => item?.level ?? 0}
+			selection={selection}
+			onChangeSelection={setSelection}
+			searchLabel={sprintf(
+				/* translators: %s: lowercase singular post type name. */
+				__('Search %s', 'admin-redesign-exploration'),
+				CONFIG.singularLabel,
+			)}
+			config={{ perPageSizes: [10, 20, 50, 100] }}
+			empty={<EmptyState isFiltered={isFiltered} />}
+		/>
+	);
+
+	const errorState = (
+		<div className="admin-redesign__no-results">
+			<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
+			<p>{error}</p>
+			<Button variant="secondary" onClick={refresh}>
+				{__('Try again', 'admin-redesign-exploration')}
+			</Button>
+		</div>
+	);
+
+	/*
+	 * The split view is the Site Editor's Pages screen: the screen's views in a dark column, the
+	 * list in a panel, and the selected item previewed in a second panel. The title and the way
+	 * to add one move into the list's own header.
+	 */
+	if (isSplitPreview) {
+		return (
+			<div className="admin-redesign-boot admin-redesign-boot--split">
+				<ClassicViewCommand />
+
+				<div className="admin-redesign-split">
+					<ViewsNav view={view} onChangeView={onChangeView} />
+
+					<section className="admin-redesign-split__list admin-redesign">
+						<header className="admin-redesign-split__list-header">
+							<h2>{CONFIG.pageTitle}</h2>
+							{canEdit() && !CONFIG.hideDefaultNewButton && (
+								<Button variant="primary" size="compact" href={getNewUrl()}>
+									{sprintf(
+										/* translators: %s: singular post type name. */
+										__('Add %s', 'admin-redesign-exploration'),
+										CONFIG.singularLabel,
+									)}
+								</Button>
+							)}
+						</header>
+						{error ? errorState : <div className="admin-redesign__records">{dataViews}</div>}
+					</section>
+
+					<div className="admin-redesign-split__preview">
+						{items.length > 0 && <PreviewPane item={selectedItem} />}
+					</div>
+				</div>
+
+				<PageExtrasSlot />
+
+				<EditPanel
+					item={editing}
+					onSaved={onQuickEditSaved}
+					onClose={closeQuickEdit}
+					onError={notifyError}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<AdminPageLayout
 			title={CONFIG.pageTitle || __('All items', 'admin-redesign-exploration')}
@@ -370,15 +459,7 @@ const ListStage = ({ coreActions }) => {
 			<ClassicViewCommand />
 
 			<div className="admin-redesign">
-				{error && (
-					<div className="admin-redesign__no-results">
-						<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
-						<p>{error}</p>
-						<Button variant="secondary" onClick={refresh}>
-							{__('Try again', 'admin-redesign-exploration')}
-						</Button>
-					</div>
-				)}
+				{error && errorState}
 
 				{!error && (
 					<div
@@ -389,37 +470,7 @@ const ListStage = ({ coreActions }) => {
 						}
 					>
 						<div className="admin-redesign__records">
-							<DataViews
-								data={items}
-								fields={fields}
-								view={shownView}
-								onChangeView={onChangeView}
-								actions={actions}
-								defaultLayouts={defaultLayouts}
-								// Totals come from X-WP-Total / X-WP-TotalPages on every response.
-								// When the server did not count, the page count reaches one past
-								// this page, so "next" stays available until the last one.
-								paginationInfo={paginationInfo}
-								isLoading={isLoading}
-								getItemId={(item) => String(item.id)}
-								/*
-								 * The row's depth in the tree, which DataViews draws as the
-								 * classic `— —` indent in front of the title. Only consulted
-								 * when the view has `showLevels` on, and the endpoint only sends
-								 * a `level` when it drew a tree — so a flat page reads as zero
-								 * either way.
-								 */
-								getItemLevel={(item) => item?.level ?? 0}
-								selection={selection}
-								onChangeSelection={setSelection}
-								searchLabel={sprintf(
-									/* translators: %s: lowercase singular post type name. */
-									__('Search %s', 'admin-redesign-exploration'),
-									CONFIG.singularLabel,
-								)}
-								config={{ perPageSizes: [10, 20, 50, 100] }}
-								empty={<EmptyState isFiltered={isFiltered} />}
-							/>
+							{dataViews}
 						</div>
 
 						{/* Nothing to preview when nothing matched — the empty state inside

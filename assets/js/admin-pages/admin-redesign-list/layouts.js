@@ -148,23 +148,17 @@ function builtInLayouts() {
 			 * plugin's own layout can opt into (or out of) the preview pane.
 			 */
 			splitPreview: true,
-			/*
-			 * The description line is the author, not the date: the list layout renders
-			 * `descriptionField` verbatim and does NOT exclude it from `fields`, so a field used
-			 * as the description must stay out of the default column list or it renders twice.
-			 * Between the two candidates the author reads as a description ("Jane Doe" under a
-			 * headline) while the date belongs with status as a metadata column.
-			 */
+			// The Site Editor's rows: the thumbnail, the title, and author and status under it.
 			view: {
 				titleField: 'title',
 				mediaField: 'featured_media',
-				descriptionField: 'author',
+				descriptionField: undefined,
 				showMedia: true,
 				layout: {
 					density: 'balanced',
 				},
 			},
-			fields: () => ['status', 'date'],
+			fields: () => ['author', 'status'],
 		},
 	};
 }

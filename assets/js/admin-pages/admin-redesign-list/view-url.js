@@ -435,7 +435,13 @@ export function viewFromSearch(search = {}) {
 	}
 
 	const layoutView = getLayoutView(type);
-	const configView = getViewConfig().defaultView;
+	/*
+	 * The configured view and the remembered one each describe one layout: the columns of a table
+	 * are not the fields of a list. Each applies only when the view opens in the layout it was
+	 * written for; any other layout opens with its own defaults.
+	 */
+	const configType = getViewConfig().resting.type ?? DEFAULT_LAYOUT_TYPE;
+	const configView = type === configType ? getViewConfig().defaultView : {};
 	/*
 	 * The field-shaped half of the persisted view only — the three keys destructured away were
 	 * already resolved above, where an explicit URL param outranks the preference. Spreading them
@@ -445,8 +451,10 @@ export function viewFromSearch(search = {}) {
 		type: _persistedType,
 		perPage: _persistedPerPage,
 		sort: _persistedSort,
-		...persisted
+		...remembered
 	} = getPersistedView();
+	const persisted =
+		!_persistedType || _persistedType === type ? remembered : {};
 
 	return withLevels({
 		type,

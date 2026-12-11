@@ -71,6 +71,12 @@ Table, grid and a split view with a live preview of the selected post. Titles ed
 
 ![The Posts screen as a DataViews table with title, author and status columns](docs/screenshots/posts.png)
 
+## The split view
+
+The list layout works like the Site Editor's Pages screen: the screen's views in a dark column, the list in a panel, and the selected item previewed in a second panel. The views are core's `view_list` for the post type where it has one, otherwise one per registered status; picking one sets the status filter.
+
+![The split view: views on the left, the list in the middle, the preview on the right](docs/screenshots/split-view.png)
+
 ## Term screens with the form beside the list
 
 Categories, Tags and custom taxonomies open as a list of terms with the selected term's form on the right.
