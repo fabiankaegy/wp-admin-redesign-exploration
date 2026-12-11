@@ -30,18 +30,13 @@
 
 namespace AdminRedesign\Admin\BootPages;
 
-use AdminRedesign\Settings;
-use AdminRedesign\Framework\Module;
-use AdminRedesign\Framework\ModuleInterface;
 
 /**
  * AbstractCoreSettingsScreen.
  *
  * @package AdminRedesign\Admin\BootPages
  */
-abstract class AbstractCoreSettingsScreen implements ModuleInterface {
-
-	use Module;
+abstract class AbstractCoreSettingsScreen extends AbstractInPlaceScreen {
 
 	/**
 	 * POST field that marks a submission as coming from the plugin-sections form.
@@ -65,39 +60,14 @@ abstract class AbstractCoreSettingsScreen implements ModuleInterface {
 	public const GENERIC_PAGE = 'admin-redesign-core-settings';
 
 	/**
-	 * Whether this request is the one the page took over.
-	 *
-	 * @var bool
-	 */
-	protected bool $is_taking_over = false;
-
-	/**
 	 * Settings API page and `option_page`, e.g. `reading`.
 	 *
 	 * @return string
 	 */
 	abstract protected function option_page(): string;
 
-	/**
-	 * The classic screen's file, e.g. `options-reading.php`.
-	 *
-	 * @return string
-	 */
-	abstract protected function screen_file(): string;
 
-	/**
-	 * Key of this screen's switch in Settings → Admin DataViews.
-	 *
-	 * @return string
-	 */
-	abstract public function screen_key(): string;
 
-	/**
-	 * Screen title, core's own string.
-	 *
-	 * @return string
-	 */
-	abstract public function title(): string;
 
 	/**
 	 * What the app draws: `description`, `sections`, `fields`, and for `classic` the current
@@ -161,23 +131,7 @@ abstract class AbstractCoreSettingsScreen implements ModuleInterface {
 		return [ 'default' ];
 	}
 
-	/**
-	 * Capability the screen needs.
-	 *
-	 * @return string
-	 */
-	protected function capability(): string {
-		return 'manage_options';
-	}
 
-	/**
-	 * Whether this GET is the screen's main view (and not a tab or step the classic screen keeps).
-	 *
-	 * @return bool
-	 */
-	protected function is_main_view(): bool {
-		return true;
-	}
 
 	/**
 	 * For `classic`: the hidden fields core's handler checks (nonce, action), printed in the form.
@@ -193,46 +147,38 @@ abstract class AbstractCoreSettingsScreen implements ModuleInterface {
 	 */
 	protected function render_after_form(): void {}
 
-	/**
-	 * Hooks of a subclass's own, registered with the rest.
-	 *
-	 * @return void
-	 */
-	protected function register_extra(): void {}
+
+
 
 	/**
-	 * Can this module be registered? Outside the admin too: REST requests need the settings.
+	 * Settings screens sit under Settings.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public function can_register(): bool {
-		return ! ( is_multisite() && is_network_admin() );
+	protected function parent_file(): string {
+		return 'options-general.php';
 	}
 
 	/**
-	 * Register hooks.
+	 * The settings the app reads and writes, and the narrowing of a plugin-form save. Registered
+	 * outside the admin too: REST requests need the settings. A screen adding its own hooks calls
+	 * this first.
 	 *
 	 * @return void
 	 */
-	public function register(): void {
-		if ( ! Settings::is_enabled( $this->screen_key() ) ) {
-			return;
-		}
-
+	protected function register_extra(): void {
 		add_action( 'init', [ $this, 'register_rest_settings' ] );
 		add_filter( 'allowed_options', [ $this, 'filter_allowed_options' ], PHP_INT_MAX );
-		$this->register_extra();
+	}
 
-		if ( ! is_admin() || ! $this->is_boot_supported() ) {
-			return;
-		}
-
-		$handle = $this->handle();
-
-		add_action( 'load-' . $this->screen_file(), [ $this, 'take_over' ], PHP_INT_MAX );
-		add_filter( $handle . '_is_current_page', [ $this, 'is_current_page' ] );
-		add_filter( $handle . '_style_dependencies', [ $this, 'filter_style_dependencies' ] );
-		add_action( $handle . '_init', [ $this, 'enqueue_config' ] );
+	/**
+	 * The form plugins print into, then anything else the screen needs.
+	 *
+	 * @return void
+	 */
+	protected function render_server_markup(): void {
+		$this->render_form();
+		$this->render_after_form();
 	}
 
 	/**
@@ -273,65 +219,7 @@ abstract class AbstractCoreSettingsScreen implements ModuleInterface {
 		return $allowed_options;
 	}
 
-	/**
-	 * Print the boot page in place of the classic screen, then stop.
-	 *
-	 * @return void
-	 */
-	public function take_over(): void {
-		if ( ! $this->should_take_over() ) {
-			return;
-		}
 
-		global $title, $parent_file, $submenu_file;
-
-		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- what the classic screen itself sets before the header.
-		$title        = $this->title();
-		$parent_file  = 'options-general.php';
-		$submenu_file = $this->screen_file();
-		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
-
-		$this->is_taking_over = true;
-
-		require_once ABSPATH . 'wp-admin/admin-header.php';
-
-		/*
-		 * common.js moves admin notices after `.wp-header-end`, or else after the first
-		 * `.wrap h1` — which is the page's hidden no-JavaScript fallback. Give it the marker so
-		 * notices stay where the app can find and adopt them.
-		 */
-		echo '<hr class="wp-header-end" hidden />';
-
-		$this->render_form();
-		$this->render_after_form();
-		call_user_func( $this->render_function() );
-
-		// Keep common.js from moving the no-JavaScript notice out of its hidden wrapper, where
-		// the app would mistake it for a plugin notice. Runs while parsing, before common.js.
-		echo '<script>document.querySelectorAll(".hide-if-js .notice").forEach(function(n){n.classList.add("inline");});</script>';
-
-		require_once ABSPATH . 'wp-admin/admin-footer.php';
-		exit;
-	}
-
-	/**
-	 * Whether this request gets the boot page.
-	 *
-	 * @return bool
-	 */
-	protected function should_take_over(): bool {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading, not writing.
-		if ( isset( $_GET['classic'] ) && '1' === sanitize_key( wp_unslash( $_GET['classic'] ) ) ) {
-			return false;
-		}
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-
-		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
-			return false;
-		}
-
-		return current_user_can( $this->capability() ) && $this->is_main_view();
-	}
 
 	/**
 	 * Print the form the app adopts: plugin sections, and for `classic` the save target too.
@@ -477,83 +365,12 @@ abstract class AbstractCoreSettingsScreen implements ModuleInterface {
 		return ! empty( $wp_settings_sections[ $page ] ) || ! empty( $wp_settings_fields[ $page ] );
 	}
 
-	/**
-	 * Admin URL of the classic screen.
-	 *
-	 * @return string
-	 */
-	public function get_classic_url(): string {
-		return admin_url( $this->screen_file() . '?classic=1' );
-	}
 
-	/**
-	 * The generated page's handle: hook prefix, script handle, mount id.
-	 *
-	 * @return string
-	 */
-	protected function handle(): string {
-		return $this->page_slug() . '-wp-admin';
-	}
 
-	/**
-	 * The generated render function for this screen's page.
-	 *
-	 * @return string
-	 */
-	protected function render_function(): string {
-		return 'admin_redesign_' . str_replace( '-', '_', $this->page_slug() ) . '_wp_admin_render_page';
-	}
 
-	/**
-	 * Whether the build's page for this screen is loaded.
-	 *
-	 * @return bool
-	 */
-	public function is_boot_supported(): bool {
-		return function_exists( $this->render_function() );
-	}
 
-	/**
-	 * Boot the page on the request it took over.
-	 *
-	 * @param bool $is_ours Whether the request is already the page's.
-	 *
-	 * @return bool
-	 */
-	public function is_current_page( bool $is_ours ): bool {
-		return $is_ours || $this->is_taking_over;
-	}
 
-	/**
-	 * Drop core stylesheets that carry their own copy of DataViews' CSS.
-	 *
-	 * @param string[] $handles Style handles loaded ahead of the page's own.
-	 *
-	 * @return string[]
-	 */
-	public function filter_style_dependencies( array $handles ): array {
-		return array_values( array_diff( $handles, [ 'wp-editor', 'wp-dataviews', 'wp-edit-post', 'wp-edit-site', 'wp-block-editor' ] ) );
-	}
 
-	/**
-	 * Hand the app its configuration. Runs on the page's `_init`, for the screen taking over.
-	 *
-	 * @return void
-	 */
-	public function enqueue_config(): void {
-		if ( ! $this->is_taking_over ) {
-			return;
-		}
-
-		$handle = $this->handle() . '-config';
-
-		wp_register_script( $handle, false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
-		wp_add_inline_script(
-			$handle,
-			'window.' . $this->config_var() . ' = ' . wp_json_encode( $this->get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
-		);
-		wp_enqueue_script( $handle );
-	}
 
 	/**
 	 * The whole payload: what every screen shares, then the screen's own.
