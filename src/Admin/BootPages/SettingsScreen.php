@@ -55,6 +55,7 @@ class SettingsScreen implements ModuleInterface {
 	 */
 	private const IN_PLACE_SCREENS = [
 		Constants::SCREEN_COMMENTS           => 'edit-comments.php',
+		Constants::SCREEN_EXPORT             => 'export.php',
 		Constants::SCREEN_USERS              => 'users.php',
 		Constants::SCREEN_USER_NEW           => 'user-new.php',
 		Constants::SCREEN_PROFILE            => 'profile.php',
@@ -299,6 +300,7 @@ class SettingsScreen implements ModuleInterface {
 	private static function get_in_place_label( string $key ): string {
 		$labels = [
 			Constants::SCREEN_COMMENTS           => __( 'Comments', 'admin-redesign-exploration' ),
+			Constants::SCREEN_EXPORT             => __( 'Tools → Export', 'admin-redesign-exploration' ),
 			Constants::SCREEN_USERS              => __( 'Users → All Users', 'admin-redesign-exploration' ),
 			Constants::SCREEN_USER_NEW           => __( 'Users → Add User', 'admin-redesign-exploration' ),
 			Constants::SCREEN_PROFILE            => __( 'Users → Profile and Edit User', 'admin-redesign-exploration' ),

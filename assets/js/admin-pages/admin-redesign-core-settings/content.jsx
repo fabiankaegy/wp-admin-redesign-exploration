@@ -144,6 +144,12 @@ const CoreSettingsStage = () => {
 			// Core's handler saves, then redirects back here with its notice.
 			writeClassicFields(form, FIELDS, classicValues);
 			form.submit();
+
+			// A GET form that answers with a download (Export) leaves this page where it is.
+			if (form.method === 'get') {
+				window.setTimeout(() => setIsSaving(false), 1500);
+			}
+
 			return;
 		}
 
@@ -166,7 +172,8 @@ const CoreSettingsStage = () => {
 		notifySuccess(__('Settings saved.', 'admin-redesign-exploration'));
 	}, [classicValues, isRestDirty, isLegacyDirty, saveEditedEntityRecord, notifySuccess, notifyError]);
 
-	const isDirty = isRestDirty || isLegacyDirty || isClassicDirty;
+	// A screen whose button does something every time (Export) is never "clean".
+	const isDirty = !!CONFIG.saveAlways || isRestDirty || isLegacyDirty || isClassicDirty;
 	const hasForm = IS_CLASSIC || CONFIG.hasLegacySections;
 
 	return (
@@ -185,7 +192,7 @@ const CoreSettingsStage = () => {
 					: CONFIG.description
 			}
 			actions={<ClassicViewLink url={CONFIG.classicUrl} />}
-			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} label={CONFIG.saveLabel} />}
+			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} label={CONFIG.saveLabel} hint={CONFIG.saveHint} />}
 		>
 			<div ref={stageRef} className="admin-redesign-core-settings">
 				<AdoptedNotices legacyElementId={CONFIG.legacyElementId} />

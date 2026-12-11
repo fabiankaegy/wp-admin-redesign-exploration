@@ -235,12 +235,13 @@ export const ErrorSummary = ({ invalid }) => {
  * @param {boolean}  props.isSaving Whether a save is running.
  * @param {Function} props.onSave   Save.
  * @param {string}   [props.label] Button label, when not "Save".
+ * @param {string}   [props.hint]  What the button does, in place of the unsaved-changes note.
  * @returns {object} The footer content.
  */
-export const SaveBar = ({ isDirty, isSaving, onSave, label }) => (
+export const SaveBar = ({ isDirty, isSaving, onSave, label, hint }) => (
 	<>
 		<span className="admin-redesign-core-settings__status" aria-live="polite">
-			{isDirty ? __('You have unsaved changes.', 'admin-redesign-exploration') : ''}
+			{hint ?? (isDirty ? __('You have unsaved changes.', 'admin-redesign-exploration') : '')}
 		</span>
 		<Button variant="primary" onClick={onSave} isBusy={isSaving} disabled={!isDirty || isSaving} accessibleWhenDisabled>
 			{label || __('Save', 'admin-redesign-exploration')}
