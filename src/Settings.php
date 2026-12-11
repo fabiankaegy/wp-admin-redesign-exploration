@@ -70,6 +70,7 @@ class Settings {
 		Constants::SCREEN_USERS,
 		Constants::SCREEN_USER_NEW,
 		Constants::SCREEN_PROFILE,
+		Constants::SCREEN_SITE_HEALTH,
 	];
 
 	/**

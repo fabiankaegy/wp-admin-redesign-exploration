@@ -251,6 +251,13 @@ class Constants {
 	public const SCREEN_PROFILE = 'profile';
 
 	/**
+	 * Settings record key for Tools → Site Health.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_SITE_HEALTH = 'site_health';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string
