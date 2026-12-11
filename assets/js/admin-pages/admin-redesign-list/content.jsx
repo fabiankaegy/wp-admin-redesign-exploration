@@ -19,7 +19,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useMemo, useCallback, useEffect } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
-import { Button, SlotFillProvider } from '@wordpress/components';
+import { Button, Notice, SlotFillProvider, Spinner } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 // @wordpress/route is a core-provided script module resolved at runtime via WP's
 // import map (left as a bare ESM import by the module pass, never bundled), so it
@@ -29,11 +29,12 @@ import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { isSameSearch } from '../../admin-shared/is-same-search';
-import { CONFIG, canEdit, getMetaEntries, getNewUrl } from './config';
-import getFields from './fields';
+import { CONFIG, canEdit, getNewUrl } from './config';
+import getFields, { setCoreFields } from './fields';
 import getActions from './actions';
 import usePosts from './use-posts';
 import useNotices from '../../admin-shared/use-notices';
+import useEntityConfig from '../../admin-shared/entity-config';
 import useUpdateField from './use-update-field';
 import SavedFilters from './saved-filters/shelf';
 import ClassicViewCommand from './commands';
@@ -42,6 +43,7 @@ import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './vi
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
+import ViewsNav from './views-nav';
 import EditPanel from './edit-panel';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
@@ -96,7 +98,7 @@ const EmptyState = ({ isFiltered }) => {
 const withEditParam = (search, id) =>
 	id === undefined || id === '' ? search : { ...search, edit: Number(id) };
 
-const ListStage = () => {
+const ListStage = ({ coreActions }) => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them
 	// without declaring a per-route schema.
@@ -112,12 +114,11 @@ const ListStage = () => {
 	usePersistedView(PREFERENCE_KEY, view);
 
 	const { notifySuccess, notifyError } = useNotices();
-	const { items, paginationInfo, totalExact, isLoading, error, refresh, replaceItem } =
-		usePosts(view);
+	const { items, paginationInfo, isLoading, error, refresh } = usePosts(view);
 
-	// The endpoint hands back the reshaped row, so the cell settles on what was stored
-	// rather than on what was typed. `notifySuccess`/`notifyError` come from the hook itself.
-	const { updateField } = useUpdateField({ onSuccess: replaceItem });
+	// Writes through core-data, which puts the saved record in the row: the cell settles on what
+	// was stored rather than on what was typed.
+	const { updateField } = useUpdateField();
 
 	/*
 	 * The view is the single source of truth for the query, so every change goes to state
@@ -241,40 +242,18 @@ const ListStage = () => {
 	}, [editId, isLoading, editing, closeQuickEdit]);
 
 	/*
-	 * A saved row is replaced in place rather than triggering a page re-read: the actor is looking
-	 * at the row they just changed, and a refresh would also throw away their scroll position.
-	 * The endpoint's own row shape is what `replaceItem` wants, and core's response is not it, so
-	 * the two fields the panel can change that the list shows get mapped across.
+	 * Quick edit saves through core-data, which already put the saved record in the row. The page
+	 * is still re-read: the status or the date may have moved the row out of the view entirely.
 	 */
 	const onQuickEditSaved = useCallback(
 		(saved, message) => {
-			if (saved?.id) {
-				replaceItem({
-					id: saved.id,
-					title: {
-						raw: saved.title?.raw ?? '',
-						rendered: saved.title?.rendered ?? saved.title?.raw ?? '',
-					},
-					status: saved.status,
-					date: saved.date,
-					// Core keys its `meta` object by the key the meta is EXPOSED under; the row keys
-					// its own by field id. Same values, two vocabularies, so the map is not optional.
-					meta: Object.fromEntries(
-						getMetaEntries().map((entry) => [
-							entry.fieldId,
-							saved.meta?.[entry.restKey] ?? '',
-						]),
-					),
-				});
-			}
-
 			closeQuickEdit();
 			notifySuccess(message);
 			// The status or the date may have moved the row out of the current view entirely, and
 			// only a re-read knows that.
 			refresh();
 		},
-		[replaceItem, notifySuccess, refresh, closeQuickEdit],
+		[notifySuccess, refresh, closeQuickEdit],
 	);
 
 	const fields = useMemo(
@@ -283,8 +262,9 @@ const ListStage = () => {
 	);
 
 	const actions = useMemo(
-		() => getActions({ onRefresh: refresh, notifySuccess, notifyError, onQuickEdit }),
-		[refresh, notifySuccess, notifyError, onQuickEdit],
+		() =>
+			getActions({ coreActions, onRefresh: refresh, notifySuccess, notifyError, onQuickEdit }),
+		[coreActions, refresh, notifySuccess, notifyError, onQuickEdit],
 	);
 
 	// The registry runs through a JS filter, so it is resolved once per mount rather than at
@@ -329,26 +309,25 @@ const ListStage = () => {
 		setSelection([String(items[0].id)]);
 	}, [isSplitPreview, isLoading, items, selectedItem]);
 
+	/*
+	 * A layout that shows a field as each row's description line (the list's author) does not
+	 * show it again among the fields. The visible fields carry over when the layout changes, so a
+	 * table with an Author column would otherwise give the list the author twice.
+	 */
+	const shownView = useMemo(
+		() =>
+			view.descriptionField && view.fields?.includes(view.descriptionField)
+				? { ...view, fields: view.fields.filter((id) => id !== view.descriptionField) }
+				: view,
+		[view],
+	);
+
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
 		<span aria-live="polite">
 			{isLoading && __('Loading…', 'admin-redesign-exploration')}
 			{!isLoading &&
-				!totalExact &&
-				sprintf(
-					/* translators: 1: number of items shown, 2: number of items up to and including this page. */
-					_n(
-						'Showing %1$d of more than %2$d item',
-						'Showing %1$d of more than %2$d items',
-						paginationInfo.totalItems - 1,
-						'admin-redesign-exploration',
-					),
-					items.length,
-					paginationInfo.totalItems - 1,
-				)}
-			{!isLoading &&
-				totalExact &&
 				sprintf(
 					/* translators: 1: number of items shown, 2: total number of items. */
 					_n(
@@ -380,6 +359,94 @@ const ListStage = () => {
 		</>
 	);
 
+	const dataViews = (
+		<DataViews
+			data={items}
+			fields={fields}
+			view={shownView}
+			onChangeView={onChangeView}
+			actions={actions}
+			defaultLayouts={defaultLayouts}
+			// Totals come from core's X-WP-Total / X-WP-TotalPages.
+			paginationInfo={paginationInfo}
+			isLoading={isLoading}
+			getItemId={(item) => String(item.id)}
+			/*
+			 * The row's depth in the tree, which DataViews draws as the
+			 * classic `— —` indent in front of the title. Only consulted
+			 * when the view has `showLevels` on, and the endpoint only sends
+			 * a `level` when it drew a tree — so a flat page reads as zero
+			 * either way.
+			 */
+			getItemLevel={(item) => item?.level ?? 0}
+			selection={selection}
+			onChangeSelection={setSelection}
+			searchLabel={sprintf(
+				/* translators: %s: lowercase singular post type name. */
+				__('Search %s', 'admin-redesign-exploration'),
+				CONFIG.singularLabel,
+			)}
+			config={{ perPageSizes: [10, 20, 50, 100] }}
+			empty={<EmptyState isFiltered={isFiltered} />}
+		/>
+	);
+
+	const errorState = (
+		<div className="admin-redesign__no-results">
+			<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
+			<p>{error}</p>
+			<Button variant="secondary" onClick={refresh}>
+				{__('Try again', 'admin-redesign-exploration')}
+			</Button>
+		</div>
+	);
+
+	/*
+	 * The split view is the Site Editor's Pages screen: the screen's views in a dark column, the
+	 * list in a panel, and the selected item previewed in a second panel. The title and the way
+	 * to add one move into the list's own header.
+	 */
+	if (isSplitPreview) {
+		return (
+			<div className="admin-redesign-boot admin-redesign-boot--split">
+				<ClassicViewCommand />
+
+				<div className="admin-redesign-split">
+					<ViewsNav view={view} onChangeView={onChangeView} />
+
+					<section className="admin-redesign-split__list admin-redesign">
+						<header className="admin-redesign-split__list-header">
+							<h2>{CONFIG.pageTitle}</h2>
+							{canEdit() && !CONFIG.hideDefaultNewButton && (
+								<Button variant="primary" size="compact" href={getNewUrl()}>
+									{sprintf(
+										/* translators: %s: singular post type name. */
+										__('Add %s', 'admin-redesign-exploration'),
+										CONFIG.singularLabel,
+									)}
+								</Button>
+							)}
+						</header>
+						{error ? errorState : <div className="admin-redesign__records">{dataViews}</div>}
+					</section>
+
+					<div className="admin-redesign-split__preview">
+						{items.length > 0 && <PreviewPane item={selectedItem} />}
+					</div>
+				</div>
+
+				<PageExtrasSlot />
+
+				<EditPanel
+					item={editing}
+					onSaved={onQuickEditSaved}
+					onClose={closeQuickEdit}
+					onError={notifyError}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<AdminPageLayout
 			title={CONFIG.pageTitle || __('All items', 'admin-redesign-exploration')}
@@ -392,15 +459,7 @@ const ListStage = () => {
 			<ClassicViewCommand />
 
 			<div className="admin-redesign">
-				{error && (
-					<div className="admin-redesign__no-results">
-						<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
-						<p>{error}</p>
-						<Button variant="secondary" onClick={refresh}>
-							{__('Try again', 'admin-redesign-exploration')}
-						</Button>
-					</div>
-				)}
+				{error && errorState}
 
 				{!error && (
 					<div
@@ -411,37 +470,7 @@ const ListStage = () => {
 						}
 					>
 						<div className="admin-redesign__records">
-							<DataViews
-								data={items}
-								fields={fields}
-								view={view}
-								onChangeView={onChangeView}
-								actions={actions}
-								defaultLayouts={defaultLayouts}
-								// Totals come from X-WP-Total / X-WP-TotalPages on every response.
-								// When the server did not count, the page count reaches one past
-								// this page, so "next" stays available until the last one.
-								paginationInfo={paginationInfo}
-								isLoading={isLoading}
-								getItemId={(item) => String(item.id)}
-								/*
-								 * The row's depth in the tree, which DataViews draws as the
-								 * classic `— —` indent in front of the title. Only consulted
-								 * when the view has `showLevels` on, and the endpoint only sends
-								 * a `level` when it drew a tree — so a flat page reads as zero
-								 * either way.
-								 */
-								getItemLevel={(item) => item?.level ?? 0}
-								selection={selection}
-								onChangeSelection={setSelection}
-								searchLabel={sprintf(
-									/* translators: %s: lowercase singular post type name. */
-									__('Search %s', 'admin-redesign-exploration'),
-									CONFIG.singularLabel,
-								)}
-								config={{ perPageSizes: [10, 20, 50, 100] }}
-								empty={<EmptyState isFiltered={isFiltered} />}
-							/>
+							{dataViews}
 						</div>
 
 						{/* Nothing to preview when nothing matched — the empty state inside
@@ -472,10 +501,34 @@ const ListStage = () => {
  *
  * @returns {object} The page.
  */
-const ListPage = () => (
-	<SlotFillProvider>
-		<ListStage />
-	</SlotFillProvider>
-);
+const ListPage = () => {
+	// The post type's registered fields and actions. Everything that reads field ids (the URL
+	// codec, the view configuration) needs the fields, so the list renders once they are in.
+	const { fields, actions, isLoading, error } = useEntityConfig('postType', CONFIG.postType);
+
+	if (isLoading) {
+		return (
+			<div className="admin-redesign-loading">
+				<Spinner />
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<Notice status="error" isDismissible={false}>
+				{error}
+			</Notice>
+		);
+	}
+
+	setCoreFields(fields);
+
+	return (
+		<SlotFillProvider>
+			<ListStage coreActions={actions} />
+		</SlotFillProvider>
+	);
+};
 
 export const stage = ListPage;

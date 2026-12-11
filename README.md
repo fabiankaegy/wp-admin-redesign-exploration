@@ -37,7 +37,8 @@ Or download a tagged version's zip from [Releases](https://github.com/fabiankaeg
 - **Custom Post Types, Out Of The Box.** Every UI-visible, REST-visible post type is discovered on `init` and gets its own screen (submenu, redirect, REST scope and menu highlighting included) with no registration call at all.
 - **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` finally has a way back to the list you came from.
 - **Registered Meta Becomes Real Columns.** A post type's own labelled `register_post_meta` keys, and a taxonomy's own `register_term_meta` keys, become columns, numeric sorts, enum filters and capability-gated inline edits, from one shared derivation. Colours draw as swatches, attachment IDs as images, and on a post list one of those images is promotable to the grid's large card treatment.
-- **Extensible By Filter, Not By Fork.** Sixteen PHP filters shape rows, query args, the client config payload, inline field writes, the derived taxonomy and meta field sets, and plugin icons, and eleven more cover discovery, legacy columns, block assets and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
+- **Built On WordPress 7.2's Entity Config.** Post lists read core records from `/wp/v2`, and their fields and actions come from core's entity fields and actions registries, so core's own cells and actions (trash, restore, rename, revisions) are used, and a field or action another plugin registers shows up with no code. The view configuration is core's too.
+- **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and eleven more cover discovery, legacy columns, block assets and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
 - **Saved Filters Per Editor.** Named filter sets stored in user meta, capped and operator-validated server-side, applied, renamed, updated, and deleted from the list header.
 - **Never A Dead End.** `?classic=1` always returns the classic table, a per-post-type and per-taxonomy toggle turns any screen off, and a WordPress build without the boot script module cleanly no-ops.
 
@@ -69,6 +70,12 @@ The toolbar and the admin menu get the same design-system look as the new screen
 Table, grid and a split view with a live preview of the selected post. Titles edit in place, and Quick edit opens a side panel with the fields you may write. Every post type that is shown in the admin, in the menu and in REST gets the same screen.
 
 ![The Posts screen as a DataViews table with title, author and status columns](docs/screenshots/posts.png)
+
+## The split view
+
+The list layout works like the Site Editor's Pages screen: the screen's views in a dark column, the list in a panel, and the selected item previewed in a second panel. The views are core's `view_list` for the post type where it has one, otherwise one per registered status; picking one sets the status filter.
+
+![The split view: views on the left, the list in the middle, the preview on the right](docs/screenshots/split-view.png)
 
 ## Term screens with the form beside the list
 
@@ -104,7 +111,7 @@ The filters come from the post type itself: author (with "Mine" first), status, 
 
 ### Large sites
 
-The list query never counts its matches. It fetches one row past the page to learn whether there is a next page, so on a large filtered list the total can be a lower bound. A search, a taxonomy or meta filter, or a sort other than date or ID goes to ElasticPress (Enterprise Search on VIP) when ElasticPress can answer it, and falls back to MySQL when it fails. Above 100,000 posts, a list that ElasticPress can't serve offers only the date and ID sorts. See [Large sites in detail](#large-sites-in-detail).
+The post lists read core's `/wp/v2/<rest_base>` route, which counts what matched, so totals are exact. A search, a taxonomy or meta filter, or a sort other than date or ID goes to ElasticPress (Enterprise Search on VIP) when ElasticPress can answer it, and falls back to MySQL when it fails. Above 100,000 posts, a list that ElasticPress can't serve offers only the date and ID sorts. See [Large sites in detail](#large-sites-in-detail).
 
 ### Registered meta becomes columns
 
@@ -176,7 +183,7 @@ add_action(
 );
 ```
 
-The list config takes `postType` (required), `pageSlug`, `menuTitle`, `pageTitle`, `restPath`, `menuParent`, `newUrl` and `hideDefaultNewButton`. Term screens use `admin_redesign_register_term_lists` with `taxonomy` and `menuParents` in place of the first and the menu parent. Registration also adds `post_type_supports( $type, 'admin-redesign' )`, so you can test for a list from anywhere.
+The list config takes `postType` (required), `pageSlug`, `menuTitle`, `pageTitle`, `menuParent`, `newUrl` and `hideDefaultNewButton`. Term screens use `admin_redesign_register_term_lists` with `taxonomy` and `menuParents` in place of the first and the menu parent. Registration also adds `post_type_supports( $type, 'admin-redesign' )`, so you can test for a list from anywhere.
 
 ### Adding a column
 
@@ -214,7 +221,9 @@ addFilter( 'adminRedesign.fields', 'my-plugin/cook-time', ( fields, { postType }
 );
 ```
 
-To make it filterable, read your own request parameter in `admin_redesign_query_args` and narrow the `WP_Query` arguments. To make it editable, handle the write in `admin_redesign_update_field` and return `true` or a `WP_Error`. A field no handler claims returns a 404.
+To make it filterable, read your own request parameter in `admin_redesign_query_args` and narrow the `WP_Query` arguments. Writes go to core's REST route, so a value is editable when core can write it: registered meta through `meta`, anything else through a `register_rest_field()` with an `update_callback`.
+
+A field (or action) registered for the post type with WordPress 7.2's `wp_register_entity_fields()` (or `wp_register_entity_actions()`) appears on the list with no code here: see [WordPress 7.2 entity fields and actions](#wordpress-72-entity-fields-and-actions).
 
 ### PHP filters
 
@@ -225,7 +234,6 @@ To make it filterable, read your own request parameter in `admin_redesign_query_
 | `admin_redesign_ep_integrate` | `$integrate, $query_args, $request, $post_type` | Whether one list query goes to ElasticPress. Return true once your meta keys are indexed. |
 | `admin_redesign_date_sort_only` | `$date_only, $post_type` | Whether a large list without ElasticPress offers only the date and ID sorts. |
 | `admin_redesign_config` | `$config, $post_type` | The payload printed for the list app. It must be JSON-serializable and safe for the current user to see. |
-| `admin_redesign_update_field` | `$result, $post_id, $field, $value, $post_type` | Handle an inline write. The first non-null result wins. `title` is wired at priority 20. |
 | `admin_redesign_taxonomies` | `$taxonomies, $post_type` | Drop, relabel or add taxonomy fields. |
 | `admin_redesign_meta_fields` | `$fields, $post_type` | Drop, relabel or make read-only the derived meta fields. An empty array switches them off. |
 | `admin_redesign_meta_field_enabled` | `$enabled, $meta_key, $args, $post_type` | Opt one meta key in or out before fields are derived. |
@@ -303,13 +311,11 @@ The post list layout registry ships `table`, `grid` and `list`, and a new entry 
 
 ### REST routes
 
-All routes sit under `admin-redesign/v1`. The list and term routes only answer for post types and taxonomies in the registry. Term writes have no route here: they go to core.
+Post lists read core's own `/wp/v2/<rest_base>` route, extended through its `admin_redesign` param (see [REST API](#rest-api)), and write to it. The other routes sit under `admin-redesign/v1`, and the term route only answers for taxonomies in the registry. Term writes have no route here: they go to core.
 
 | Route | Method | Permission |
 | --- | --- | --- |
-| `/admin-dataviews/list` | GET | The post type's `edit_posts` |
 | `/admin-dataviews/terms` | GET | The taxonomy's `manage_terms` |
-| `/admin-dataviews/field` | POST | `edit_post` on that post |
 | `/admin-dataviews/saved-filters` | GET, POST | The post type's `edit_posts` |
 | `/admin-dataviews/saved-filters/{id}` | PUT, DELETE | The post type's `edit_posts` |
 | `/admin-dataviews/plugins/update` | POST | `update_plugins` and an update is available |
@@ -343,7 +349,7 @@ The sections below go deeper than the overview above: every field, action, filte
 - [Quick edit](#quick-edit)
 - [Split view](#split-view)
 - [WordPress 7.1 entity view configuration](#wordpress-71-entity-view-configuration)
-- [WordPress 7.2 entity fields](#wordpress-72-entity-fields)
+- [WordPress 7.2 entity fields and actions](#wordpress-72-entity-fields-and-actions)
 - [JavaScript hooks and SlotFills](#javascript-hooks-and-slotfills)
 - [REST API](#rest-api)
 - [View persistence](#view-persistence)
@@ -427,7 +433,6 @@ Only `postType` is required. The full config:
 | `pageSlug` | `string` | `admin-redesign-{postType}` | The admin page slug. |
 | `menuTitle` | `string` | the post type's `labels->all_items` | What the menu item reads. |
 | `pageTitle` | `string` | the post type's `labels->name` | The page and document title. |
-| `restPath` | `string` | `/admin-redesign/v1/admin-dataviews/list` | Point the read at your own controller if you want. |
 | `menuParent` | `string\|null` | `null` → the post type's own menu | e.g. `'tools.php'`. |
 | `newUrl` | `string\|null` | `null` → core's `post-new.php` | The "Add new" destination. |
 | `hideDefaultNewButton` | `bool` | `false` | Hide "Add new" entirely (e.g. items are only created by an importer). |
@@ -444,8 +449,7 @@ if ( post_type_supports( 'recipe', 'admin-redesign' ) ) { /* … */ }
 
 Every filter is **server-side** and **derived**: nothing here is configured per post type, and
 nothing is applied to the page of rows already fetched. A chip narrows the query, so the totals in
-`X-WP-Total` are the totals of what matched — exact or, on a large filtered list, a lower bound
-(see [Large sites](#large-sites-in-detail)).
+`X-WP-Total` are the totals of what matched.
 
 | Filter | Values | Where they come from |
 |---|---|---|
@@ -501,14 +505,10 @@ filter uses the same `YYYYMM` values.
 The list is built to stay fast on a site with millions of posts, where any query that reads or
 sorts every matching row runs past the database's time limit and comes back empty.
 
-- **No found rows.** The list query never counts its matches (`no_found_rows`). It fetches one row
-  past the page to learn whether there is a next page.
-- **Totals without counting.** `X-WP-Total` is exact when Enterprise Search counted the matches, when
-  the page reached the end of the list, or when the list is unfiltered (core's cached
-  `wp_count_posts()` per status). Otherwise it is a lower bound, the response says
-  `X-Admin-Redesign-Total-Exact: false`, `X-WP-TotalPages` reaches one past the current page, and the
-  subtitle reads "Showing 20 of more than 40 items". Pagination then steps forward one page at a
-  time.
+- **Core counts the matches.** The list reads core's `/wp/v2/<rest_base>` route, which counts
+  what matched (`SQL_CALC_FOUND_ROWS`) for `X-WP-Total`. Routed to Enterprise Search, the count
+  comes from Elasticsearch instead. On a very large site, a filtered list that stays on MySQL pays
+  for that count.
 - **Enterprise Search for search, filters and sorts.** A search, a taxonomy filter, a meta filter
   or a sort other than date or ID sets `ep_integrate` when ElasticPress can answer the query: its
   Protected Content feature is active (stock ElasticPress indexes `publish` only and skips
@@ -521,10 +521,9 @@ sorts every matching row runs past the database's time limit and comes back empt
   [`…_ep_integrate`](#admin_redesign_ep_integrate). A routed query also sets
   `ep_skip_search_exclusion`, so posts marked "Exclude from search results" still list; asks for
   an exact hit count (`track_total_hits`, which stock ElasticPress leaves at Elasticsearch's
-  10,000 cap); and primes the page's meta and term caches, which ElasticPress skips under a
-  persistent object cache. When ElasticPress fails, the query falls back to MySQL.
+  10,000 cap). When ElasticPress fails, the query falls back to MySQL.
 - **Without Enterprise Search, core's query.** A list ElasticPress does not answer runs the
-  ordinary `WP_Query`, minus the found rows, so on a very large site a filtered or searched list
+  ordinary `WP_Query`, so on a very large site a filtered or searched list
   runs at core's speed. Date sorts break ties on the ID, so paging never skips or repeats a row.
 - **Fewer sorts on a large list.** Above 100,000 posts a list offers only the sorts an index can
   serve. Without Enterprise Search that is date and ID, because every other sort makes MySQL read
@@ -947,7 +946,7 @@ have asked a specific question.
 
 ## PHP filter reference
 
-Sixteen filters shape the screens' rows, queries and fields — there is no provider class to subclass. Constants
+Fifteen filters shape the screens' rows, queries and fields — there is no provider class to subclass. Constants
 live on `\AdminRedesign\Filters` so a typo is a fatal rather than a filter that
 silently never runs; the string literals are stable public API and may be hooked directly.
 
@@ -966,7 +965,6 @@ server-side.
 | `…_ep_integrate` | post list |
 | `…_date_sort_only` | post list |
 | `…_config` | post list |
-| `…_update_field` | post list |
 | `…_taxonomies` | post list |
 | `…_meta_fields` | post list |
 | `…_meta_field_enabled` | post list |
@@ -980,9 +978,10 @@ server-side.
 
 ### `admin_redesign_shape_row`
 
-Enrich one list row. Runs once per row of every response, and again after a successful inline
-write so the client can replace the row it just changed. **Add keys; do not remove the ones the
-shell shipped** — the JS fields read them by name.
+Enrich one list row. Its output is each record's `admin_redesign` field on the list's own
+requests (every row of a read, and the row a list write returns), and the client merges its keys
+into the record where the record doesn't already have them, so a field reads `item.cookTime`.
+**Add keys; do not remove the ones the shell shipped**: the JS fields read them by name.
 
 ```php
 add_filter(
@@ -1121,38 +1120,6 @@ add_filter(
     2
 );
 ```
-
-### `admin_redesign_update_field`
-
-Handle an inline single-field write. **First non-null result wins.** The shell has already
-checked `edit_post` on the post before this runs.
-
-- Return `true` when the write succeeded.
-- Return a `WP_Error` when it failed for a reason the editor should see — it is returned verbatim.
-- Return `$result` (the incoming value, normally `null`) for any field you do not own, so the
-  next provider gets a turn.
-
-A field no provider claims is a **404**, which is how the client learns the field is not editable
-rather than silently discarding the edit.
-
-```php
-add_filter(
-    'admin_redesign_update_field',
-    function ( $result, int $post_id, string $field, $value, string $post_type ) {
-        if ( 'cookTime' !== $field ) {
-            return $result;
-        }
-
-        update_post_meta( $post_id, 'cook_time', absint( $value ) );
-
-        return true;
-    },
-    10,
-    5
-);
-```
-
-`title` ships wired, at **priority 20** — hook at the default 10 to take the field over.
 
 ### `admin_redesign_term_shape_row`
 
@@ -1699,34 +1666,29 @@ add_filter(
 
 ## Row actions
 
-Shipped in this order — the two ways to edit first, then the way to look at the result, the
-destructive ones last. **Primary** actions are buttons on the row itself, revealed when the row is
-hovered or holds focus (and shown outright on a device with no hover); the rest live behind the
-row's overflow menu, which stays visible and lists **every** action, primary ones included — so no
-action is reachable only by hovering.
+The actions on a record are **core's**, from WordPress 7.2's entity actions registry: View, View
+revisions, Rename, Trash, Restore, Permanently delete, and anything another plugin registers for
+the post type with `wp_register_entity_actions()`. Their confirm modals, notices and permission
+checks are core's. The list adds the four only a list screen has:
 
 | Action | Primary | Bulk | Shown when |
 |---|---|---|---|
-| `quick-edit` | **yes** | no | the actor can edit that row (`editUrl` is present) |
-| `edit` | **yes** | no | same — navigates to `post.php` |
-| `view` | **yes** | no | the row is not in the trash and has a public URL: its permalink when published, its **preview link** otherwise, so a draft is viewable |
-| `copy-link` | — | no | the row has a permalink and the browser has the Clipboard API (it needs a secure context) |
-| `duplicate` | — | no | the actor can edit, and the row is not in the trash |
-| `restore` | — | **yes** | the row is in the trash |
-| `trash` | — | **yes** | the actor can delete, and the row is not already in the trash |
-| `delete-permanently` | — | **yes** | the actor can delete, and the row **is** in the trash |
+| `quick-edit` | **yes** | no | the actor can edit that row, and it is not in the trash |
+| `edit` | **yes** | no | same; navigates to `post.php` |
+| `copy-link` | no | no | the row has a permalink and the browser has the Clipboard API (it needs a secure context) |
+| `duplicate` | no | no | the actor can edit, and the row is not in the trash |
 
-- `duplicate` re-reads the source with `context=edit` (the list row has a rendered title and no
-  content), then creates `{ title: 'Copy of …', content, excerpt, status: 'draft' }`. It navigates
-  nowhere; the snackbar carries an **Edit** link to the copy.
-- `restore` sets `status: 'draft'`, not the status the item had before being trashed — WordPress
-  doesn't record that, and untrashing straight back to `publish` would republish a page somebody
-  deliberately took down.
-- `trash` and `delete-permanently` both go through a confirm modal and use `allSettled`, so a
-  mid-batch failure never discards the writes that already landed. The outcome is one notice per
-  outcome, not one per item.
-- The **Trash** filter works because `trash` is registered with `show_in_admin_status_list`, so it
-  is in the status element list the same way every other status is. No special case.
+**Primary** actions are buttons on the row, revealed on hover or focus (shown outright on a device
+with no hover); the row's overflow menu lists every action, primary ones included.
+
+- Every registered action is wrapped so the list re-reads its page once the action has run, the
+  way core's own lists wrap them. Core-data has already updated or dropped the row by then; the
+  re-read picks up the counts and the row that moves up to fill the page.
+- Only actions without a `context`, or with `context: 'list'`, are offered.
+- `duplicate` re-reads the source with `context=edit`, then creates
+  `{ title: 'Copy of …', content, excerpt, status: 'draft' }`. The snackbar carries an **Edit**
+  link to the copy.
+- Core's Restore sets `status: 'draft'`, not the status the item had before being trashed.
 
 Add, remove or reorder them with
 [`adminRedesign.actions`](#javascript-hooks-and-slotfills).
@@ -1751,7 +1713,8 @@ discard them; leaving the page with unsaved edits asks first. Enter in a text fi
 The draft is re-read from `GET /wp/v2/{restBase}/{id}?context=edit` on open, not taken from the
 list row — the row has a rendered title and no slug, and it was fetched at some earlier point, so
 re-reading is what stops the panel saving a stale value over somebody else's edit. The save sends
-**only the keys that changed**, so a field the panel never showed cannot be cleared by it.
+**only the keys that changed**, so a field the panel never showed cannot be cleared by it, and goes
+through core-data's `saveEntityRecord`, so the saved record replaces the row in place.
 
 Fields, all derived from the config payload so one form serves every post type:
 
@@ -1798,11 +1761,9 @@ ships no user list, because a site with 4,000 contributors cannot serialize them
 — and a numeric-ID input is a database field with a label, not an editing affordance. A typeahead
 that owns its own search is a bigger thing than this panel; better absent than half-built.
 
-The panel is a hand-rolled `<aside>` + scrim rather than a restyled `Modal`, but its accessible
-behaviour is `Modal`'s: `__experimentalUseDialog` is the primitive `Modal` composes internally, so
-focus lands inside on open, Tab stays inside, Escape closes, and focus returns to whatever opened
-it. Every dismissal path funnels through one `requestClose`, which is the only place that asks
-about unsaved work.
+The drawer brings the focus trap, Escape, the backdrop, swipe to dismiss and the slide in both
+directions. Things opened from inside it (the media modal, a confirmation, a dropdown) are raised
+above its layer.
 
 ### Layout and extensibility
 
@@ -1977,51 +1938,69 @@ add_filter(
 
 Two things to know:
 
-- **Field ids are validated against the fields this screen actually registered**, and unknown ones
-  are dropped rather than applied. Core's configuration names *core's* field ids — its own `page`
-  config sets `mediaField: 'featured_media'`, which is not a field here (ours is `featuredImage`) —
-  so a config that looked pre-translated would quietly leave the list with no media. Same for
+- **The field ids are core's.** The post lists use core's registered fields (see
+  [below](#wordpress-72-entity-fields-and-actions)), so core's own configuration, such as the
+  `page` config's `mediaField: 'featured_media'` and its `author` / `status` fields, applies as
+  written. Ids neither core nor this screen registered are dropped rather than applied. Same for
   sort fields and page sizes: a value this screen can't honour falls back rather than rendering a
   control that does nothing.
-- **New fields still go through this plugin's own filters.** WordPress 7.2 adds a server-side
-  field registry (see [below](#wordpress-72-entity-fields)), but these screens don't read it yet:
-  registering a *new* field, action or layout for them goes through
-  [`shape_row`](#admin_redesign_shape_row) +
-  [`adminRedesign.fields`](#javascript-hooks-and-slotfills); the core filter configures
-  what already exists.
+- **New fields and actions go through core's registries.** Register them with
+  `wp_register_entity_fields()` / `wp_register_entity_actions()` and they appear here and on core's
+  own screens. This plugin's [`shape_row`](#admin_redesign_shape_row) +
+  [`adminRedesign.fields`](#javascript-hooks-and-slotfills) remain for what only this list
+  has.
 
 On WordPress builds without `wp_get_entity_view_config()`, `viewConfig` is `null` and the built-in
 defaults apply unchanged.
 
-## WordPress 7.2 entity fields
+## WordPress 7.2 entity fields and actions
 
-WordPress 7.2 has a field registry: `wp_register_entity_fields( $origin, $kind, $name, $fields,
-$script_module )`, called on the `wp_entity_fields_api_init` action and served by
-`GET /wp/v2/entity-fields?kind=postType&name=<post type>`. Core's own DataViews screens read it.
-(On 7.1 there is nothing comparable — `registerEntityField` in `@wordpress/editor` was dead code.)
-Core registers the fields it derives from post type supports, and nothing for post meta.
+WordPress 7.2 has registries for the fields and actions of an entity:
+`wp_register_entity_fields()` and `wp_register_entity_actions()`, called on the
+`wp_entity_fields_api_init` / `wp_entity_actions_api_init` actions and served by
+`GET /wp/v2/entity-fields` and `GET /wp/v2/entity-actions` (`?kind=postType&name=<post type>`).
+The server holds the plain data of each field and action; script modules registered along with
+them supply the JavaScript parts (`render`, `Edit`, `callback`, `RenderModal`…). Core registers its
+own: the fields a post type derives from its supports (title, author, status, date, slug,
+featured image, parent, sticky, comments…) and the actions on a post (view, revisions, rename,
+trash, restore, delete).
 
-So on 7.2 this plugin registers the [meta fields](#admin_redesign_meta_fields) it
-derives there too, for every post type it has a list for (switched off on the settings screen or
-not), with origin `admin-redesign`:
+**The post lists are built on them.** A list loads both registries for its post type, imports the
+script modules (core lists them as dynamic dependencies of `wp-editor`, which every list page
+loads) and merges their parts in, the way core's own loader does. So:
+
+- **Core's fields and actions are the base.** Author, status, date and featured image render with
+  core's own cells; trash, restore and delete are core's own actions with core's modals and
+  notices.
+- **Another plugin's registered field or action appears on the list with no code here.** A field
+  is offered for sorting and filtering only where the list's query can do it; otherwise it is a
+  column.
+- **The list adds what core doesn't have:** taxonomy columns, the
+  [registered meta](#registered-post-meta) columns with their richer cells, [legacy
+  columns](#legacy-admin-columns), visibility, the month filter, the parent family, the live
+  preview, and the quick edit, edit, copy link and duplicate actions.
+- **The list extends a few of core's fields:** the title gets inline editing and a link to the
+  editor; status and author filter both ways (`isNone` as well as `isAny`) and author lists "Mine"
+  first; sticky and comment status become filters.
+
+Rows are core records, read from `/wp/v2/<rest_base>` through core-data, so the records core's
+cells and actions expect are what they get (see [REST API](#rest-api)).
+
+This plugin also writes into the fields registry: on 7.2 it registers the
+[meta fields](#admin_redesign_meta_fields) it derives, for every post type it has a list for, with
+origin `admin-redesign`, so core's own screens show them too. The lists leave those out in favour
+of their own meta fields, which render richer:
 
 | Property | Value |
 |---|---|
-| `id` | `meta.<rest key>` — the value's path in a `/wp/v2` post record, so no `getValue` is needed. Our screens call the same field `meta_<key>`. |
+| `id` | `meta.<rest key>`: the value's path in a `/wp/v2` post record, so no `getValue` is needed. |
 | `type` | `integer`, `number`, `boolean`; strings become `color`, `url` or `email` from the derived render subtype, else `text`. Dates stay `text`. |
 | `label`, `description`, `elements` | As derived. |
-| `enableSorting`, `filterBy` | `false`: core's post screens turn sorts and filters into `/wp/v2` query args, and the posts endpoint can't order or filter by meta. |
-| `readOnly` | `true` when the field isn't editable, and for attachment IDs (with no script module, core's only control would be a number box). |
+| `enableSorting`, `filterBy` | `false`: core's screens turn sorts and filters into `/wp/v2` query args, and the posts endpoint can't order or filter by meta. |
+| `readOnly` | `true` when the field isn't editable, and for attachment IDs. |
 
-Only the declarative half is registered; there is no script module, so core renders each field
-with DataViews' built-in control for its type. The [`meta_fields`](#admin_redesign_meta_fields)
-and [`meta_field_enabled`](#admin_redesign_meta_field_enabled) filters shape both,
-because both read one derivation. Keys whose REST name contains a `.` are left out of core's
-registry, since DataViews would read the dot as a path.
-
-**This plugin's own screens still use their own field definitions** — the registry is written to,
-not read from, for now. On WordPress without `wp_register_entity_fields()` nothing is registered and
-nothing changes.
+Keys whose REST name contains a `.` are left out of core's registry, since DataViews would read the
+dot as a path.
 
 ## JavaScript hooks and SlotFills
 
@@ -2034,7 +2013,7 @@ The post list screens:
 | `adminRedesign.layouts` | `( layouts, { postType, config } ) => layouts` |
 | `adminRedesign.quickEditFields` | `( fields, { postType, config } ) => fields` |
 | `adminRedesign.quickEditForm` | `( form, { postType, config } ) => form` |
-| `adminRedesign.queryArgs` | `( args, { view, postType, restPath } ) => args` |
+| `adminRedesign.queryArgs` | `( args, { view, postType } ) => args` |
 
 `queryArgs` is for the rare filter whose request shape cannot be derived from the view alone.
 
@@ -2194,15 +2173,15 @@ const ImportButton = () => (
 
 ## REST API
 
-Namespace `admin-redesign/v1`. The post-list and term routes require the post type or taxonomy to be in
-the registry — that is what keeps them from becoming a general-purpose reader for anything a caller
-names, including the objects a site deliberately kept out of the admin.
+Post lists read and write core's own `/wp/v2/<rest_base>` route (see
+[below](#the-post-lists-on-wpv2)). The plugin's own routes sit under `admin-redesign/v1`. The term
+route requires the taxonomy to be in the registry, which is what keeps it from becoming a
+general-purpose reader for anything a caller names, including the objects a site deliberately kept
+out of the admin.
 
 | Route | Method | Permission |
 |---|---|---|
-| `/admin-dataviews/list` | `GET` | the post type's `edit_posts` |
 | `/admin-dataviews/terms` | `GET` | the taxonomy's `manage_terms` |
-| `/admin-dataviews/field` | `POST` | `edit_post` on the specific post |
 | `/admin-dataviews/saved-filters` | `GET`, `POST` | the post type's `edit_posts` |
 | `/admin-dataviews/saved-filters/{id}` | `PUT`, `DELETE` | the post type's `edit_posts` |
 | `/admin-dataviews/plugins/update` | `POST` | `update_plugins` **+** the plugin is installed **+** an update is available |
@@ -2219,30 +2198,44 @@ term with no posts is the one most likely to need managing.
 There is **no term write route**, on purpose: `/wp/v2/{rest_base}` is fully writable for terms, so
 every create, rename, reparent and delete on a term screen goes to core.
 
-`GET /admin-dataviews/list` takes `postType` (required), `page`, `perPage`, `search`, `orderby`
-(`date`, `modified`, `title`, `author`, `id`, plus `menu_order` on hierarchical post types),
-`order`, and the narrowing params:
+### The post lists on `/wp/v2`
+
+A post list reads `GET /wp/v2/<rest_base>?context=edit&_embed=author,wp:featuredmedia` with core's
+`page` and `per_page`, through core-data, and writes with core's `POST /wp/v2/<rest_base>/<id>`.
+What core's route can't express rides along in one `admin_redesign` param (an object), in the
+list's own vocabulary; a `rest_{post_type}_query` filter turns it into the query, through the same
+[`query_args`](#admin_redesign_query_args) providers. It applies only to post types with a list,
+and only for a user with the list's capability.
+
+`admin_redesign` takes `orderby` (`date`, `modified`, `title`, `author`, `slug`, `id`, plus
+`menu_order` on hierarchical post types, and sortable meta fields), `order`, `search`, and the
+narrowing params:
 
 | Param | Shape | Maps onto |
 |---|---|---|
 | `status[]` / `statusExclude[]` | status names | `post_status`, the exclude half subtracting from the default scope |
 | `author[]` / `authorExclude[]` | user IDs | `author__in` / `author__not_in` |
+| `dateBefore` / `dateAfter` | a date | `date_query`, inclusive (core's `date` field filter) |
 | `dateMonth` | `YYYYMM`, comma-separated | `date_query`, several months ORed |
 | `visibility` | `public`, `private`, `password` | a `posts_where` clause |
 | `sticky` | `sticky`, `not_sticky` | `post__in` / `post__not_in` against `sticky_posts` |
 | `commentStatus` | `open`, `closed` | a `posts_where` clause |
 | *one per taxonomy* | term slugs | `tax_query` |
+| *one per filterable meta field* | values | `meta_query` |
 | `parent` / `parentFamily` | a post ID | `post_parent`, or the post and its children |
-| `hierarchy` | boolean | ask for the tree — see [Hierarchical post types](#hierarchical-post-types) |
+| `hierarchy` | boolean | ask for the tree: see [Hierarchical post types](#hierarchical-post-types) |
 
-It responds with an array of rows plus `X-WP-Total`, `X-WP-TotalPages` and `X-Admin-Redesign-Total-Exact`
-(`false` when the total is a lower bound — see [Large sites](#large-sites-in-detail)). In a tree response each
-row also carries a `level`, which is its depth in the tree that was actually returned rather than
-its ancestor count.
+The totals are core's `X-WP-Total` and `X-WP-TotalPages`. A tree response reads one page of the
+tree with `post__in`, so its totals are set from the tree instead.
 
-`POST /admin-dataviews/field` takes `{ postId, field, value }`. The post type is read from the
-post, never from the request, so there is no shape of request where the capability check and the
-dispatched write are about different things.
+Each record then carries an `admin_redesign` field (context `edit`) with what the list shows that a
+core record doesn't: term names per taxonomy, meta values keyed by field id with their resolved
+images and per-row editability, legacy column cells, visibility, the parent's title, edit, view and
+preview links, and in a tree its `level` (its depth in the tree that was returned). It is computed
+only for requests that carry `admin_redesign`, or `admin_redesign_row=1` (the list's own writes,
+so the saved row comes back whole), so no other REST client pays for it. It is the
+[`shape_row`](#admin_redesign_shape_row) output; the client merges it into the record under the
+keys the record doesn't already have.
 
 ### The plugin and theme write routes
 

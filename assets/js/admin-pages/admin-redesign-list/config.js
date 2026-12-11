@@ -26,8 +26,8 @@ export const CONFIG = {
 	pageTitle: raw.pageTitle ?? '',
 	menuTitle: raw.menuTitle ?? '',
 	singularLabel: raw.singularLabel ?? 'post',
-	restPath: raw.restPath ?? '/admin-redesign/v1/admin-dataviews/list',
-	fieldPath: raw.fieldPath ?? '/admin-redesign/v1/admin-dataviews/field',
+	description: raw.description ?? '',
+	restPath: raw.restPath ?? '',
 	savedFiltersPath: raw.savedFiltersPath ?? '/admin-redesign/v1/admin-dataviews/saved-filters',
 	// Core collection base, for the trash action's DELETE.
 	restBase: raw.restBase ?? 'posts',

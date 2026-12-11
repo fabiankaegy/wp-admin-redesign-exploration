@@ -22,7 +22,6 @@ import {
 	CONFIG,
 	DATE_ELEMENTS,
 	STATUS_ELEMENTS,
-	getCommentStatusElements,
 	getLegacyColumnEntries,
 	getMetaEntries,
 	getStickyElements,
@@ -54,20 +53,6 @@ export const rawTitle = (item) => item?.title?.raw ?? '';
  * @returns {string} Rendered title.
  */
 export const renderedTitle = (item) => item?.title?.rendered ?? item?.title?.raw ?? '';
-
-/**
- * The URL that shows a row to a reader: its permalink when published, its preview link
- * otherwise — `get_preview_post_link()` puts `preview=true` on the permalink, which is what
- * makes a draft readable to an authenticated editor.
- *
- * Empty when there is nothing to show, which is the signal both the View action and the split
- * view's preview pane use to stand down rather than open a 404.
- *
- * @param {object} item Row.
- * @returns {string} Public URL, or an empty string.
- */
-export const publicUrl = (item) =>
-	item?.status === 'publish' ? item?.viewUrl || item?.previewUrl || '' : item?.previewUrl || '';
 
 /**
  * Inline title editor.
@@ -119,37 +104,6 @@ function TitleEdit({ data, field, onChange, hideLabelFromVision }) {
 }
 
 /**
- * Featured image cell — the grid's media field, and an optional table column.
- *
- * @param {object} props      Component props.
- * @param {object} props.item Row.
- * @returns {object} The cell element.
- */
-function FeaturedImageField({ item }) {
-	const url = item?.featuredImage;
-
-	if (!url) {
-		return (
-			<div
-				className="admin-redesign__thumbnail admin-redesign__thumbnail--empty"
-				aria-hidden="true"
-			/>
-		);
-	}
-
-	return (
-		<img
-			className="admin-redesign__thumbnail"
-			src={url}
-			// Decorative: the adjacent title field already names the item.
-			alt=""
-			loading="lazy"
-			decoding="async"
-		/>
-	);
-}
-
-/**
  * Human label for a value, falling back to the raw value.
  *
  * @param {Array}  elements Field elements.
@@ -158,16 +112,6 @@ function FeaturedImageField({ item }) {
  */
 function elementLabel(elements, value) {
 	return elements.find((element) => element.value === value)?.label || value || '—';
-}
-
-/**
- * Human label for a status value, falling back to the raw value.
- *
- * @param {string} value Status value.
- * @returns {string} Label.
- */
-function statusLabel(value) {
-	return elementLabel(STATUS_ELEMENTS, value);
 }
 
 /**
@@ -181,18 +125,52 @@ function statusLabel(value) {
  * @param {Function} [options.onFilterByParent] Narrow the list to one parent's family.
  * @returns {Array} DataViews field definitions.
  */
-export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParent } = {}) {
+/**
+ * A field whose cell reads "—" when the row has no value, like the list's own cells, rather than
+ * rendering nothing. Core's author cell is empty for a post with no author.
+ *
+ * @param {object} field Field definition.
+ * @returns {object} The field.
+ */
+function withEmptyDash(field) {
+	const Render = field.render;
+
+	return {
+		...field,
+		render: (props) =>
+			props.item?.[field.id] && Render ? (
+				<Render {...props} />
+			) : (
+				<span className="admin-redesign__empty">—</span>
+			),
+	};
+}
+
+/**
+ * Core's registered fields for this post type, once loaded (see `admin-shared/entity-config.js`).
+ * Module state because `getFields()` also runs outside React, where the URL codec and the view
+ * configuration read the set of known field ids.
+ *
+ * @type {object[]}
+ */
+let registeredCoreFields = [];
+
+/**
+ * Set the post type's registered fields. The list renders only after this has run.
+ *
+ * @param {object[]} fields Resolved field definitions.
+ */
+export function setCoreFields(fields) {
+	registeredCoreFields = Array.isArray(fields) ? fields : [];
+}
+
+export default function getFields({
+	coreFields = registeredCoreFields,
+	onCommitTitle,
+	onCommitMeta,
+	onFilterByParent,
+} = {}) {
 	const fields = [
-		{
-			id: 'featuredImage',
-			type: 'media',
-			label: __('Featured image', 'admin-redesign-exploration'),
-			enableSorting: false,
-			enableHiding: true,
-			filterBy: false,
-			getValue: ({ item }) => item?.featuredImage ?? '',
-			render: FeaturedImageField,
-		},
 		{
 			// The grid layout's media slot when it opts into live previews (see `layouts.js`'s
 			// `livePreviews` flag) — a separate field from `featuredImage` above so the table's
@@ -253,85 +231,6 @@ export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParen
 				}
 
 				return <span className="admin-redesign__title">{title}</span>;
-			},
-		},
-		{
-			id: 'status',
-			type: 'text',
-			label: __('Status', 'admin-redesign-exploration'),
-			elements: STATUS_ELEMENTS,
-			// Status maps 1:1 onto the endpoint's `status` param, so this filter is fully
-			// server-side. Sorting by status is not a `WP_Query` orderby, so it is not offered.
-			filterBy: { operators: ['isAny', 'isNone'], isPrimary: true },
-			enableSorting: false,
-			getValue: ({ item }) => item?.status ?? '',
-			render: function StatusField({ item }) {
-				return (
-					<span
-						className={`admin-redesign__status is-${
-							item?.status ?? 'unknown'
-						}`}
-					>
-						{statusLabel(item?.status)}
-					</span>
-				);
-			},
-		},
-		{
-			id: 'author',
-			type: 'text',
-			label: __('Author', 'admin-redesign-exploration'),
-			elements: AUTHOR_ELEMENTS.length ? AUTHOR_ELEMENTS : undefined,
-			enableSorting: true,
-			/*
-			 * Primary, so the chip is on screen rather than behind "Add filter": "show me mine" is
-			 * the narrowing an editor reaches for most, and it was one click away in the classic
-			 * list. `AUTHOR_ELEMENTS` leads with the current user under the label "Mine", which is
-			 * that same affordance.
-			 *
-			 * Falsy only when nobody is logged in, which cannot happen on an admin screen — the
-			 * guard is here so a filtered-away element list cannot leave a filter with nothing to
-			 * pick from.
-			 */
-			filterBy: AUTHOR_ELEMENTS.length
-				? { operators: ['isAny', 'isNone'], isPrimary: true }
-				: false,
-			/*
-			 * The ID, because that is what the elements above carry and what the endpoint queries.
-			 * The NAME is what the cell prints, which is why this field has a `render` at all — a
-			 * field with elements and no render would show the raw value in the column and in the
-			 * list layout's description line.
-			 */
-			getValue: ({ item }) => String(item?.author?.id ?? ''),
-			render: function AuthorField({ item }) {
-				const name = item?.author?.name;
-
-				if (!name) {
-					return <span className="admin-redesign__empty">—</span>;
-				}
-
-				return <span className="admin-redesign__author">{name}</span>;
-			},
-		},
-		{
-			id: 'date',
-			type: 'datetime',
-			label: __('Date', 'admin-redesign-exploration'),
-			enableSorting: true,
-			filterBy: false,
-			getValue: ({ item }) => item?.date ?? '',
-			render: function DateField({ item }) {
-				if (!item?.date) {
-					return <span className="admin-redesign__empty">—</span>;
-				}
-
-				// The site's own admin date format, not the browser locale's: a list of
-				// publication dates should read the way every other date in wp-admin does.
-				return (
-					<time dateTime={item.date}>
-						{dateI18n(getSettings().formats.date, item.date)}
-					</time>
-				);
 			},
 		},
 		{
@@ -409,43 +308,7 @@ export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParen
 
 	// Stickiness is a `post` feature in wp-admin, so a `not_sticky` column on every row of a
 	// custom post type is a column that says nothing — see Providers\PostAttributesProvider.
-	if (CONFIG.supportsSticky) {
-		fields.push({
-			id: 'sticky',
-			type: 'text',
-			label: __('Sticky', 'admin-redesign-exploration'),
-			elements: getStickyElements(),
-			filterBy: { operators: ['isAny'], isPrimary: false },
-			enableSorting: false,
-			getValue: ({ item }) => item?.sticky ?? 'not_sticky',
-			render: function StickyField({ item }) {
-				if (item?.sticky !== 'sticky') {
-					return <span className="admin-redesign__empty">—</span>;
-				}
 
-				return <span>{__('Sticky', 'admin-redesign-exploration')}</span>;
-			},
-		});
-	}
-
-	if (CONFIG.supportsComments) {
-		fields.push({
-			id: 'commentStatus',
-			type: 'text',
-			label: __('Comments', 'admin-redesign-exploration'),
-			elements: getCommentStatusElements(),
-			filterBy: { operators: ['isAny'], isPrimary: false },
-			enableSorting: false,
-			getValue: ({ item }) => item?.commentStatus ?? 'closed',
-			render: function CommentStatusField({ item }) {
-				return (
-					<span>
-						{elementLabel(getCommentStatusElements(), item?.commentStatus ?? 'closed')}
-					</span>
-				);
-			},
-		});
-	}
 
 	getTaxonomyEntries().forEach((entry) => {
 		fields.push({
@@ -458,9 +321,9 @@ export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParen
 			filterBy:
 				entry.elements.length > 0 ? { operators: ['isAny'], isPrimary: false } : false,
 			enableSorting: false,
-			getValue: ({ item }) => item?.[entry.fieldId] ?? '',
+			getValue: ({ item }) => item?.admin_redesign?.[entry.fieldId] ?? '',
 			render: function TaxonomyField({ item }) {
-				const value = item?.[entry.fieldId];
+				const value = item?.admin_redesign?.[entry.fieldId];
 
 				if (!value) {
 					return <span className="admin-redesign__empty">—</span>;
@@ -653,14 +516,83 @@ export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParen
 		getValue: ({ item }) => item?.id ?? 0,
 	});
 
-	// A large list offers only the sorts an index serves; see SORTABLE.
-	if (CONFIG.sortLimit && CONFIG.sortLimit !== 'all') {
-		fields.forEach((field) => {
-			if (!SORTABLE.includes(field.id)) {
-				field.enableSorting = false;
-			}
-		});
-	}
+	/*
+	 * Overrides of core's own fields: what this list does on top of core's definition. Applied only
+	 * where core registers the field for this post type, so a type without author support gets no
+	 * author column.
+	 */
+	const overrides = {
+		// The date alone. Core's cell prefixes it with the status ("Published: Dec 1, 2026 8:00 am"),
+		// which the Status column already says, and the width pushes the last columns off the table.
+		date: {
+			render: ({ item }) =>
+				item?.date ? (
+					<time dateTime={item.date}>{dateI18n(getSettings().formats.date, item.date)}</time>
+				) : (
+					<span className="admin-redesign__empty">—</span>
+				),
+		},
+		// The server filters statuses both ways, and knows every registered status.
+		status: {
+			elements: STATUS_ELEMENTS,
+			filterBy: { operators: ['isAny', 'isNone'], isPrimary: true },
+		},
+		// "Mine" first, and excluding as well as including. Typed `text`: core types it `integer`
+		// (the user ID), which right-aligns a column of names.
+		author: AUTHOR_ELEMENTS.length
+			? {
+					type: 'text',
+					// String values, as the URL carries them; the server reads them as ids. Core's
+					// own `getElements` loads the users with numeric ids, which would not match.
+					elements: AUTHOR_ELEMENTS,
+					getElements: undefined,
+					filterBy: { operators: ['isAny', 'isNone'], isPrimary: true },
+				}
+			: { type: 'text' },
+		...(CONFIG.supportsSticky
+			? {
+					sticky: {
+						// `sticky` / `not_sticky`, the values the server's sticky filter reads.
+						elements: getStickyElements(),
+						filterBy: { operators: ['isAny'] },
+					},
+				}
+			: {}),
+		...(CONFIG.supportsComments
+			? { comment_status: { filterBy: { operators: ['isAny'] } } }
+			: {}),
+	};
+
+	const own = new Map(fields.map((field) => [field.id, field]));
+
+	const merged = [
+		// Core's fields, and any other plugin's, minus the meta fields this plugin mirrors into the
+		// registry (`CoreEntityFields`): the list's own meta fields render them richer.
+		...coreFields
+			.filter((field) => field.origin?.registeredBy !== 'admin-redesign')
+			.map((field) => ({ ...field, ...overrides[field.id], ...own.get(field.id) }))
+			.map((field) => (field.id === 'author' ? withEmptyDash(field) : field)),
+		// This list's own fields core does not have.
+		...fields.filter((field) => !coreFields.some((core) => core.id === field.id)),
+	];
+
+	// Filters the server reads: core's date range and the overrides above, and this list's own.
+	const filterable = new Set([
+		'date',
+		...Object.keys(overrides),
+		...fields.filter((field) => field.filterBy).map((field) => field.id),
+	]);
+
+	merged.forEach((field) => {
+		// A sort or filter the server cannot run is not offered rather than offered and ignored.
+		if (field.enableSorting !== false && !SORTABLE.includes(field.id)) {
+			field.enableSorting = false;
+		}
+
+		if (field.filterBy !== false && !filterable.has(field.id)) {
+			field.filterBy = false;
+		}
+	});
 
 	/**
 	 * The list's DataViews field definitions.
@@ -670,7 +602,7 @@ export default function getFields({ onCommitTitle, onCommitMeta, onFilterByParen
 	 * @param {Array}  fields  Field definitions.
 	 * @param {object} context `{ postType, config }`.
 	 */
-	return applyFilters('adminRedesign.fields', fields, {
+	return applyFilters('adminRedesign.fields', merged, {
 		postType: CONFIG.postType,
 		config: CONFIG,
 	});

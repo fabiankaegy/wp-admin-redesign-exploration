@@ -20,6 +20,7 @@ assets/js/
 │   ├── media-tile.jsx        # image, or a deterministically tinted initials tile
 │   ├── confirm-modal.jsx     # confirm-then-write, with partial-failure reporting
 │   ├── record-drawer.jsx     # @wordpress/ui Drawer a record is edited in, list + term screens
+│   ├── entity-config.js      # core's registered fields + actions for an entity (WP 7.2)
 │   ├── edit-panel.css        # the drawer layering + the form shell inside it
 │   ├── dataviews-screen.css  # chrome shared by the post list and the term screens
 │   ├── meta-fields.jsx       # registered meta as cells + inline editors (+ .css)
@@ -32,12 +33,13 @@ assets/js/
 │   │   ├── route.js          # exports `route` — title read from the config global
 │   │   ├── admin.css         # page CSS, folded into content.css
 │   │   ├── config.js         # window.adminRedesignList reader + derived constants
-│   │   ├── fields.jsx        # DataViews field definitions incl. the inline title editor
-│   │   ├── actions.jsx       # row + bulk actions (edit, view, trash)
+│   │   ├── fields.jsx        # core's registered fields + this list's own and overrides
+│   │   ├── actions.jsx       # core's registered actions + quick edit, edit, copy link, duplicate
 │   │   ├── slots.jsx         # this screen's SlotFills (unprefixed names — shipped first)
 │   │   ├── commands.jsx      # "switch to classic table" command palette entry
-│   │   ├── use-posts.js      # server-backed page query (view -> request args)
-│   │   ├── use-update-field.js   # the inline single-field write
+│   │   ├── use-posts.js      # one page of core records via core-data (view -> query)
+│   │   ├── save-row.js       # every list write, through core-data
+│   │   ├── use-update-field.js   # the inline title and meta edits
 │   │   ├── view-url.js       # view <-> router search params, plus per-layout field sets
 │   │   └── saved-filters/    # the saved-set shelf, its list, and its delete modal
 │   ├── terms/                # boot page "terms" — ONE bundle, N screens

@@ -171,11 +171,8 @@ class MetaProvider implements ModuleInterface {
 	}
 
 	/**
-	 * Register hooks.
-	 *
-	 * The write runs at priority 20, matching Providers\TitleProvider: a site that wants
-	 * different semantics for one of its own meta keys claims the field at the default priority
-	 * and this never sees it.
+	 * Register hooks. Writes go through core's REST route (`meta`), with the key's own
+	 * `sanitize_callback` and `auth_callback`.
 	 *
 	 * @return void
 	 */
@@ -183,7 +180,6 @@ class MetaProvider implements ModuleInterface {
 		add_filter( Filters::CONFIG, [ $this, 'add_meta_to_config' ], 10, 2 );
 		add_filter( Filters::SHAPE_ROW, [ $this, 'add_meta_to_row' ], 10, 3 );
 		add_filter( Filters::QUERY_ARGS, [ $this, 'add_meta_query' ], 10, 3 );
-		add_filter( Filters::UPDATE_FIELD, [ $this, 'update_meta' ], 20, 5 );
 		add_filter( 'the_posts', [ $this, 'prime_attachment_caches' ], 10, 2 );
 	}
 
@@ -778,81 +774,4 @@ class MetaProvider implements ModuleInterface {
 		return $clauses;
 	}
 
-	/**
-	 * Write one meta value.
-	 *
-	 * @param true|WP_Error|null $result    Result so far; non-null means somebody already handled
-	 *                                      this field.
-	 * @param int                $post_id   Post ID.
-	 * @param string             $field     DataViews field id.
-	 * @param mixed              $value     New value.
-	 * @param string             $post_type Post type slug.
-	 *
-	 * @return true|WP_Error|null
-	 */
-	public function update_meta( $result, int $post_id, string $field, $value, string $post_type ) {
-		if ( null !== $result || ! str_starts_with( $field, self::FIELD_PREFIX ) ) {
-			return $result;
-		}
-
-		$entry = self::get_meta_fields( $post_type )[ $field ] ?? null;
-
-		if ( ! is_array( $entry ) || empty( $entry['key'] ) || empty( $entry['editable'] ) ) {
-			return $result;
-		}
-
-		$meta_key = (string) $entry['key'];
-
-		/*
-		 * The endpoint has already checked `edit_post` on this post; this is the key's OWN gate.
-		 * `edit_post_meta` maps through core, which runs the `auth_post_meta_{$key}` filter
-		 * `register_meta()` installs from the registration's `auth_callback` — so a key the site
-		 * declared off-limits stays off-limits without this plugin knowing how it said so.
-		 */
-		if ( ! current_user_can( 'edit_post_meta', $post_id, $meta_key ) ) {
-			return new WP_Error(
-				'admin_redesign_meta_forbidden',
-				__( 'You are not allowed to change that field.', 'admin-redesign-exploration' ),
-				[ 'status' => 403 ]
-			);
-		}
-
-		$elements = is_array( $entry['elements'] ?? null ) ? array_column( $entry['elements'], 'value' ) : [];
-		$type     = (string) ( $entry['type'] ?? 'string' );
-
-		// A field with a fixed set of values accepts exactly those. Falling through to the cast
-		// would store a value the filter can then never match.
-		if ( ! empty( $elements ) && ! in_array( (string) ( is_scalar( $value ) ? $value : '' ), $elements, true ) ) {
-			return new WP_Error(
-				'admin_redesign_meta_invalid',
-				__( 'That is not one of the values this field accepts.', 'admin-redesign-exploration' ),
-				[ 'status' => 400 ]
-			);
-		}
-
-		/*
-		 * `update_post_meta()` runs the registered `sanitize_callback` through `sanitize_meta()`
-		 * on the way in, so the cast here is only about arriving as the declared PHP type — a
-		 * numeric field handed the string "12" should store 12.
-		 *
-		 * A `false` return is ambiguous by design in core: it means both "the write failed" and
-		 * "the stored value was already this". Comparing first is what tells them apart, so an
-		 * editor who retypes the same value is not told the save failed.
-		 */
-		$next = MetaSchema::cast_in( $value, $type );
-
-		if ( MetaSchema::cast_out( get_post_meta( $post_id, $meta_key, true ), $type ) === $next ) {
-			return true;
-		}
-
-		if ( false === update_post_meta( $post_id, $meta_key, $next ) ) {
-			return new WP_Error(
-				'admin_redesign_meta_not_saved',
-				__( 'That field could not be saved.', 'admin-redesign-exploration' ),
-				[ 'status' => 500 ]
-			);
-		}
-
-		return true;
-	}
 }

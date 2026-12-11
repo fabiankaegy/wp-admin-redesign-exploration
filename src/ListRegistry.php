@@ -60,7 +60,6 @@ class ListRegistry {
 			[
 				'menuTitle'            => self::derive_menu_title( $post_type ),
 				'pageTitle'            => self::derive_page_title( $post_type ),
-				'restPath'             => Constants::DEFAULT_REST_PATH,
 				'hideDefaultNewButton' => false,
 				'menuParent'           => null,
 				'newUrl'               => null,
