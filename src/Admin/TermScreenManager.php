@@ -138,6 +138,12 @@ class TermScreenManager implements ModuleInterface {
 	 * @return void
 	 */
 	public function redirect_classic_list(): void {
+		// WP-CLI can load the admin side (`context: admin`), which fires this hook. A redirect
+		// there ends the command without a word.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return;
+		}
+
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading, not writing; a redirect off a GET needs no nonce.
 		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
 			return;
