@@ -190,13 +190,14 @@ Two screens save differently:
 So the verdict for those two changes from "not worth it" to "cheap once the base exists". Neither needed anything new.
 
 
-### Beyond Settings: Users, Comments, Tools and Site Health
+### Beyond Settings: Users, Comments and Tools
 
 The same in-place approach now covers more of core's screens. `AbstractInPlaceScreen` holds what any of them needs: taking over on `load-{file}`, the title and menu globals, falling through on POST, `?classic=1` or a request the screen does not handle, and the config payload. The Settings base builds on it.
 
 - **Lists:** Users and Comments are DataViews over core's REST collections (`/wp/v2/users`, `/wp/v2/comments`), paged and filtered on the server, with the classic screens' views and counts. Columns and row links plugins add to the classic lists come from those lists' own filters. Plugins often add them only when `is_admin()` is true, so they're fetched through admin-ajax for the rows on screen (`use-row-extras.js`, `RowLinks`).
 - **Forms that plugins extend:** Profile, Edit User and Add User save through core's own forms and handlers, as Permalinks does. Plugin output from `show_user_profile`, `personal_options` and `user_new_form` is printed into that form and split into sections at its headings (`LegacySection::render_split()`). A save with errors comes back to the boot page through a one-minute transient, with each error under its field (DataForm `validity`) and the values kept.
 - **Site Health:** Status runs the tests the way core's `site-health.js` does. The direct tests run in PHP, with `site_status_test_result` applied. The async tests run from the browser one at a time, against the REST route or admin-ajax action each one names. The JS `site_status_test_result` hook is applied as well. When the tests finish, the counts go to core's `health-check-site-status-result` action. Info is `WP_Debug_Data::debug_data()`, with core's copy text and the `/wp-site-health/v1/directory-sizes` follow-up. Tabs plugins add, `?action=update_https` and the version-check probe all stay on the classic screen.
+- **Personal data requests:** Export and Erase Personal Data share one page. Core has no REST endpoint for `user_request` posts, so `AbstractPrivacyRequestsScreen` adds `admin-redesign/v1/privacy-requests`. It lists, adds, resends, completes and deletes requests by calling the same core functions the classic screen calls (`wp_create_user_request()`, `_wp_privacy_resend_request()`, `_wp_privacy_completed_request()`, `wp_delete_post()`). Exporting and erasing stay on core's `wp-privacy-export-personal-data` and `wp-privacy-erase-personal-data` AJAX actions, run one exporter or eraser page at a time as `privacy-tools.js` runs them, so plugin exporters and erasers work unchanged. Plugin columns on these lists (`manage_{screen}_custom_column`) are not carried over; they are rare, and the classic view still has them.
 - **Tools:** Export writes its choices into core's GET form to `export.php`, so core still builds the download. Available Tools reads its sections from the Tools menu, so plugin tools appear too.
 
-Still classic: Dashboard, Updates, Add Plugin and Add Theme, the personal data request lists, Import, and the theme and plugin file editors.
+Still classic: Dashboard, Updates, Add Plugin and Add Theme, Import, and the theme and plugin file editors.

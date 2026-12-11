@@ -22,6 +22,8 @@ class PluginCore {
 	private const MODULES = [
 		\AdminRedesign\Admin\BootPages\CommentsScreen::class,
 		\AdminRedesign\Admin\BootPages\DiscussionSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\ErasePersonalDataScreen::class,
+		\AdminRedesign\Admin\BootPages\ExportPersonalDataScreen::class,
 		\AdminRedesign\Admin\BootPages\ExportScreen::class,
 		\AdminRedesign\Admin\BootPages\GeneralSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\MediaSettingsScreen::class,

@@ -108,6 +108,15 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 	}
 
 	/**
+	 * Whether the current user may see the screen. Override when one capability is not enough.
+	 *
+	 * @return bool
+	 */
+	protected function user_can_view(): bool {
+		return current_user_can( $this->capability() );
+	}
+
+	/**
 	 * Whether this GET is the screen's main view (and not a step or tab the classic screen keeps).
 	 *
 	 * @return bool
@@ -225,7 +234,7 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 			return false;
 		}
 
-		return current_user_can( $this->capability() ) && $this->is_main_view();
+		return $this->user_can_view() && $this->is_main_view();
 	}
 
 	/**

@@ -258,6 +258,13 @@ class Constants {
 	public const SCREEN_SITE_HEALTH = 'site_health';
 
 	/**
+	 * Settings record key for Tools → Export Personal Data and Erase Personal Data.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PRIVACY_REQUESTS = 'privacy_requests';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string
