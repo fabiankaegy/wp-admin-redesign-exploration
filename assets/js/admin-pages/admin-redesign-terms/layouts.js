@@ -9,7 +9,7 @@
  *
  * The table is the other half of the same idea, for when the question is about the whole taxonomy
  * rather than one term — which of these has no posts, which slug is wrong, sort by count. It keeps
- * the slideover for editing, because a full-width table has nowhere to put a form.
+ * the drawer for editing, because a full-width table has nowhere to put a form.
  *
  * No grid: a term has no image to recognize it by, so a grid of terms would be a grid of text boxes.
  * The registry runs through the same JS filter every other screen's does, so a consumer whose terms

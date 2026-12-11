@@ -86,6 +86,16 @@ const EmptyState = ({ isFiltered }) => {
 	);
 };
 
+/**
+ * The search params for a view, with the open quick edit (if any) added.
+ *
+ * @param {object}               search Search params from `searchFromView()`.
+ * @param {number|string|undefined} id  The row being quick-edited, or undefined for none.
+ * @returns {object} Search params.
+ */
+const withEditParam = (search, id) =>
+	id === undefined || id === '' ? search : { ...search, edit: Number(id) };
+
 const ListStage = () => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them
@@ -136,7 +146,8 @@ const ListStage = () => {
 			 * see is-same-search.js), and `viewTransition: false` opts real URL updates out of
 			 * boot's router-level default.
 			 */
-			const nextSearch = searchFromView(resolved);
+			// The open quick edit rides along: a view change must not close it.
+			const nextSearch = withEditParam(searchFromView(resolved), routerSearch.edit);
 
 			if (!isSameSearch(nextSearch, routerSearch)) {
 				void navigate({
@@ -189,13 +200,45 @@ const ListStage = () => {
 	);
 
 	/*
-	 * Quick edit. `null` when closed, the row when open — one piece of state, so there is no way
-	 * to be open on nothing or closed on something.
+	 * Quick edit. Which row is open lives in the router's search params (`edit=<id>`), so the
+	 * drawer can be linked to, survives a reload, and the browser's Back button closes it.
+	 *
+	 * `viewTransition: false` on both navigations: the router otherwise cross-fades the whole
+	 * page on every change of address, on top of the drawer's own slide, and the close looks
+	 * like it happens twice. Ids go in as numbers, because the router JSON-encodes search values
+	 * and a string id would land in the URL quoted.
 	 */
-	const [editing, setEditing] = useState(null);
+	const editId = routerSearch.edit === undefined ? '' : String(routerSearch.edit);
 
-	const onQuickEdit = useCallback((item) => setEditing(item), []);
-	const closeQuickEdit = useCallback(() => setEditing(null), []);
+	const editing = useMemo(
+		() => (editId ? (items.find((item) => String(item.id) === editId) ?? null) : null),
+		[items, editId],
+	);
+
+	const setEditParam = useCallback(
+		(id, replace) =>
+			void navigate({
+				to: '/',
+				search: withEditParam(searchFromView(view), id),
+				replace,
+				viewTransition: false,
+			}),
+		[navigate, view],
+	);
+
+	const onQuickEdit = useCallback((item) => setEditParam(Number(item.id), false), [setEditParam]);
+	const closeQuickEdit = useCallback(() => setEditParam(undefined, true), [setEditParam]);
+
+	/*
+	 * A linked `edit=` whose row is not on this page of results (another page, filtered out,
+	 * trashed since) has nothing to open: drop it from the URL rather than leave it pointing at
+	 * nothing.
+	 */
+	useEffect(() => {
+		if (editId && !isLoading && !editing) {
+			closeQuickEdit();
+		}
+	}, [editId, isLoading, editing, closeQuickEdit]);
 
 	/*
 	 * A saved row is replaced in place rather than triggering a page re-read: the actor is looking
@@ -225,13 +268,13 @@ const ListStage = () => {
 				});
 			}
 
-			setEditing(null);
+			closeQuickEdit();
 			notifySuccess(message);
 			// The status or the date may have moved the row out of the current view entirely, and
 			// only a re-read knows that.
 			refresh();
 		},
-		[replaceItem, notifySuccess, refresh],
+		[replaceItem, notifySuccess, refresh, closeQuickEdit],
 	);
 
 	const fields = useMemo(
@@ -409,16 +452,13 @@ const ListStage = () => {
 
 				<PageExtrasSlot />
 
-				{/* A sibling of the DataViews region, not a child: it is a fixed-position
-				    slideover, and nesting it inside the scroll container would clip it. */}
-				{!!editing && (
-					<EditPanel
-						item={editing}
-						onSaved={onQuickEditSaved}
-						onClose={closeQuickEdit}
-						onError={notifyError}
-					/>
-				)}
+				{/* Always rendered, so the drawer can slide out after `editing` clears. */}
+				<EditPanel
+					item={editing}
+					onSaved={onQuickEditSaved}
+					onClose={closeQuickEdit}
+					onError={notifyError}
+				/>
 			</div>
 		</AdminPageLayout>
 	);

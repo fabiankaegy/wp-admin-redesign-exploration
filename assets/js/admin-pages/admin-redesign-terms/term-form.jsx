@@ -264,7 +264,7 @@ function requestBody(draft, loaded, metaKeys) {
 }
 
 /**
- * The add/edit form, rendered inside the slideover.
+ * The add/edit form, rendered inside the drawer.
  *
  * @param {object}      props             Component props.
  * @param {object|null} props.item        The row being edited, or null to create.

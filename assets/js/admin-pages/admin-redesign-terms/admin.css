@@ -9,8 +9,8 @@
  * not: a slug, a count, and a description that has to read as prose
  * inside a table cell.
  *
- * The slideover and the form shell inside it come from
- * `admin-shared/edit-panel.css`, imported by the shared `slide-over.jsx`.
+ * The drawer and the form shell inside it come from
+ * `admin-shared/edit-panel.css`, imported by the shared `record-drawer.jsx`.
  */
 
 /* Fields ---------------------------------------------------------------- */

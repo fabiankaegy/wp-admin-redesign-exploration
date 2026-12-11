@@ -14,7 +14,7 @@
  *
  * The table layout is the other half: full width, sortable, for when the question is about the whole
  * taxonomy rather than one term. It has nowhere to put a form, so there editing opens the same form
- * in a slideover instead. One form component, two surfaces — see `term-form.jsx`.
+ * in a drawer instead. One form component, two surfaces — see `term-form.jsx`.
  *
  * The active layout, page, page size, search, sort and the parent filter round-trip through the URL,
  * so a view is shareable and survives a reload.
@@ -231,17 +231,17 @@ const TermsStage = () => {
 
 	/*
 	 * What the form is for. `undefined` means "whatever is selected", which in the split layout is
-	 * the resting state and in the table layout means no slideover at all; `null` means a create.
+	 * the resting state and in the table layout means no drawer at all; `null` means a create.
 	 * One piece of state, so there is no way to be adding and editing at once.
 	 */
 	const [target, setTarget] = useState(undefined);
 
 	const isCreating = target === null;
-	// The slideover only exists where there is no pane to put the form in.
+	// The drawer only exists where there is no pane to put the form in.
 	const isPanelOpen = !isSplitForm && target !== undefined;
 
 	/*
-	 * Bumped by Cancel, and part of the pane's form key. In the slideover, backing out closes the
+	 * Bumped by Cancel, and part of the pane's form key. In the drawer, backing out closes the
 	 * panel and the next open is a fresh mount; in the pane the term stays selected, so discarding
 	 * edits means remounting the form over the same row.
 	 */
@@ -513,19 +513,17 @@ const TermsStage = () => {
 
 				<PageExtrasSlot />
 
-				{/* A sibling of the DataViews region, not a child: it is a fixed-position slideover,
-				    and nesting it inside the scroll container would clip it. */}
-				{isPanelOpen && (
-					<TermPanel
-						item={target}
-						onSaved={onSaved}
-						onClose={closePanel}
-						onError={notifyError}
-						onDeleted={onDeleted}
-						notifySuccess={notifySuccess}
-						notifyError={notifyError}
-					/>
-				)}
+				{/* Always rendered, so the drawer can slide out after it closes. */}
+				<TermPanel
+					isOpen={isPanelOpen}
+					target={target}
+					onSaved={onSaved}
+					onClose={closePanel}
+					onError={notifyError}
+					onDeleted={onDeleted}
+					notifySuccess={notifySuccess}
+					notifyError={notifyError}
+				/>
 			</div>
 		</AdminPageLayout>
 	);

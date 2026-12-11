@@ -595,7 +595,7 @@ made.
 
 The **table layout** is the other half, for when the question is about the whole taxonomy rather
 than one term: which of these has no posts, which slug is wrong, sort by count. A full-width table
-has nowhere to put a form, so there the row's **Edit** action opens the same form in a slideover
+has nowhere to put a form, so there the row's **Edit** action opens the same form in a drawer
 instead. One form component, two surfaces.
 
 ### Which taxonomies get a screen
@@ -1731,8 +1731,20 @@ Add, remove or reorder them with
 
 ## Quick edit
 
-A right-hand slideover, opened by the `quick-edit` action or by clicking a row's title. It edits
-the fields worth changing without opening the editor, and nothing else.
+A drawer from the right (`@wordpress/ui`'s `Drawer`), opened by the `quick-edit` action or by
+clicking a row's title. It edits the fields worth changing without opening the editor, and nothing
+else.
+
+![Quick edit open in the drawer over the Posts list](docs/screenshots/quick-edit.png)
+
+**The open row lives in the URL** as the router's `edit` search param
+(`edit.php?page=admin-redesign-post&p=/?edit=53`), so quick edit can be linked to, survives a
+reload, and the Back button closes it. Both navigations pass `viewTransition: false`, because
+boot's router otherwise cross-fades the whole page under the drawer's own slide. A linked `edit`
+for a row that isn't on the current page of results is dropped from the URL.
+
+Edits stay in the drawer until Save. Cancel, Escape, the backdrop and a swipe all close it and
+discard them; leaving the page with unsaved edits asks first. Enter in a text field saves.
 
 The draft is re-read from `GET /wp/v2/{restBase}/{id}?context=edit` on open, not taken from the
 list row — the row has a rendered title and no slug, and it was fetched at some earlier point, so
@@ -1796,7 +1808,7 @@ Every control is rendered **inline** — a card-grouped stack of `regular` field
 them, the same shape as a profile form. The panel never uses DataForm's `panel`
 layout, which renders each field as a button that opens a popover: that is the right trade in the
 editor sidebar, where space is scarce and most fields are rarely touched, and the wrong one in a
-slideover somebody opened specifically to change two things.
+drawer somebody opened specifically to change two things.
 
 That matters because DataForm layouts are **inherited**: an entry with no `layout` of its own takes
 the form's. WordPress 7.1's
@@ -2036,7 +2048,7 @@ The term screens, same contracts with their own names:
 | `adminRedesign.termQueryArgs` | `( args, { view, taxonomy, restPath } ) => args` |
 
 `termFormFields` and `termForm` shape the one form both surfaces render — the split layout's pane and
-the table layout's slideover — so a field added there appears in both. `item` is the row being
+the table layout's drawer — so a field added there appears in both. `item` is the row being
 edited, or `null` on a create.
 
 The Plugins and Themes screens, same contracts with their own names:

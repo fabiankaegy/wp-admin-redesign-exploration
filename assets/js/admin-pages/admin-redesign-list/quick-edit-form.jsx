@@ -37,7 +37,9 @@
 
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useCallback, useMemo, useEffect } from '@wordpress/element';
-import { Button, Flex, FlexItem, Notice, Spinner } from '@wordpress/components';
+import { Notice, Spinner } from '@wordpress/components';
+import { useInstanceId } from '@wordpress/compose';
+import { Button, Drawer } from '@wordpress/ui';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { applyFilters } from '@wordpress/hooks';
 import apiFetch from '@wordpress/api-fetch';
@@ -53,6 +55,7 @@ import {
 import { canEditMeta } from '../../admin-shared/meta-fields';
 import { getViewConfig } from './layouts';
 import { metaControl, metaDraftValue } from '../../admin-shared/meta-form';
+import { renderedTitle } from './fields';
 
 /**
  * Taxonomies this form offers a control for: the ones whose whole term list is already in the
@@ -183,11 +186,11 @@ function buildFields(item) {
  * `regular` means the control is rendered in place with its label above it. The alternative,
  * `panel`, renders each field as a BUTTON that opens a popover to edit it — which is the right
  * trade in the editor sidebar, where vertical space is scarce and most fields are rarely touched,
- * and the wrong one here: a slideover exists to put a handful of controls in front of someone who
+ * and the wrong one here: a drawer exists to put a handful of controls in front of someone who
  * came to change them. Two clicks per field is not a quick edit. `card`, the other alternative,
  * wraps fields in titled sub-surfaces — the right trade for a settings screen with named
  * sections, and the wrong one for a form this short: one continuous form reads faster in a 480px
- * slideover than a stack of titled boxes holding a field or two each.
+ * drawer than a stack of titled boxes holding a field or two each.
  */
 const REGULAR_LAYOUT = { type: 'regular', labelPosition: 'top' };
 
@@ -203,7 +206,7 @@ const regular = (id) => ({ id, layout: REGULAR_LAYOUT });
  * The form's own flat field list, used when the entity view configuration has nothing usable.
  *
  * One continuous form rather than titled sub-surfaces: a form this short gains nothing from
- * sectioning, and a 480px slideover reads faster as a single stack the eye can run down than as a
+ * sectioning, and a narrow drawer reads faster as a single stack the eye can run down than as a
  * set of named boxes to scan past. Order is identity first, then publishing, then taxonomies —
  * roughly the order an actor decides them in.
  *
@@ -547,6 +550,34 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 		setDraft((current) => ({ ...current, ...edits }));
 	}, []);
 
+	/*
+	 * Edits live only in this component until Save, so closing the drawer (Cancel, Escape, the
+	 * backdrop, a swipe) discards them without a prompt. Leaving the page is the one exit that
+	 * would lose them unannounced, so that asks first.
+	 */
+	const isDirty = useMemo(
+		() =>
+			!!draft &&
+			!!loaded &&
+			Object.keys(changedKeys(draft, loaded, taxonomyIds, metaKeys)).length > 0,
+		[draft, loaded, taxonomyIds, metaKeys],
+	);
+
+	useEffect(() => {
+		if (!isDirty) {
+			return undefined;
+		}
+
+		const warn = (event) => {
+			event.preventDefault();
+			event.returnValue = '';
+		};
+
+		window.addEventListener('beforeunload', warn);
+
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [isDirty]);
+
 	const onSubmit = useCallback(
 		(event) => {
 			event.preventDefault();
@@ -599,61 +630,84 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 		],
 	);
 
+	const formId = useInstanceId(QuickEditForm, 'admin-redesign-quick-edit-form');
+	const title = sprintf(
+		/* translators: %s: item title. */
+		__('Quick edit: %s', 'admin-redesign-exploration'),
+		renderedTitle(item) || __('(no title)', 'admin-redesign-exploration'),
+	);
+
+	const header = (
+		<Drawer.Header>
+			<Drawer.Title>{title}</Drawer.Title>
+			<Drawer.CloseIconButton />
+		</Drawer.Header>
+	);
+
 	if (!draft) {
 		return (
-			<div className="admin-redesign__quick-edit is-loading">
-				{failure ? (
-					<Notice status="error" isDismissible={false}>
-						{failure}
-					</Notice>
-				) : (
-					<Spinner />
-				)}
-			</div>
+			<>
+				{header}
+				<Drawer.Content>
+					<div className="admin-redesign__quick-edit-state">
+						{failure ? (
+							<Notice status="error" isDismissible={false}>
+								{failure}
+							</Notice>
+						) : (
+							<Spinner />
+						)}
+					</div>
+				</Drawer.Content>
+			</>
 		);
 	}
 
 	return (
-		<form className="admin-redesign__quick-edit" onSubmit={onSubmit} noValidate>
-			{/*
-			 * The scrolling region and the actions row are separate children so the panel's CSS
-			 * can pin the row as a non-scrolling footer — the form scrolls, the buttons do not.
-			 */}
-			<div className="admin-redesign__quick-edit-body">
-				{!!failure && (
-					<Notice status="error" isDismissible={false} onRemove={() => setFailure('')}>
-						{failure}
-					</Notice>
-				)}
+		<>
+			{header}
+			<Drawer.Content>
+				{/*
+				 * The footer's Save sits outside the form and submits it through `form={ formId }`,
+				 * so Enter in a text field saves too.
+				 */}
+				<form
+					id={formId}
+					className="admin-redesign-quick-edit-form"
+					onSubmit={onSubmit}
+					noValidate
+				>
+					{!!failure && (
+						<Notice status="error" isDismissible={false}>
+							{failure}
+						</Notice>
+					)}
 
-				<DataForm
-					data={draft}
-					fields={fields}
-					form={form}
-					onChange={onChange}
-					validity={validity}
-				/>
-			</div>
-
-			<Flex className="admin-redesign__quick-edit-actions" justify="flex-end">
-				<FlexItem>
-					<Button variant="tertiary" onClick={onCancel} disabled={isSaving}>
-						{__('Cancel', 'admin-redesign-exploration')}
-					</Button>
-				</FlexItem>
-				<FlexItem>
-					<Button
-						variant="primary"
-						type="submit"
-						isBusy={isSaving}
-						aria-disabled={!isValid || isSaving}
-						disabled={!isValid || isSaving}
-					>
-						{__('Save', 'admin-redesign-exploration')}
-					</Button>
-				</FlexItem>
-			</Flex>
-		</form>
+					<DataForm
+						data={draft}
+						fields={fields}
+						form={form}
+						onChange={onChange}
+						validity={validity}
+					/>
+				</form>
+			</Drawer.Content>
+			<Drawer.Footer>
+				{/* `Drawer.Action` closes the drawer: Cancel discards the local edits. */}
+				<Drawer.Action variant="outline" tone="neutral" disabled={isSaving}>
+					{__('Cancel', 'admin-redesign-exploration')}
+				</Drawer.Action>
+				<Button
+					type="submit"
+					form={formId}
+					variant="solid"
+					loading={isSaving}
+					disabled={!isValid || isSaving}
+				>
+					{__('Save', 'admin-redesign-exploration')}
+				</Button>
+			</Drawer.Footer>
+		</>
 	);
 };
 

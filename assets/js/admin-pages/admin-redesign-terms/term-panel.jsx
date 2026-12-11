@@ -1,65 +1,68 @@
 /**
- * The term slideover: the shared panel, hosting the add/edit form.
+ * The term form in the shared record drawer, for the layouts with no pane to put it in.
  *
- * One component for both, because the panel's job is identical either way and the heading is the
- * only thing that differs. `item` being null is what says "this is a create" — one piece of state,
- * so there is no way to be open on a create and an edit at the same time.
+ * `target` is the term being edited, or `null` for a new one, or `undefined` when closed. The
+ * drawer needs something truthy to stay open on, so the target travels wrapped.
+ *
+ * The form keeps its own scrolling body and actions row (it also lives in the split view's pane),
+ * so it sits under the drawer's header directly rather than in `Drawer.Content`.
  */
 
 import { __, sprintf } from '@wordpress/i18n';
+import { Drawer } from '@wordpress/ui';
 
-import SlideOver from '../../admin-shared/slide-over';
+import RecordDrawer from '../../admin-shared/record-drawer';
 import { CONFIG } from './config';
 import TermForm from './term-form';
 import { termName } from './fields';
 
-/**
- * The add/edit slideover.
- *
- * @param {object}      props                 Component props.
- * @param {object|null} props.item            The row being edited, or null to create a term.
- * @param {Function}    props.onSaved         Called as `(row, message)` after a successful write.
- * @param {Function}    props.onClose         Close the panel, no questions asked.
- * @param {Function}    [props.onError]       Called with a human-readable failure message.
- * @param {Function}    [props.onDeleted]     Called after the term in the panel is deleted.
- * @param {Function}    [props.notifySuccess] Success snackbar dispatcher, for the delete.
- * @param {Function}    [props.notifyError]   Error snackbar dispatcher, for the delete.
- * @returns {object} The panel.
- */
-const TermPanel = ({ item, onSaved, onClose, onError, onDeleted, notifySuccess, notifyError }) => (
-	<SlideOver
-		title={
-			item?.id
-				? sprintf(
-						/* translators: %s: term name. */
-						__('Edit: %s', 'admin-redesign-exploration'),
-						termName(item) || __('(no name)', 'admin-redesign-exploration'),
-					)
-				: sprintf(
-						/* translators: %s: lowercase singular taxonomy label, e.g. "category". */
-						__('Add new %s', 'admin-redesign-exploration'),
-						CONFIG.singularLabel,
-					)
-		}
+const titleFor = (item) =>
+	item?.id
+		? sprintf(
+				/* translators: %s: term name. */
+				__('Edit: %s', 'admin-redesign-exploration'),
+				termName(item) || __('(no name)', 'admin-redesign-exploration'),
+			)
+		: sprintf(
+				/* translators: %s: lowercase singular taxonomy label, e.g. "category". */
+				__('Add new %s', 'admin-redesign-exploration'),
+				CONFIG.singularLabel,
+			);
+
+const TermPanel = ({
+	isOpen,
+	target,
+	onSaved,
+	onClose,
+	onError,
+	onDeleted,
+	notifySuccess,
+	notifyError,
+}) => (
+	<RecordDrawer
+		record={isOpen ? { target } : null}
 		onClose={onClose}
-		discardPrompt={
-			item?.id
-				? __('Discard unsaved changes to this term?', 'admin-redesign-exploration')
-				: __('Discard this new term?', 'admin-redesign-exploration')
-		}
+		className="admin-redesign-term-drawer"
 	>
-		{({ requestClose }) => (
-			<TermForm
-				item={item}
-				onSaved={onSaved}
-				onCancel={requestClose}
-				onError={onError}
-				onDeleted={onDeleted}
-				notifySuccess={notifySuccess}
-				notifyError={notifyError}
-			/>
+		{({ target: item }) => (
+			<>
+				<Drawer.Header>
+					<Drawer.Title>{titleFor(item)}</Drawer.Title>
+					<Drawer.CloseIconButton />
+				</Drawer.Header>
+				<TermForm
+					key={item?.id ?? 'new'}
+					item={item}
+					onSaved={onSaved}
+					onCancel={onClose}
+					onError={onError}
+					onDeleted={onDeleted}
+					notifySuccess={notifySuccess}
+					notifyError={notifyError}
+				/>
+			</>
 		)}
-	</SlideOver>
+	</RecordDrawer>
 );
 
 export default TermPanel;

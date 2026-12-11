@@ -1,48 +1,26 @@
 /**
- * Quick edit's surface: the shared slideover, hosting this screen's quick-edit form.
+ * Quick edit's surface: the shared record drawer, hosting this screen's quick-edit form.
  *
- * Everything about the panel itself — the scrim, the focus management, the unsaved-changes
- * question, the one `requestClose` every dismissal path funnels through — lives in
- * `admin-shared/slide-over.jsx`, because the term screens need the identical thing. What is left
- * here is the two decisions that ARE about this screen: what the heading says, and what goes
- * inside.
+ * Rendered all the time and opened by `item`, so the drawer can slide out after `item` is
+ * cleared. The form renders the drawer's header, content and footer itself. `key` gives each
+ * row a fresh form, so a draft never carries from one row to the next.
  */
 
-import { __, sprintf } from '@wordpress/i18n';
-
-import SlideOver from '../../admin-shared/slide-over';
-import { renderedTitle } from './fields';
+import RecordDrawer from '../../admin-shared/record-drawer';
 import QuickEditForm from './quick-edit-form';
 
-/**
- * The quick-edit slideover for one row.
- *
- * @param {object}   props           Component props.
- * @param {object}   props.item      The row being edited.
- * @param {Function} props.onSaved   Called as `(savedRecord, message)` after a successful write.
- * @param {Function} props.onClose   Close the panel, no questions asked.
- * @param {Function} [props.onError] Called with a human-readable failure message.
- * @returns {object} The panel.
- */
 const EditPanel = ({ item, onSaved, onClose, onError }) => (
-	<SlideOver
-		title={sprintf(
-			/* translators: %s: item title. */
-			__('Quick edit: %s', 'admin-redesign-exploration'),
-			renderedTitle(item) || __('(no title)', 'admin-redesign-exploration'),
-		)}
-		onClose={onClose}
-		discardPrompt={__('Discard unsaved changes to this item?', 'admin-redesign-exploration')}
-	>
-		{({ requestClose }) => (
+	<RecordDrawer record={item} onClose={onClose} className="admin-redesign-quick-edit-drawer">
+		{(shown) => (
 			<QuickEditForm
-				item={item}
+				key={shown.id}
+				item={shown}
 				onSaved={onSaved}
-				onCancel={requestClose}
+				onCancel={onClose}
 				onError={onError}
 			/>
 		)}
-	</SlideOver>
+	</RecordDrawer>
 );
 
 export default EditPanel;
