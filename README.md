@@ -889,10 +889,11 @@ its trash.
 ### The details panel
 
 Clicking a file shows it in a panel beside the library; the toggle in the header closes the panel,
-and the choice is remembered per user. Clicking is not selecting: the open file gets a ring, and a
-file's checkbox is what puts it in the selection the bulk actions act on. The open file is kept in a
+and the choice is remembered per user. A click also ticks the file, and unticking it closes it, so
+the open file is always a ticked one and the bulk actions are there for it. The open file is kept in a
 small store outside the DataViews tree, because DataViews re-renders every tile whenever its selection
-changes and a click should not wait for that. Edits are made in core's entity store and saved 800ms after the
+changes and a click should not wait for that: the panel fills at once, the tick follows as a
+transition, and the stylesheet draws the checkbox as ticked in between. Edits are made in core's entity store and saved 800ms after the
 last change, and at once when another file is selected. Below 820px of width the panel lies over the
 library instead of beside it.
 

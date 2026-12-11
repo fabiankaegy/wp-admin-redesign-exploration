@@ -16,6 +16,7 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
+	startTransition,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -47,7 +48,7 @@ import getActions from './actions';
 import useMedia, { viewToQuery } from './use-media';
 import useScrollMemory, { readScrollMemory } from './use-scroll-memory';
 import QuickViews from './quick-views';
-import { setOpenFile } from './open-file';
+import { getOpenFile, setOpenFile } from './open-file';
 import useUploads, { UploadQueueProvider, isUpload, uploadToRow } from './use-uploads';
 import UploadStatus from './upload-status';
 import DetailsPanel from './details-panel';
@@ -500,15 +501,32 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		];
 	}, [items, uploads]);
 
-	// Opening a file is not a selection: see `open-file.js`. Nothing in this component reads which
-	// file is open, so a click re-renders the details panel and not the library.
+	/*
+	 * A click opens the file and ticks it, in that order (see `open-file.js`). Opening is what the
+	 * click is for and re-renders only the panel, so it happens at once; the tick re-renders every
+	 * tile, so it is a transition React can spread over the frames that follow. The stylesheet
+	 * draws the open file as ticked in the meantime.
+	 */
 	const onClickItem = useCallback(
 		(item) => {
 			setOpenFile(item.id);
 			setDetailsOpen(true);
+			startTransition(() => setSelection([getItemId(item)]));
 		},
 		[setDetailsOpen],
 	);
+
+	// The checkboxes keep the panel in step: one ticked file is the open one, and a file that is
+	// unticked stops being open, so the open file is always a ticked one.
+	const onChangeSelection = useCallback((next) => {
+		setSelection(next);
+
+		if (next.length === 1) {
+			setOpenFile(Number(next[0]));
+		} else if (!next.includes(String(getOpenFile()))) {
+			setOpenFile(null);
+		}
+	}, []);
 
 	const onDeleted = useCallback(() => {
 		setOpenFile(null);
@@ -572,7 +590,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 				isLoading={isFirstLoad}
 				getItemId={getItemId}
 				selection={selection}
-				onChangeSelection={setSelection}
+				onChangeSelection={onChangeSelection}
 				onClickItem={onClickItem}
 				isItemClickable={isAttachment}
 				config={DATAVIEWS_CONFIG}
@@ -590,6 +608,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			paginationInfo,
 			isFirstLoad,
 			selection,
+			onChangeSelection,
 			onClickItem,
 			empty,
 		],

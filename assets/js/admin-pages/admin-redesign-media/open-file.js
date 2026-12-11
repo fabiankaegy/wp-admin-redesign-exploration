@@ -1,15 +1,14 @@
 /**
  * Which file the details panel is showing.
  *
- * Kept outside React's tree, in a store of its own, for one reason: opening a file must not
- * re-render the library. DataViews re-renders every tile whenever one of its props changes, its
- * selection included, and with a few hundred files loaded that is long enough for a click to feel
- * late. So a click on a file is not a DataViews selection at all. It sets this, and only what
- * subscribes re-renders: the details panel, and the two tiles whose "open" mark changes.
+ * Kept outside React's tree, in a store of its own, for one reason: opening a file must not wait
+ * for the library to re-render. DataViews re-renders every tile whenever one of its props changes,
+ * its selection included, and with a few hundred files loaded that is long enough for a click to
+ * feel late. So a click sets this first, and only what subscribes re-renders: the details panel,
+ * and the two tiles whose "open" mark changes.
  *
- * Ticking a file's checkbox is still DataViews' selection, and is what the bulk actions act on.
- * The two are different questions: "which file am I looking at" and "which files will this do
- * something to".
+ * The open file is also a ticked one, as DataViews' selection. The screen sets that second, as a
+ * transition, and keeps the two in step (see `onChangeSelection` in content.jsx).
  */
 
 import { useSyncExternalStore } from '@wordpress/element';
@@ -22,6 +21,13 @@ const subscribe = (listener) => {
 
 	return () => listeners.delete(listener);
 };
+
+/**
+ * The open file, for code that is not rendering.
+ *
+ * @returns {number|null} Attachment ID, or null.
+ */
+export const getOpenFile = () => openId;
 
 /**
  * Show a file in the details panel, or nothing.

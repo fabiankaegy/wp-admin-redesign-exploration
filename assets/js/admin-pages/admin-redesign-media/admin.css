@@ -122,9 +122,10 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 }
 
 /*
- * The file the details panel is showing, marked the way DataViews marks a selected one: a ring
- * outside the tile, a tint on the row. It is not a selection (see open-file.js), so it has no
- * checkmark; a ticked file is one a bulk action will act on.
+ * The file the details panel is showing. It is also the ticked one, but DataViews draws that a
+ * few frames after the click, once it has re-rendered every tile (see open-file.js). These rules
+ * draw the same thing from the open mark, which is there at once: the ring, the row tint, and the
+ * checkbox as a ticked one. When DataViews catches up it draws the same over them.
  */
 .admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-view-grid__media {
 	outline: var(--wpds-border-width-sm, 2px) solid var(--wpds-color-foreground-interactive-brand);
@@ -135,6 +136,30 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
 
 	background-color: var(--dataviews-view-table-row-background);
+}
+
+.admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-selection-checkbox {
+	inset-block-start: var(--wpds-dimension-padding-sm);
+	opacity: 1;
+}
+
+.admin-redesign-media
+	:is(.dataviews-view-grid__card, .dataviews-view-table__row):has([data-media-open])
+	.dataviews-selection-checkbox:not([data-checked]) {
+	background-color: var(--wpds-color-background-interactive-brand-strong);
+	border-color: transparent;
+}
+
+/* The tick, drawn as the component draws its own: the same path, over the border box. (`::after` is the component's hit area.) */
+.admin-redesign-media
+	:is(.dataviews-view-grid__card, .dataviews-view-table__row):has([data-media-open])
+	.dataviews-selection-checkbox:not([data-checked])::before {
+	background: var(--wpds-color-foreground-interactive-brand-strong);
+	content: "";
+	inset: calc(0px - var(--wpds-border-width-xs, 1px));
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M7 12L10 15L17 8'/%3E%3C/svg%3E")
+		center / 100% no-repeat;
+	position: absolute;
 }
 
 /* --- Tiles for what is not an image ------------------------------------------------------------ */
