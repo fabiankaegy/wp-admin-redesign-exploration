@@ -331,6 +331,69 @@
 }
 
 /*
+ * Opening and closing the details. The library's panel changes width and the details slide in or
+ * out beside it. The library's old and new pictures are pinned to the top left at their own size
+ * and cross-fade, so the tiles are never stretched to the width the panel is passing through.
+ */
+.is-admin-redesign-media-panels .admin-redesign-media__library {
+	view-transition-name: admin-redesign-media-library;
+}
+
+.is-admin-redesign-media-panels .admin-redesign-media__details {
+	view-transition-name: admin-redesign-media-details;
+}
+
+:root.is-admin-redesign-media-panels::view-transition-group(admin-redesign-media-library),
+:root.is-admin-redesign-media-panels::view-transition-old(root),
+:root.is-admin-redesign-media-panels::view-transition-new(root) {
+	animation-duration: var(--wpds-motion-duration-lg);
+	animation-timing-function: var(--wpds-motion-easing-balanced);
+}
+
+:root.is-admin-redesign-media-panels::view-transition-group(admin-redesign-media-library) {
+	border-radius: var(--wpds-border-radius-xl);
+	overflow: clip;
+}
+
+/*
+ * The cross-fade starts a moment late and holds its first frame until then. The grid recounts its
+ * columns about three frames after its width changes; until it has, the incoming picture shows the
+ * old number of columns stretched or squeezed into the new width, and that must not be seen.
+ */
+:root.is-admin-redesign-media-panels::view-transition-old(admin-redesign-media-library),
+:root.is-admin-redesign-media-panels::view-transition-new(admin-redesign-media-library) {
+	animation-delay: 100ms;
+	animation-duration: var(--wpds-motion-duration-md);
+	animation-fill-mode: both;
+	block-size: 100%;
+	inline-size: auto;
+	object-fit: none;
+	object-position: left top;
+}
+
+:root.is-admin-redesign-media-panels::view-transition-new(admin-redesign-media-details):only-child {
+	animation: admin-redesign-media-details-in var(--wpds-motion-duration-lg) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+:root.is-admin-redesign-media-panels::view-transition-old(admin-redesign-media-details):only-child {
+	animation: admin-redesign-media-details-out var(--wpds-motion-duration-md) ease-in both;
+}
+
+@keyframes admin-redesign-media-details-in {
+	from {
+		opacity: 0;
+		transform: translateX(16%);
+	}
+}
+
+@keyframes admin-redesign-media-details-out {
+	to {
+		opacity: 0;
+		transform: translateX(8%);
+	}
+}
+
+/*
  * Narrow: the panels cannot sit side by side, so the details lie over the library instead, and only
  * while a file is selected.
  */

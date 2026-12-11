@@ -14,7 +14,14 @@
  */
 
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	flushSync,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { DataViews } from '@wordpress/dataviews';
 import { Button, DropZone, FormFileUpload, SlotFillProvider, Spinner } from '@wordpress/components';
@@ -55,6 +62,36 @@ import './admin.css';
  * part of the screen, not of how the list is drawn.
  */
 const DETAILS_PREFERENCE = `${PREFERENCE_KEY}-details`;
+
+/**
+ * Open or close the details panel as a view transition, where the browser has them and motion is
+ * welcome.
+ *
+ * Without one the change happens in two steps the eye can see. The library changes width at once,
+ * but the grid counts its columns from a width it measures after layout, so for a few frames the
+ * old number of columns is stretched or squeezed into the new width before the tiles jump to their
+ * real size. The transition cross-fades from the old layout to the new one instead, and the new one
+ * is held back until that recount has happened (see `admin.css`). It cannot simply be waited for
+ * here: a browser runs no frames, and so no measurements, while a transition is being prepared.
+ *
+ * @param {Function} update The state change.
+ */
+function transitionPanels(update) {
+	const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+	if (reduced || typeof document.startViewTransition !== 'function') {
+		update();
+		return;
+	}
+
+	// The class scopes the transition's names and timing (admin.css) to this one transition.
+	const root = document.documentElement;
+	root.classList.add('is-admin-redesign-media-panels');
+
+	document
+		.startViewTransition(() => flushSync(update))
+		.finished.finally(() => root.classList.remove('is-admin-redesign-media-panels'));
+}
 
 /**
  * The "Add media" button: a file input behind a button.
@@ -131,8 +168,14 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	);
 	const { set: setPreference } = useDispatch(preferencesStore);
 	const setDetailsOpen = useCallback(
-		(isOpen) => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen),
-		[setPreference],
+		(isOpen) => {
+			if (isOpen === isDetailsOpen) {
+				return;
+			}
+
+			transitionPanels(() => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen));
+		},
+		[setPreference, isDetailsOpen],
 	);
 
 	/*
