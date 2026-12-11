@@ -15,7 +15,7 @@ import { __ } from '@wordpress/i18n';
  * is the three-bar glyph — and it is the icon DataViews' own filter toggle uses, which sits a few
  * pixels away on this very screen, so the two affordances now match instead of contradicting.
  */
-import { closeSmall, funnel as filterIcon } from '@wordpress/icons';
+import { closeSmall } from '@wordpress/icons';
 
 import useNotices from '../../../admin-shared/use-notices';
 import DeleteSavedFilterModal from './delete-modal';
@@ -157,16 +157,16 @@ const SavedFilters = ({ view, onChangeView }) => {
 
 	return (
 		<div className="admin-redesign__saved-filters">
+			{/* A text button beside "Classic view": as a funnel icon it read as a second filter toggle. */}
 			<Button
 				className="admin-redesign__saved-filters-toggle"
-				icon={filterIcon}
-				label={__('Saved filters', 'admin-redesign-exploration')}
-				showTooltip
-				size="compact"
+				variant="tertiary"
 				isPressed={isOpen}
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen((open) => !open)}
-			/>
+			>
+				{__('Saved filters', 'admin-redesign-exploration')}
+			</Button>
 			{sets.length > 0 && (
 				<span className="admin-redesign__saved-filters-badge" aria-hidden="true">
 					{sets.length}

@@ -31,7 +31,7 @@
 
 import { applyFilters } from '@wordpress/hooks';
 
-import { CONFIG } from './config';
+import { CONFIG, getTaxonomyEntries } from './config';
 import getFields from './fields';
 import { LIVE_PREVIEW_FIELD_ID } from './card-preview';
 
@@ -50,7 +50,16 @@ export const DEFAULT_LAYOUT_TYPE = 'table';
  * @returns {string[]} Field ids.
  */
 function tableFields() {
-	const fields = ['status', 'author', 'date'];
+	// Who wrote it, where it is filed, where it stands, when. Tags are one click away in the view
+	// options; as a default column they are mostly dashes, and the table runs out of width.
+	const fields = [
+		'author',
+		...getTaxonomyEntries()
+			.filter((entry) => entry.fieldId === 'category')
+			.map((entry) => entry.fieldId),
+		'status',
+		'date',
+	];
 
 	if (CONFIG.hierarchical) {
 		fields.push('parent');
@@ -319,10 +328,29 @@ export function getViewConfig() {
 	const known = getRegisteredFieldIds();
 	const layouts = raw.default_layouts;
 
+	const defaultView = sanitizeConfigView(raw.default_view, known);
+
+	/*
+	 * Core gives every post type the same two columns (`author`, `status`), which leaves the table
+	 * without the date and the terms the classic list shows. The table's own columns come first,
+	 * and any other column the configuration names is kept after them.
+	 */
+	// Whenever the list opens as the table, which includes a config that asked for `list` (above).
+	if (Array.isArray(defaultView.fields) && raw.default_view?.type !== 'grid') {
+		const columns = tableFields();
+		defaultView.fields = [
+			...columns,
+			...defaultView.fields.filter((id) => !columns.includes(id)),
+		];
+	}
+
 	return {
-		defaultView: sanitizeConfigView(raw.default_view, known),
+		defaultView,
 		resting: {
-			type: raw.default_view?.type,
+			// Not `list`: in core's config that is the Site Editor's page list, and here it would
+			// open the split view, which is a place to preview one item rather than a way to scan
+			// the set. The table stays the resting layout.
+			type: raw.default_view?.type === 'list' ? undefined : raw.default_view?.type,
 			perPage: raw.default_view?.perPage,
 			sort: raw.default_view?.sort,
 		},

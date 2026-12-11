@@ -168,6 +168,11 @@ export default function getActions({
 	 */
 	const registered = coreActions
 		.filter((action) => !action.context || action.context === 'list')
+		// Two row buttons, not four: Quick edit and Edit stay on the row, and View and Trash go to
+		// its menu with the rest. Restore stays a button, since it is the trash's one move.
+		.map((action) =>
+			['view-post', 'move-to-trash'].includes(action.id) ? { ...action, isPrimary: false } : action,
+		)
 		.map((action) => {
 			const done = (items, inner) => {
 				inner?.(items);

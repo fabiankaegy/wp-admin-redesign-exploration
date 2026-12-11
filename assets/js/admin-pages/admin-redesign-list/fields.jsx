@@ -126,6 +126,27 @@ function elementLabel(elements, value) {
  * @returns {Array} DataViews field definitions.
  */
 /**
+ * A field whose cell reads "—" when the row has no value, like the list's own cells, rather than
+ * rendering nothing. Core's author cell is empty for a post with no author.
+ *
+ * @param {object} field Field definition.
+ * @returns {object} The field.
+ */
+function withEmptyDash(field) {
+	const Render = field.render;
+
+	return {
+		...field,
+		render: (props) =>
+			props.item?.[field.id] && Render ? (
+				<Render {...props} />
+			) : (
+				<span className="admin-redesign__empty">—</span>
+			),
+	};
+}
+
+/**
  * Core's registered fields for this post type, once loaded (see `admin-shared/entity-config.js`).
  * Module state because `getFields()` also runs outside React, where the URL codec and the view
  * configuration read the set of known field ids.
@@ -501,6 +522,16 @@ export default function getFields({
 	 * author column.
 	 */
 	const overrides = {
+		// The date alone. Core's cell prefixes it with the status ("Published: Dec 1, 2026 8:00 am"),
+		// which the Status column already says, and the width pushes the last columns off the table.
+		date: {
+			render: ({ item }) =>
+				item?.date ? (
+					<time dateTime={item.date}>{dateI18n(getSettings().formats.date, item.date)}</time>
+				) : (
+					<span className="admin-redesign__empty">—</span>
+				),
+		},
 		// The server filters statuses both ways, and knows every registered status.
 		status: {
 			elements: STATUS_ELEMENTS,
@@ -539,7 +570,8 @@ export default function getFields({
 		// registry (`CoreEntityFields`): the list's own meta fields render them richer.
 		...coreFields
 			.filter((field) => field.origin?.registeredBy !== 'admin-redesign')
-			.map((field) => ({ ...field, ...overrides[field.id], ...own.get(field.id) })),
+			.map((field) => ({ ...field, ...overrides[field.id], ...own.get(field.id) }))
+			.map((field) => (field.id === 'author' ? withEmptyDash(field) : field)),
 		// This list's own fields core does not have.
 		...fields.filter((field) => !coreFields.some((core) => core.id === field.id)),
 	];

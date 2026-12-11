@@ -102,7 +102,9 @@ export const PER_PAGE_SIZES = [10, 20, 50, 100];
  * of the same post type registered under different slugs are two screens, and they should be able
  * to be arranged differently.
  */
-export const PREFERENCE_KEY = CONFIG.pageSlug || CONFIG.postType;
+// `:2`: earlier builds stored every list's opening view as a preference, freezing the defaults of
+// the day; the new key starts everyone from the current ones.
+export const PREFERENCE_KEY = `${CONFIG.pageSlug || CONFIG.postType}:2`;
 
 /**
  * The actor's remembered view choices for this screen, validated against what exists now.
