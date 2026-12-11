@@ -27,8 +27,18 @@ export default function useNotices() {
 		[createSuccessNotice],
 	);
 
+	/*
+	 * Errors stay until dismissed. The snackbar's own 6s timer does not pause on hover, focus or a
+	 * hidden tab, so a failure that lands while the actor is in another tab would be gone before
+	 * they see it — and an unseen failed save is worse than no notice at all.
+	 */
 	const notifyError = useCallback(
-		(message) => createErrorNotice(message, { type: 'snackbar', isDismissible: true }),
+		(message) =>
+			createErrorNotice(message, {
+				type: 'snackbar',
+				isDismissible: true,
+				explicitDismiss: true,
+			}),
 		[createErrorNotice],
 	);
 

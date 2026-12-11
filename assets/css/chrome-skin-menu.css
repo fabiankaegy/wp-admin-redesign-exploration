@@ -150,14 +150,17 @@
 		background: var(--admin-redesign-skin-badge);
 		block-size: 18px;
 		border-radius: var(--wpds-border-radius-xl);
+		box-sizing: border-box;
 		color: var(--admin-redesign-skin-fg);
 		display: inline-flex;
 		font-size: var(--wpds-typography-font-size-xs);
+		font-variant-numeric: tabular-nums;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 		justify-content: center;
 		line-height: 18px;
 		margin: 0;
-		min-inline-size: 8px;
+		/* A circle for one digit, like the toolbar's own count; a pill from two. */
+		min-inline-size: 18px;
 		padding-inline: var(--wpds-dimension-padding-xs);
 		vertical-align: baseline;
 	}
@@ -319,14 +322,6 @@
 	#adminmenumain #adminmenu .wp-submenu > li > a:hover {
 		background: var(--admin-redesign-skin-hover);
 		color: var(--admin-redesign-skin-fg);
-	}
-}
-
-@media screen and (min-width: 783px) and (prefers-reduced-motion: no-preference) {
-
-	#adminmenumain #adminmenu :is(a.menu-top, .wp-submenu > li > a),
-	#adminmenumain #collapse-button {
-		transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
 	}
 }
 

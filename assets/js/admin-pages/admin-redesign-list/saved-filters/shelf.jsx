@@ -8,7 +8,7 @@
 
 import { Button, Popover, TextControl } from '@wordpress/components';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 /*
  * `funnel`, not `filter`: the `filter` glyph in @wordpress/icons is a half-filled triangle, which
  * at 24px in a header reads as a warning sign rather than as anything to do with filtering. `funnel`
@@ -18,10 +18,11 @@ import { __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 
 import useNotices from '../../../admin-shared/use-notices';
+import { formatNumber } from '../../../admin-shared/format-number';
 import DeleteSavedFilterModal from './delete-modal';
 import SavedFilterSetList from './set-list';
 import useSavedFilters from './use-saved-filters';
-import { filtersEqual, hasFilters } from './helpers';
+import { NAME_MAX_LENGTH, filtersEqual, hasFilters } from './helpers';
 
 /**
  * Saved filters: the header toggle, the popover shelf, and the delete confirmation.
@@ -163,13 +164,27 @@ const SavedFilters = ({ view, onChangeView }) => {
 				variant="tertiary"
 				isPressed={isOpen}
 				aria-expanded={isOpen}
+				aria-label={
+					sets.length > 0
+						? sprintf(
+								/* translators: %s: number of saved filter sets. */
+								_n(
+									'Saved filters, %s saved set',
+									'Saved filters, %s saved sets',
+									sets.length,
+									'admin-redesign-exploration',
+								),
+								formatNumber(sets.length),
+							)
+						: undefined
+				}
 				onClick={() => setIsOpen((open) => !open)}
 			>
 				{__('Saved filters', 'admin-redesign-exploration')}
 			</Button>
 			{sets.length > 0 && (
 				<span className="admin-redesign__saved-filters-badge" aria-hidden="true">
-					{sets.length}
+					{formatNumber(sets.length)}
 				</span>
 			)}
 
@@ -215,7 +230,17 @@ const SavedFilters = ({ view, onChangeView }) => {
 							/>
 						</div>
 
-						<div className="admin-redesign__saved-filters-shelf-footer">
+						{/* A form, so Enter in the name field saves like the button does. */}
+						<form
+							className="admin-redesign__saved-filters-shelf-footer"
+							onSubmit={(event) => {
+								event.preventDefault();
+
+								if (canSave && newName.trim() && !isSaving) {
+									onSave();
+								}
+							}}
+						>
 							{activeSet && isDirty && (
 								<Button variant="secondary" disabled={isSaving} onClick={onUpdate}>
 									{__('Update saved filter', 'admin-redesign-exploration')}
@@ -230,11 +255,12 @@ const SavedFilters = ({ view, onChangeView }) => {
 								onChange={setNewName}
 								placeholder={__('Name this filter set', 'admin-redesign-exploration')}
 								disabled={!canSave || isSaving}
+								maxLength={NAME_MAX_LENGTH}
 							/>
 							<Button
+								type="submit"
 								variant="primary"
 								disabled={!canSave || !newName.trim() || isSaving}
-								onClick={onSave}
 							>
 								{__('Save current filters', 'admin-redesign-exploration')}
 							</Button>
@@ -247,7 +273,7 @@ const SavedFilters = ({ view, onChangeView }) => {
 									)}
 								</p>
 							)}
-						</div>
+						</form>
 					</div>
 				</Popover>
 			)}

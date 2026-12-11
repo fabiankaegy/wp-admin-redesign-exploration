@@ -26,7 +26,7 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { useState, useEffect, useMemo } from '@wordpress/element';
+import { useState, useEffect, useMemo, useRef } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
 import { EditorProvider } from '@wordpress/editor';
 import { BlockPreview } from '@wordpress/block-editor';
@@ -90,8 +90,23 @@ const PreviewPane = ({ item }) => {
 	 * several times a second, and each change would otherwise mount a fresh EditorProvider and
 	 * parse a document that is about to be replaced.
 	 */
+	const lastChangeAt = useRef(0);
+
 	useEffect(() => {
 		if (item?.id === settledId) {
+			return undefined;
+		}
+
+		/*
+		 * Leading edge: a change after a quiet spell renders at once, so a single click never waits.
+		 * Only changes that arrive inside the window of the previous one — a run — are debounced.
+		 */
+		const now = performance.now();
+		const isInRun = now - lastChangeAt.current < SELECTION_DEBOUNCE_MS;
+		lastChangeAt.current = now;
+
+		if (!isInRun) {
+			setSettledId(item?.id);
 			return undefined;
 		}
 

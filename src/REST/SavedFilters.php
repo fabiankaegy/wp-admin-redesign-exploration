@@ -44,6 +44,16 @@ class SavedFilters implements ModuleInterface {
 	public const MAX_PER_POST_TYPE = 25;
 
 	/**
+	 * The longest name a saved set may have, in characters.
+	 *
+	 * Longer names are cut, not refused: the name is a label in a 320px shelf, and a request
+	 * from an older client should still save. Mirrored by `NAME_MAX_LENGTH` in the shelf's JS.
+	 *
+	 * @var int
+	 */
+	public const NAME_MAX_LENGTH = 100;
+
+	/**
 	 * DataViews operators a stored filter may use.
 	 *
 	 * An allow-list, because a stored operator is replayed into the client's filter state and
@@ -224,7 +234,7 @@ class SavedFilters implements ModuleInterface {
 	 */
 	public function create_item( WP_REST_Request $request ) {
 		$post_type = sanitize_key( (string) $request->get_param( 'postType' ) );
-		$name      = trim( (string) $request->get_param( 'name' ) );
+		$name      = self::clean_name( $request->get_param( 'name' ) );
 
 		if ( '' === $name ) {
 			return self::name_required_error();
@@ -301,7 +311,7 @@ class SavedFilters implements ModuleInterface {
 		}
 
 		if ( $has_name ) {
-			$name = trim( (string) $request->get_param( 'name' ) );
+			$name = self::clean_name( $request->get_param( 'name' ) );
 
 			if ( '' === $name ) {
 				return self::name_required_error();
@@ -575,6 +585,17 @@ class SavedFilters implements ModuleInterface {
 		}
 
 		return null;
+	}
+
+	/**
+	 * A saved set's name, trimmed and capped at `NAME_MAX_LENGTH` characters.
+	 *
+	 * @param mixed $value Raw name.
+	 *
+	 * @return string
+	 */
+	private static function clean_name( $value ): string {
+		return trim( mb_substr( trim( (string) $value ), 0, self::NAME_MAX_LENGTH ) );
 	}
 
 	/**

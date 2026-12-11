@@ -10,7 +10,7 @@
  * nothing changes, and the editor concludes the screen is broken.
  */
 
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
 import { TextControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
@@ -29,6 +29,7 @@ import {
 	stopRowInteraction,
 } from '../../admin-shared/meta-fields';
 import { PARENT_FILTER_FIELD } from './view-url';
+import { formatNumber } from '../../admin-shared/format-number';
 
 /**
  * A term's name, as stored.
@@ -139,6 +140,8 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 					return (
 						<a
 							className="admin-redesign__title admin-redesign__title-link"
+							dir="auto"
+							title={name || undefined}
 							href={getEditUrl(item)}
 							onClick={stopRowInteraction}
 							onKeyDown={stopRowInteraction}
@@ -152,7 +155,11 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 					return body;
 				}
 
-				return <span className="admin-redesign__title">{name}</span>;
+				return (
+					<span className="admin-redesign__title" dir="auto" title={name}>
+						{name}
+					</span>
+				);
 			},
 		},
 		{
@@ -218,7 +225,7 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 				 * nothing.
 				 */
 				if (!count || !item?.postsUrl) {
-					return <span className="admin-redesign__count">{count}</span>;
+					return <span className="admin-redesign__count">{formatNumber(count)}</span>;
 				}
 
 				return (
@@ -229,12 +236,17 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 						onKeyDown={stopRowInteraction}
 						aria-label={sprintf(
 							/* translators: 1: number of items, 2: term name. */
-							__('Show the %1$d items in “%2$s”', 'admin-redesign-exploration'),
-							count,
+							_n(
+								'Show the %1$s item in “%2$s”',
+								'Show the %1$s items in “%2$s”',
+								count,
+								'admin-redesign-exploration',
+							),
+							formatNumber(count),
 							termName(item),
 						)}
 					>
-						{count}
+						{formatNumber(count)}
 					</a>
 				);
 			},
