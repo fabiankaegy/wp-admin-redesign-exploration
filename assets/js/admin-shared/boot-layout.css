@@ -359,3 +359,12 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 		background: var(--wp-admin-theme-color);
 	}
 }
+
+/*
+ * A combobox fills its whole frame, like a select. Its input paints the field
+ * colour but the frame around it is transparent, so on a dark scheme (where the
+ * field is lighter than the page) the input showed as a box inside the box.
+ */
+.admin-redesign-boot .components-combobox-control__suggestions-container {
+	background-color: var(--wp-components-color-background, var(--wpds-color-background-surface-neutral-strong, #fff));
+}

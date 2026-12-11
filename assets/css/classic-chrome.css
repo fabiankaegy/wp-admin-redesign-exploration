@@ -193,84 +193,94 @@ body.index-php #wpbody-content #dashboard-widgets-wrap {
  * derives from the scheme's surface and prints on `body`. A plugin screen that
  * writes its own light colours stays partly light; that is the limit of
  * restyling markup nobody wrote for a dark admin.
+ *
+ * On a boot page the rules below reach only the classic markup the page adopts
+ * (plugin sections, admin notices). Everything else there is design-system
+ * components, which are already dark: repainting their bare inputs, labels and
+ * radios on top drew a second, darker box inside the timezone combobox.
  */
 body.admin-redesign-scheme-dark:not(:has(.boot-layout-container)) #wpbody-content {
 	background: var(--admin-redesign-dark-surface);
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, legend, strong, .inside, .form-table th, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .hndle, .community-events-footer) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, legend, strong, .inside, .form-table th, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .hndle, .community-events-footer) {
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(p.description, .description, .howto, .subsubsub, .count, .widefat td, .widefat td p, .widefat td ol, .widefat td ul, .row-actions span, .wp-ui-text-notification, #dashboard_activity .activity-block h3, #dashboard_activity time) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(p.description, .description, .howto, .subsubsub, .count, .widefat td, .widefat td p, .widefat td ol, .widefat td ul, .row-actions span, .wp-ui-text-notification, #dashboard_activity .activity-block h3, #dashboard_activity time) {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content a {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) a {
 	color: color-mix(in sRGB, var(--wp-admin-theme-color) 55%, #ffffff);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(.postbox, .postbox-header, .stuffbox, .card, .welcome-panel, .widefat, .wp-list-table, .notice, div.error, div.updated, .health-check-accordion, .health-check-header, #screen-meta, #screen-meta-links .show-settings, #contextual-help-wrap, .tablenav .tablenav-pages a, .wp-filter, .theme-browser .theme, .plugin-card, .plugin-card-bottom) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.postbox, .postbox-header, .stuffbox, .card, .welcome-panel, .widefat, .wp-list-table, .notice, div.error, div.updated, .health-check-accordion, .health-check-header, #screen-meta, #screen-meta-links .show-settings, #contextual-help-wrap, .tablenav .tablenav-pages a, .wp-filter, .theme-browser .theme, .plugin-card, .plugin-card-bottom) {
 	background: var(--admin-redesign-dark-raised);
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
 }
 
 /* The welcome banner keeps its own dark artwork on top; its column strip below is white in core. */
-body.admin-redesign-scheme-dark #wpbody-content .welcome-panel .welcome-panel-column-container {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column-container {
 	background: var(--admin-redesign-dark-raised);
 	border-color: var(--admin-redesign-dark-stroke);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content .welcome-panel :is(.welcome-panel-column p, .welcome-panel-column h3) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel :is(.welcome-panel-column p, .welcome-panel-column h3) {
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content .welcome-panel .welcome-panel-column p {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column p {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(.widefat tbody tr, .widefat thead tr, .widefat tfoot tr) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat tbody tr, .widefat thead tr, .widefat tfoot tr) {
 	background: transparent;
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, #dashboard_activity .activity-block li:nth-child(odd)) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, #dashboard_activity .activity-block li:nth-child(odd)) {
 	background: color-mix(in sRGB, var(--admin-redesign-dark-text) 4%, transparent);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(.widefat td, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .inside, .postbox-header, #dashboard_activity .activity-block, .community-events li, #dashboard_quick_press .drafts, #dashboard_quick_press .no-drafts) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat td, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .inside, .postbox-header, #dashboard_activity .activity-block, .community-events li, #dashboard_quick_press .drafts, #dashboard_quick_press .no-drafts) {
 	border-color: var(--admin-redesign-dark-stroke);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="time"], select, textarea, input[type="checkbox"], input[type="radio"]) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="time"], select, textarea, input[type="checkbox"], input[type="radio"]) {
 	background-color: var(--admin-redesign-dark-field);
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(input, textarea)::placeholder {
+/* On a boot page, plugin fields take the same field colour as the page's own fields beside them. */
+body.admin-redesign-scheme-dark #wpbody-content .admin-redesign-legacy-settings :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], select, textarea) {
+	background-color: var(--wp-components-color-background, var(--admin-redesign-dark-field));
+}
+
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input, textarea)::placeholder {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(input[readonly], input[disabled], select[disabled], textarea[disabled]) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[readonly], input[disabled], select[disabled], textarea[disabled]) {
 	background-color: var(--admin-redesign-dark-raised);
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark.wp-core-ui #wpbody-content .button:not(.button-primary),
-body.admin-redesign-scheme-dark #wpbody-content .wp-core-ui .button:not(.button-primary) {
+body.admin-redesign-scheme-dark.wp-core-ui :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .button:not(.button-primary),
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .wp-core-ui .button:not(.button-primary) {
 	background: transparent;
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark.wp-core-ui #wpbody-content .button:not(.button-primary):hover {
+body.admin-redesign-scheme-dark.wp-core-ui :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .button:not(.button-primary):hover {
 	background: color-mix(in sRGB, var(--admin-redesign-dark-text) 8%, transparent);
 }
 
-body.admin-redesign-scheme-dark #wpbody-content :is(.handle-order-higher, .handle-order-lower, .handlediv, .notice-dismiss)::before,
-body.admin-redesign-scheme-dark #wpbody-content :is(.handle-order-higher, .handle-order-lower, .handlediv) .order-higher-indicator::before,
-body.admin-redesign-scheme-dark #wpbody-content :is(.handle-order-higher, .handle-order-lower, .handlediv) :is(.order-higher-indicator, .order-lower-indicator, .toggle-indicator)::before {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv, .notice-dismiss)::before,
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv) .order-higher-indicator::before,
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv) :is(.order-higher-indicator, .order-lower-indicator, .toggle-indicator)::before {
 	color: var(--admin-redesign-dark-muted);
 }
