@@ -194,61 +194,108 @@ body.index-php #wpbody-content #dashboard-widgets-wrap {
  * writes its own light colours stays partly light; that is the limit of
  * restyling markup nobody wrote for a dark admin.
  *
+ * Core's iframe screens (the update and install progress) have no
+ * `#wpbody-content`: there each rule reaches the iframe's `body` instead.
+ *
  * On a boot page the rules below reach only the classic markup the page adopts
  * (plugin sections, admin notices). Everything else there is design-system
  * components, which are already dark: repainting their bare inputs, labels and
  * radios on top drew a second, darker box inside the timezone combobox.
  */
-body.admin-redesign-scheme-dark:not(:has(.boot-layout-container)) #wpbody-content {
+body.admin-redesign-scheme-dark:not(:has(.boot-layout-container)) #wpbody-content,
+body.admin-redesign-scheme-dark.iframe {
 	background: var(--admin-redesign-dark-surface);
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, legend, strong, .inside, .form-table th, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .hndle, .community-events-footer) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, legend, strong, .inside, .form-table th, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .hndle, .community-events-footer),
+body.admin-redesign-scheme-dark.iframe :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, label, legend, strong, .inside, .form-table th, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .hndle, .community-events-footer) {
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(p.description, .description, .howto, .subsubsub, .count, .widefat td, .widefat td p, .widefat td ol, .widefat td ul, .row-actions span, .wp-ui-text-notification, #dashboard_activity .activity-block h3, #dashboard_activity time) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(p.description, .description, .howto, .subsubsub, .count, .widefat td, .widefat td p, .widefat td ol, .widefat td ul, .row-actions span, .wp-ui-text-notification, #dashboard_activity .activity-block h3, #dashboard_activity time),
+body.admin-redesign-scheme-dark.iframe :is(p.description, .description, .howto, .subsubsub, .count, .widefat td, .widefat td p, .widefat td ol, .widefat td ul, .row-actions span, .wp-ui-text-notification, #dashboard_activity .activity-block h3, #dashboard_activity time) {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) a {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) a,
+body.admin-redesign-scheme-dark.iframe a {
 	color: color-mix(in sRGB, var(--wp-admin-theme-color) 55%, #ffffff);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.postbox, .postbox-header, .stuffbox, .card, .welcome-panel, .widefat, .wp-list-table, .notice, div.error, div.updated, .health-check-accordion, .health-check-header, #screen-meta, #screen-meta-links .show-settings, #contextual-help-wrap, .tablenav .tablenav-pages a, .wp-filter, .theme-browser .theme, .plugin-card, .plugin-card-bottom) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :where(.postbox, .postbox-header, .stuffbox, .card, .welcome-panel, .widefat, .wp-list-table, .notice, div.error, div.updated, .health-check-accordion, .health-check-header, .tablenav .tablenav-pages a, .wp-filter, .theme-browser .theme, .plugin-card, .plugin-card-bottom),
+body.admin-redesign-scheme-dark.iframe :where(.postbox, .postbox-header, .stuffbox, .card, .welcome-panel, .widefat, .wp-list-table, .notice, div.error, div.updated, .health-check-accordion, .health-check-header, .tablenav .tablenav-pages a, .wp-filter, .theme-browser .theme, .plugin-card, .plugin-card-bottom) {
 	background: var(--admin-redesign-dark-raised);
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
+}
+
+/* Screen Options and Help: core styles them by id, so they need the id's weight. */
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(#screen-meta, #screen-meta-links .show-settings, #contextual-help-wrap) {
+	background: var(--admin-redesign-dark-raised);
+	border-color: var(--admin-redesign-dark-stroke);
+	color: var(--admin-redesign-dark-text);
+}
+
+/*
+ * The panel rule greys every border; a notice's edge says what kind it is, so it
+ * keeps its colour. The rule above lists its panels in `:where()`, so it weighs
+ * no more than the scope and these win.
+ */
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.notice-error, div.error),
+body.admin-redesign-scheme-dark.iframe :is(.notice-error, div.error) {
+	border-inline-start-color: #d63638;
+}
+
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.notice-warning, div.notice-warning),
+body.admin-redesign-scheme-dark.iframe :is(.notice-warning, div.notice-warning) {
+	border-inline-start-color: #dba617;
+}
+
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.notice-success, div.updated),
+body.admin-redesign-scheme-dark.iframe :is(.notice-success, div.updated) {
+	border-inline-start-color: #00a32a;
+}
+
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.notice-info, div.notice-info),
+body.admin-redesign-scheme-dark.iframe :is(.notice-info, div.notice-info) {
+	border-inline-start-color: #72aee6;
 }
 
 /* The welcome banner keeps its own dark artwork on top; its column strip below is white in core. */
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column-container {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column-container,
+body.admin-redesign-scheme-dark.iframe .welcome-panel .welcome-panel-column-container {
 	background: var(--admin-redesign-dark-raised);
 	border-color: var(--admin-redesign-dark-stroke);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel :is(.welcome-panel-column p, .welcome-panel-column h3) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel :is(.welcome-panel-column p, .welcome-panel-column h3),
+body.admin-redesign-scheme-dark.iframe .welcome-panel :is(.welcome-panel-column p, .welcome-panel-column h3) {
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column p {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .welcome-panel .welcome-panel-column p,
+body.admin-redesign-scheme-dark.iframe .welcome-panel .welcome-panel-column p {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat tbody tr, .widefat thead tr, .widefat tfoot tr) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat tbody tr, .widefat thead tr, .widefat tfoot tr),
+body.admin-redesign-scheme-dark.iframe :is(.widefat tbody tr, .widefat thead tr, .widefat tfoot tr) {
 	background: transparent;
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, #dashboard_activity .activity-block li:nth-child(odd)) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, #dashboard_activity .activity-block li:nth-child(odd)),
+body.admin-redesign-scheme-dark.iframe :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, #dashboard_activity .activity-block li:nth-child(odd)) {
 	background: color-mix(in sRGB, var(--admin-redesign-dark-text) 4%, transparent);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat td, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .inside, .postbox-header, #dashboard_activity .activity-block, .community-events li, #dashboard_quick_press .drafts, #dashboard_quick_press .no-drafts) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.widefat td, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .inside, .postbox-header, #dashboard_activity .activity-block, .community-events li, #dashboard_quick_press .drafts, #dashboard_quick_press .no-drafts),
+body.admin-redesign-scheme-dark.iframe :is(.widefat td, .widefat th, .widefat thead td, .widefat tfoot td, .postbox .inside, .postbox-header, #dashboard_activity .activity-block, .community-events li, #dashboard_quick_press .drafts, #dashboard_quick_press .no-drafts) {
 	border-color: var(--admin-redesign-dark-stroke);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="time"], select, textarea, input[type="checkbox"], input[type="radio"]) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="time"], select, textarea, input[type="checkbox"], input[type="radio"]),
+body.admin-redesign-scheme-dark.iframe :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="time"], select, textarea, input[type="checkbox"], input[type="radio"]) {
 	background-color: var(--admin-redesign-dark-field);
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
@@ -259,28 +306,182 @@ body.admin-redesign-scheme-dark #wpbody-content .admin-redesign-legacy-settings 
 	background-color: var(--wp-components-color-background, var(--admin-redesign-dark-field));
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input, textarea)::placeholder {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input, textarea)::placeholder,
+body.admin-redesign-scheme-dark.iframe :is(input, textarea)::placeholder {
 	color: var(--admin-redesign-dark-muted);
 }
 
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[readonly], input[disabled], select[disabled], textarea[disabled]) {
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(input[readonly], input[disabled], select[disabled], textarea[disabled]),
+body.admin-redesign-scheme-dark.iframe :is(input[readonly], input[disabled], select[disabled], textarea[disabled]) {
 	background-color: var(--admin-redesign-dark-raised);
 	color: var(--admin-redesign-dark-muted);
 }
 
 body.admin-redesign-scheme-dark.wp-core-ui :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .button:not(.button-primary),
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .wp-core-ui .button:not(.button-primary) {
+body.admin-redesign-scheme-dark.wp-core-ui.iframe .button:not(.button-primary),
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .wp-core-ui .button:not(.button-primary),
+body.admin-redesign-scheme-dark.iframe .wp-core-ui .button:not(.button-primary) {
 	background: transparent;
 	border-color: var(--admin-redesign-dark-stroke);
 	color: var(--admin-redesign-dark-text);
 }
 
-body.admin-redesign-scheme-dark.wp-core-ui :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .button:not(.button-primary):hover {
+body.admin-redesign-scheme-dark.wp-core-ui :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) .button:not(.button-primary):hover,
+body.admin-redesign-scheme-dark.wp-core-ui.iframe .button:not(.button-primary):hover {
 	background: color-mix(in sRGB, var(--admin-redesign-dark-text) 8%, transparent);
 }
 
 body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv, .notice-dismiss)::before,
+body.admin-redesign-scheme-dark.iframe :is(.handle-order-higher, .handle-order-lower, .handlediv, .notice-dismiss)::before,
 body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv) .order-higher-indicator::before,
-body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv) :is(.order-higher-indicator, .order-lower-indicator, .toggle-indicator)::before {
+body.admin-redesign-scheme-dark.iframe :is(.handle-order-higher, .handle-order-lower, .handlediv) .order-higher-indicator::before,
+body.admin-redesign-scheme-dark :is(#wpbody-content:not(:has(.boot-layout-container)), .admin-redesign-legacy-settings, .admin-redesign-core-settings__notices) :is(.handle-order-higher, .handle-order-lower, .handlediv) :is(.order-higher-indicator, .order-lower-indicator, .toggle-indicator)::before,
+body.admin-redesign-scheme-dark.iframe :is(.handle-order-higher, .handle-order-lower, .handlediv) :is(.order-higher-indicator, .order-lower-indicator, .toggle-indicator)::before {
 	color: var(--admin-redesign-dark-muted);
+}
+
+/*
+ * ── Update progress ──
+ *
+ * Core's update screens print their progress as it happens: `update-core.php`
+ * with a `do-*` action (marked `admin-redesign-update-progress` by the Updates
+ * boot page) and `update.php`, which runs the plugin and theme updates in an
+ * iframe on the first. The markup is core's and arrives in pieces, so it is
+ * drawn here rather than replaced: the boot pages' header, then the log in a
+ * panel, with notices and the closing links in the design system's shapes.
+ * Colours read the dark scheme's surfaces when there is one.
+ */
+:is(body.admin-redesign-update-progress, body.update-php) {
+	--admin-redesign-progress-text: var(--admin-redesign-dark-text, var(--wpds-color-foreground-content-neutral));
+	--admin-redesign-progress-muted: var(--admin-redesign-dark-muted, var(--wpds-color-foreground-content-neutral-weak));
+	--admin-redesign-progress-panel: var(--admin-redesign-dark-raised, var(--wpds-color-background-surface-neutral-weak));
+	--admin-redesign-progress-stroke: var(--admin-redesign-dark-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	--admin-redesign-progress-accent: var(--wp-admin-theme-color);
+}
+
+body.admin-redesign-scheme-dark:is(.admin-redesign-update-progress, .update-php) {
+	--admin-redesign-progress-accent: color-mix(in sRGB, var(--wp-admin-theme-color) 55%, #ffffff);
+}
+
+/* The page: the boot header, then the content inset by the same gutter. */
+/* The stage is padded; the page cancels it so the header's rule runs edge to edge. */
+:is(body.admin-redesign-update-progress, body.update-php:not(.iframe)) #wpbody-content > .wrap {
+	margin: calc(-1 * var(--wpds-dimension-padding-xl));
+}
+
+:is(body.admin-redesign-update-progress, body.update-php:not(.iframe)) #wpbody-content > .wrap > h1 {
+	border-block-end: 1px solid var(--admin-redesign-progress-stroke);
+	color: var(--admin-redesign-progress-text);
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: 500;
+	line-height: 1.2;
+	margin: 0 0 var(--wpds-dimension-padding-2xl);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+:is(body.admin-redesign-update-progress, body.update-php:not(.iframe)) #wpbody-content > .wrap > :not(h1, iframe) {
+	margin-inline: var(--wpds-dimension-padding-2xl);
+}
+
+/* The plugin and theme log runs in an iframe: it becomes the panel. */
+body.admin-redesign-update-progress #wpbody-content > .wrap > iframe {
+	background: var(--admin-redesign-progress-panel);
+	border: 1px solid var(--admin-redesign-progress-stroke);
+	border-radius: var(--wpds-border-radius-lg);
+	box-sizing: border-box;
+	display: block;
+	/* Core sizes the frame inline (`width: 100%`); only `!important` insets it. */
+	inline-size: calc(100% - 2 * var(--wpds-dimension-padding-2xl)) !important;
+	margin: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+}
+
+html:has(> body.update-php.iframe),
+body.update-php.iframe {
+	background: var(--admin-redesign-progress-panel);
+}
+
+body.update-php.iframe {
+	box-sizing: border-box;
+	color: var(--admin-redesign-progress-text);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+/* The log: quiet lines, a heading per item. */
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) :is(p, .update-messages p) {
+	color: var(--admin-redesign-progress-muted);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md, 1.5);
+	margin: 0 0 var(--wpds-dimension-gap-sm);
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) h2 {
+	align-items: center;
+	border-block-start: 1px solid var(--admin-redesign-progress-stroke);
+	color: var(--admin-redesign-progress-text);
+	display: flex;
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: 500;
+	gap: var(--wpds-dimension-gap-sm);
+	margin: var(--wpds-dimension-gap-lg) 0 var(--wpds-dimension-gap-sm);
+	padding-block-start: var(--wpds-dimension-gap-lg);
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) h2 .spinner {
+	float: none;
+	margin: 0;
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) .code {
+	font-family: var(--wpds-typography-font-family-mono, monospace);
+	font-size: 0.9em;
+}
+
+/* Each item's outcome, as the design system's notices: a tinted box. */
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) :is(.notice, div.error, div.updated) {
+	--admin-redesign-progress-intent: #00a32a;
+	background: color-mix(in sRGB, var(--admin-redesign-progress-intent) 12%, transparent);
+	border: 1px solid color-mix(in sRGB, var(--admin-redesign-progress-intent) 40%, transparent);
+	border-radius: var(--wpds-border-radius-md);
+	box-shadow: none;
+	margin: var(--wpds-dimension-gap-sm) 0 var(--wpds-dimension-gap-md);
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) :is(.notice-error, div.error) {
+	--admin-redesign-progress-intent: #d63638;
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) .notice-warning {
+	--admin-redesign-progress-intent: #dba617;
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) :is(.notice, div.error, div.updated) p {
+	color: var(--admin-redesign-progress-text);
+	margin: 0;
+}
+
+/* The closing links, as outline buttons; the bar between them goes. */
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) p:has(> a[target="_parent"]) {
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 0;
+	gap: var(--wpds-dimension-gap-sm);
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) p > a[target="_parent"] {
+	align-items: center;
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: inset 0 0 0 1px var(--admin-redesign-progress-accent);
+	color: var(--admin-redesign-progress-accent);
+	display: inline-flex;
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	min-block-size: 32px;
+	padding: 0 var(--wpds-dimension-padding-md);
+	text-decoration: none;
+}
+
+:is(body.update-php.iframe, body.admin-redesign-update-progress #wpbody-content .wrap, body.update-php #wpbody-content .wrap) p > a[target="_parent"]:hover {
+	background: color-mix(in sRGB, var(--admin-redesign-progress-accent) 10%, transparent);
 }

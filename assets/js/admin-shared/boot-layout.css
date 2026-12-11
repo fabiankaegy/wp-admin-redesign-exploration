@@ -33,6 +33,28 @@ body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-t
 }
 
 /*
+ * Outline buttons draw their text and ring in the same accent: on a dark
+ * surface both take the readable step of it.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button.is-secondary:not(:disabled, [aria-disabled="true"]) {
+	box-shadow: inset 0 0 0 1px var(--wpds-color-stroke-interactive-brand);
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button.is-secondary:not(:disabled, [aria-disabled="true"]):hover {
+	background: var(--wpds-color-background-interactive-brand-weak-active);
+}
+
+/*
+ * An unchecked checkbox keeps the components' white box and near-black ring,
+ * the brightest thing on a dark page. It takes the field colours instead.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-checkbox-control__input[type="checkbox"]:not(:checked, :indeterminate) {
+	background: var(--wpds-color-background-interactive-neutral-weak, transparent);
+	border-color: var(--wpds-color-stroke-interactive-neutral-strong);
+}
+
+/*
  * Plain links likewise, at the lowest weight that still beats core's `a`
  * colour: a link styled as text (a row's title) keeps its own colour.
  */

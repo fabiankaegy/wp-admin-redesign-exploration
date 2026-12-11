@@ -265,6 +265,13 @@ class Constants {
 	public const SCREEN_PRIVACY_REQUESTS = 'privacy_requests';
 
 	/**
+	 * Settings record key for Dashboard → Updates.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_UPDATES = 'updates';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

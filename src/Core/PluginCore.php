@@ -38,6 +38,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\ProfileScreen::class,
 		\AdminRedesign\Admin\BootPages\EditUserScreen::class,
 		\AdminRedesign\Admin\BootPages\UserNewScreen::class,
+		\AdminRedesign\Admin\BootPages\UpdatesScreen::class,
 		\AdminRedesign\Admin\BootPages\UsersScreen::class,
 		\AdminRedesign\Admin\BootPages\WritingSettingsScreen::class,
 		\AdminRedesign\Admin\ChromeSkin::class,

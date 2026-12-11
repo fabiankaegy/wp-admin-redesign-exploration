@@ -72,6 +72,7 @@ class Settings {
 		Constants::SCREEN_PROFILE,
 		Constants::SCREEN_SITE_HEALTH,
 		Constants::SCREEN_PRIVACY_REQUESTS,
+		Constants::SCREEN_UPDATES,
 	];
 
 	/**
