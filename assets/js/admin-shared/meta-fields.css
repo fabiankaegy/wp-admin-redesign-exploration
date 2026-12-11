@@ -1,0 +1,107 @@
+/**
+ * Meta cells, and the media control that edits one.
+ *
+ * Imported by `meta-fields.jsx`, so any screen that renders a registered
+ * meta column gets the chrome with it. Shared by the post list and the
+ * term screens for the same reason the renderers are: a colour swatch is
+ * a colour swatch whichever object holds the value.
+ */
+
+/* Meta subtypes ---------------------------------------------------------- */
+
+/* A colour cell is the swatch AND the value. The swatch alone is not
+ * readable — two brand reds are one square each — and it is the value that
+ * a screen reader gets, which is why the square is aria-hidden.
+ */
+.admin-redesign__color {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	min-inline-size: 0;
+}
+
+/* The inset ring rather than a border: a swatch for a colour close to the
+ * surface (white, or a near-white brand tint) is otherwise an invisible
+ * square, and an inset shadow keeps the drawn colour at its true size
+ * instead of shrinking it by two pixels of border.
+ */
+.admin-redesign__color-swatch {
+	block-size: 20px;
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: inset 0 0 0 1px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 15%, transparent);
+	flex: 0 0 auto;
+	inline-size: 20px;
+}
+
+/* Tabular figures so a column of hex values lines up, and the same
+ * ellipsis treatment every other narrow cell gets.
+ */
+.admin-redesign__color-value {
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-sm);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A meta URL or email points off this screen, so unlike the title it looks
+ * like a link at rest.
+ */
+.admin-redesign__meta-link {
+	color: var(--wpds-color-foreground-interactive-brand);
+	display: block;
+	max-inline-size: 100%;
+	overflow: hidden;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign__meta-link:focus-visible {
+	text-decoration: underline;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign__meta-link:hover {
+		text-decoration: underline;
+	}
+}
+
+/* Quick-edit media control ---------------------------------------------- */
+
+/* A fixed square so the row of buttons beside it does not move when the
+ * image is chosen, replaced or removed — the empty state is the same box,
+ * not a collapsed one.
+ */
+.admin-redesign__media-preview {
+	block-size: 64px;
+	border-radius: var(--wpds-border-radius-sm);
+	display: block;
+	inline-size: 64px;
+	object-fit: cover;
+}
+
+.admin-redesign__media-preview.is-empty {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	box-shadow: inset 0 0 0 1px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 10%, transparent);
+}
+
+.admin-redesign__media-notice {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	margin: var(--wpds-dimension-gap-sm) 0 0;
+}
+
+/* Thumbnails ------------------------------------------------------------ */
+
+.admin-redesign__thumbnail {
+	aspect-ratio: 3 / 2;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+.admin-redesign__thumbnail--empty {
+	background: var(--wpds-color-background-surface-neutral-weak);
+}

@@ -1,0 +1,140 @@
+/**
+ * Term screen styles.
+ *
+ * Deliberately short. The screen's chrome — the flex column, the title
+ * cell that opens the full editor, the parent cell that filters, the
+ * empty state, the confirm modal, the row-actions visibility override —
+ * comes from `admin-shared/dataviews-screen.css`, which `content.jsx`
+ * imports first. What is here is only what a term has and a post does
+ * not: a slug, a count, and a description that has to read as prose
+ * inside a table cell.
+ *
+ * The slideover and the form shell inside it come from
+ * `admin-shared/edit-panel.css`, imported by the shared `slide-over.jsx`.
+ */
+
+/* Fields ---------------------------------------------------------------- */
+
+/* A slug is an identifier, so it gets the monospace treatment the rest of
+ * wp-admin gives one — without `code`'s default background, which reads as
+ * a highlight in a table cell.
+ */
+.admin-redesign__term-slug {
+	background: none;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	padding: 0;
+}
+
+/* Tabular figures so a column of counts lines up, and the same treatment
+ * whether the count is a link or not — a zero is not a link (see
+ * fields.jsx) and the column must not jump because of it.
+ */
+.admin-redesign__count {
+	font-variant-numeric: tabular-nums;
+}
+
+/* A description is prose in a cell, so it wraps to two lines and stops.
+ * An unbounded paragraph makes every row in the table a different height,
+ * which is the one thing a scannable table cannot have.
+ */
+.admin-redesign__term-description {
+	-webkit-box-orient: vertical;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+
+/* Split layout: the list beside the form ------------------------------- */
+
+/* Two panes as siblings in a row rather than the form nested in the list,
+ * so each keeps its own scroll region — a long taxonomy scrolls without
+ * taking the form off screen with it, and a long form scrolls without
+ * moving the list. The post list has its own `--split` rules because its
+ * right pane is a block-editor canvas; the only thing the two share is
+ * the idea.
+ */
+.admin-redesign__views--split {
+	flex-direction: row;
+	gap: 0;
+}
+
+.admin-redesign__views--split .admin-redesign__records {
+	border-inline-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	flex: 0 0 clamp(260px, 30%, 380px);
+	min-inline-size: 0;
+}
+
+.admin-redesign__form-pane {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.admin-redesign__form-pane-header {
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	flex-shrink: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__form-pane-header h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: 600;
+	line-height: 1.3;
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* wp-admin never resets box-sizing, so the form's 24px-padded footer would
+ * overflow the pane and clip the primary action.
+ */
+.admin-redesign__form-pane,
+.admin-redesign__form-pane *,
+.admin-redesign__form-pane *::before,
+.admin-redesign__form-pane *::after {
+	box-sizing: border-box;
+}
+
+.admin-redesign__form-pane-empty {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	flex: 1;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+	text-align: center;
+}
+
+/* The FIELDS are capped rather than stretched: a four-field form spread
+ * across 900px of pane puts its labels and its inputs at opposite ends of
+ * the screen. The footer is deliberately not capped with them — its
+ * actions belong to the pane's edges, which is where the eye goes to
+ * finish, not to the column above them.
+ */
+.admin-redesign__form-pane .admin-redesign__quick-edit-body > * {
+	max-inline-size: 560px;
+}
+
+/* Where the two panes stop fitting, not a device preset: the list needs its
+ * 260px floor and the form needs its 560px measure plus 48px of padding, so
+ * the pair breaks a little under 870px and this collapses just above it. A
+ * container query, not a media query — collapsing the admin menu changes the
+ * width available to this region without changing the viewport at all.
+ */
+@container (max-width: 900px) {
+
+	.admin-redesign__views--split {
+		flex-direction: column;
+	}
+
+	.admin-redesign__views--split .admin-redesign__records {
+		border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+		border-inline-end: 0;
+		flex: 1 1 auto;
+	}
+}

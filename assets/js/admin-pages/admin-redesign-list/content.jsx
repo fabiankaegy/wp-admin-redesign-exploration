@@ -1,0 +1,441 @@
+/**
+ * Post list — content module.
+ *
+ * A DataViews application over one post type's own REST list route. Every query is
+ * asynchronous, paginated and capability-scoped, and reports a total and a page count, so
+ * the interface can say "20 of 312" and never silently truncates. On a large filtered list
+ * the total is a lower bound and the subtitle says "of more than 40".
+ *
+ * Three layouts ship: the table for scanning titles, statuses, authors and dates; the grid for
+ * recognizing items by their featured image; the list for a dense thumbnail-and-byline read.
+ * They are declared in `layouts.js` rather than here, so a plugin can add a fourth. The active
+ * layout, page, page size, search, sort and every filter round-trip through the URL, so a view
+ * is shareable and survives a reload or a trip into the block editor and back.
+ *
+ * One built module serves every registered post type. Nothing here is hardcoded to `post`:
+ * the fields, the filters, the labels and the URLs all come from the config payload.
+ */
+
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { useState, useMemo, useCallback, useEffect } from '@wordpress/element';
+import { DataViews } from '@wordpress/dataviews';
+import { Button, SlotFillProvider } from '@wordpress/components';
+import { plus } from '@wordpress/icons';
+// @wordpress/route is a core-provided script module resolved at runtime via WP's
+// import map (left as a bare ESM import by the module pass, never bundled), so it
+// is intentionally not a package dependency.
+// eslint-disable-next-line import/no-extraneous-dependencies
+import { useNavigate, useSearch } from '@wordpress/route';
+
+import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { isSameSearch } from '../../admin-shared/is-same-search';
+import { CONFIG, canEdit, getMetaEntries, getNewUrl } from './config';
+import getFields from './fields';
+import getActions from './actions';
+import usePosts from './use-posts';
+import useNotices from '../../admin-shared/use-notices';
+import useUpdateField from './use-update-field';
+import SavedFilters from './saved-filters/shelf';
+import ClassicViewCommand from './commands';
+import { HeaderActionsSlot, PageExtrasSlot } from './slots';
+import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './view-url';
+import usePersistedView from '../../admin-shared/use-persisted-view';
+import { getDefaultLayouts, hasSplitPreview } from './layouts';
+import PreviewPane from './preview-pane';
+import EditPanel from './edit-panel';
+// DataViews is bundled from node_modules (it is not a WP classic global), so its
+// stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
+// different copy, and this is the only DataViews CSS on the page.
+import '@wordpress/dataviews/build-style/style.css';
+// The chrome shared with the term screens, first so this page's own rules can override it.
+import '../../admin-shared/dataviews-screen.css';
+import './admin.css';
+
+/**
+ * The "nothing here" / "nothing matches" state.
+ *
+ * @param {object}  props            Component props.
+ * @param {boolean} props.isFiltered Whether a search or filter is narrowing the list.
+ * @returns {object} Empty state.
+ */
+const EmptyState = ({ isFiltered }) => {
+	if (isFiltered) {
+		return (
+			<div className="admin-redesign__no-results">
+				<h2>{__('Nothing matches this view', 'admin-redesign-exploration')}</h2>
+				<p>{__('Try a different search term, or clear the filters.', 'admin-redesign-exploration')}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="admin-redesign__no-results">
+			<h2>
+				{sprintf(
+					/* translators: %s: lowercase plural-ish post type label. */
+					__('No %s yet', 'admin-redesign-exploration'),
+					CONFIG.singularLabel,
+				)}
+			</h2>
+			{canEdit() && !CONFIG.hideDefaultNewButton && (
+				<Button variant="primary" icon={plus} href={getNewUrl()}>
+					{__('Add new', 'admin-redesign-exploration')}
+				</Button>
+			)}
+		</div>
+	);
+};
+
+const ListStage = () => {
+	const navigate = useNavigate();
+	// Router search params live inside boot's `p` query arg; `strict: false` reads them
+	// without declaring a per-route schema.
+	const routerSearch = useSearch({ strict: false });
+
+	const [view, setView] = useState(() => viewFromSearch(routerSearch));
+
+	/*
+	 * Remember how this actor arranged the screen — layout, columns, sort, page size — in their own
+	 * user preferences, so it is there next time without being in the URL. Page, search and filters
+	 * are deliberately excluded; see admin-shared/use-persisted-view.js.
+	 */
+	usePersistedView(PREFERENCE_KEY, view);
+
+	const { notifySuccess, notifyError } = useNotices();
+	const { items, paginationInfo, totalExact, isLoading, error, refresh, replaceItem } =
+		usePosts(view);
+
+	// The endpoint hands back the reshaped row, so the cell settles on what was stored
+	// rather than on what was typed. `notifySuccess`/`notifyError` come from the hook itself.
+	const { updateField } = useUpdateField({ onSuccess: replaceItem });
+
+	/*
+	 * The view is the single source of truth for the query, so every change goes to state
+	 * AND to the URL. `replace` keeps the browser history from filling up with one entry per
+	 * keystroke in the search box; the URL is for sharing and reloading, not step-by-step
+	 * undo.
+	 */
+	const onChangeView = useCallback(
+		(nextView) => {
+			/*
+			 * `withLevels` re-derives whether this is the tree. DataViews turns `showLevels` off
+			 * itself whenever the sort changes, which is right for every sort but the hierarchy's
+			 * own — so the answer is recomputed here rather than taken from what it wrote.
+			 */
+			const resolved = withLevels(typeof nextView === 'function' ? nextView(view) : nextView);
+
+			setView(resolved);
+
+			/*
+			 * Fire-and-forget: the view state is already set, and the URL update is for
+			 * sharing and reloading rather than for this render. Two guards keep the router's
+			 * whole-page view transition (a visible cross-fade that reads as the view-options
+			 * popover closing and reopening) out of this bookkeeping write: skip the call
+			 * entirely when the encoded search hasn't changed (preference-only changes like
+			 * density would otherwise trigger a same-location reload that always transitions —
+			 * see is-same-search.js), and `viewTransition: false` opts real URL updates out of
+			 * boot's router-level default.
+			 */
+			const nextSearch = searchFromView(resolved);
+
+			if (!isSameSearch(nextSearch, routerSearch)) {
+				void navigate({
+					to: '/',
+					search: nextSearch,
+					replace: true,
+					viewTransition: false,
+				});
+			}
+		},
+		[navigate, view, routerSearch],
+	);
+
+	const onFilterByParent = useCallback(
+		(parentId) => {
+			onChangeView({
+				...view,
+				page: 1,
+				filters: [
+					...(view.filters ?? []).filter((filter) => filter.field !== 'parentFamily'),
+					{ field: 'parentFamily', operator: 'is', value: parentId },
+				],
+			});
+		},
+		[onChangeView, view],
+	);
+
+	/*
+	 * The inline title write. A rejected write is rolled back by re-reading the page: the
+	 * optimistic value on screen is wrong, and the server's copy is the only thing that
+	 * knows what it should be.
+	 */
+	const onCommitTitle = useCallback(
+		(item, nextValue) => {
+			void updateField(item.id, 'title', nextValue).catch(() => refresh());
+		},
+		[updateField, refresh],
+	);
+
+	/*
+	 * The inline meta write. Same endpoint, same rollback — the only difference is that the field
+	 * id comes from the cell rather than being fixed, because one callback serves every derived
+	 * meta column.
+	 */
+	const onCommitMeta = useCallback(
+		(item, fieldId, nextValue) => {
+			void updateField(item.id, fieldId, nextValue).catch(() => refresh());
+		},
+		[updateField, refresh],
+	);
+
+	/*
+	 * Quick edit. `null` when closed, the row when open — one piece of state, so there is no way
+	 * to be open on nothing or closed on something.
+	 */
+	const [editing, setEditing] = useState(null);
+
+	const onQuickEdit = useCallback((item) => setEditing(item), []);
+	const closeQuickEdit = useCallback(() => setEditing(null), []);
+
+	/*
+	 * A saved row is replaced in place rather than triggering a page re-read: the actor is looking
+	 * at the row they just changed, and a refresh would also throw away their scroll position.
+	 * The endpoint's own row shape is what `replaceItem` wants, and core's response is not it, so
+	 * the two fields the panel can change that the list shows get mapped across.
+	 */
+	const onQuickEditSaved = useCallback(
+		(saved, message) => {
+			if (saved?.id) {
+				replaceItem({
+					id: saved.id,
+					title: {
+						raw: saved.title?.raw ?? '',
+						rendered: saved.title?.rendered ?? saved.title?.raw ?? '',
+					},
+					status: saved.status,
+					date: saved.date,
+					// Core keys its `meta` object by the key the meta is EXPOSED under; the row keys
+					// its own by field id. Same values, two vocabularies, so the map is not optional.
+					meta: Object.fromEntries(
+						getMetaEntries().map((entry) => [
+							entry.fieldId,
+							saved.meta?.[entry.restKey] ?? '',
+						]),
+					),
+				});
+			}
+
+			setEditing(null);
+			notifySuccess(message);
+			// The status or the date may have moved the row out of the current view entirely, and
+			// only a re-read knows that.
+			refresh();
+		},
+		[replaceItem, notifySuccess, refresh],
+	);
+
+	const fields = useMemo(
+		() => getFields({ onCommitTitle, onCommitMeta, onFilterByParent }),
+		[onCommitTitle, onCommitMeta, onFilterByParent],
+	);
+
+	const actions = useMemo(
+		() => getActions({ onRefresh: refresh, notifySuccess, notifyError, onQuickEdit }),
+		[refresh, notifySuccess, notifyError, onQuickEdit],
+	);
+
+	// The registry runs through a JS filter, so it is resolved once per mount rather than at
+	// module scope — a plugin's `addFilter` may not have run when this module is evaluated.
+	const defaultLayouts = useMemo(() => getDefaultLayouts(), []);
+
+	/*
+	 * Split view: the record list beside a live preview of the selected row, as the Site
+	 * Editor's Pages screen does it. The layout declares whether it wants this (see layouts.js)
+	 * rather than the page testing for a layout name.
+	 */
+	const isSplitPreview = hasSplitPreview(view.type);
+
+	/*
+	 * Selection is controlled here rather than left to DataViews, because in the split view it
+	 * is not just a bulk-action tally — it is which row the preview pane is showing. The `list`
+	 * layout drives it in `single-required` mode (a plain click selects, and there is no
+	 * deselect), which is exactly the Site Editor's behaviour.
+	 */
+	const [selection, setSelection] = useState([]);
+
+	const selectedItem = useMemo(
+		() => items.find((item) => String(item.id) === selection[0]),
+		[items, selection],
+	);
+
+	/*
+	 * A split view is never showing nothing: when the selected row leaves the result set —
+	 * a page change, a new filter, a search — the first row of what is now on screen takes over.
+	 * Only in the split view, because forcing a selection in the table would tick a bulk-action
+	 * checkbox the actor never clicked.
+	 */
+	useEffect(() => {
+		if (!isSplitPreview || isLoading || !items.length) {
+			return;
+		}
+
+		if (selectedItem) {
+			return;
+		}
+
+		setSelection([String(items[0].id)]);
+	}, [isSplitPreview, isLoading, items, selectedItem]);
+
+	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
+
+	const subtitle = (
+		<span aria-live="polite">
+			{isLoading && __('Loading…', 'admin-redesign-exploration')}
+			{!isLoading &&
+				!totalExact &&
+				sprintf(
+					/* translators: 1: number of items shown, 2: number of items up to and including this page. */
+					_n(
+						'Showing %1$d of more than %2$d item',
+						'Showing %1$d of more than %2$d items',
+						paginationInfo.totalItems - 1,
+						'admin-redesign-exploration',
+					),
+					items.length,
+					paginationInfo.totalItems - 1,
+				)}
+			{!isLoading &&
+				totalExact &&
+				sprintf(
+					/* translators: 1: number of items shown, 2: total number of items. */
+					_n(
+						'Showing %1$d of %2$d item',
+						'Showing %1$d of %2$d items',
+						paginationInfo.totalItems,
+						'admin-redesign-exploration',
+					),
+					items.length,
+					paginationInfo.totalItems,
+				)}
+		</span>
+	);
+
+	const actionsRegion = (
+		<>
+			<SavedFilters view={view} onChangeView={onChangeView} />
+			{CONFIG.classicUrl && (
+				<Button variant="tertiary" href={CONFIG.classicUrl}>
+					{__('Classic view', 'admin-redesign-exploration')}
+				</Button>
+			)}
+			{canEdit() && !CONFIG.hideDefaultNewButton && (
+				<Button variant="primary" icon={plus} href={getNewUrl()}>
+					{__('Add new', 'admin-redesign-exploration')}
+				</Button>
+			)}
+			<HeaderActionsSlot />
+		</>
+	);
+
+	return (
+		<AdminPageLayout
+			title={CONFIG.pageTitle || __('All items', 'admin-redesign-exploration')}
+			subtitle={subtitle}
+			actions={actionsRegion}
+			// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
+			// would otherwise double up with it (see boot-layout.css).
+			contentClassName="admin-redesign-boot-content--flush"
+		>
+			<ClassicViewCommand />
+
+			<div className="admin-redesign">
+				{error && (
+					<div className="admin-redesign__no-results">
+						<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
+						<p>{error}</p>
+						<Button variant="secondary" onClick={refresh}>
+							{__('Try again', 'admin-redesign-exploration')}
+						</Button>
+					</div>
+				)}
+
+				{!error && (
+					<div
+						className={
+							isSplitPreview
+								? 'admin-redesign__views admin-redesign__views--split'
+								: 'admin-redesign__views'
+						}
+					>
+						<div className="admin-redesign__records">
+							<DataViews
+								data={items}
+								fields={fields}
+								view={view}
+								onChangeView={onChangeView}
+								actions={actions}
+								defaultLayouts={defaultLayouts}
+								// Totals come from X-WP-Total / X-WP-TotalPages on every response.
+								// When the server did not count, the page count reaches one past
+								// this page, so "next" stays available until the last one.
+								paginationInfo={paginationInfo}
+								isLoading={isLoading}
+								getItemId={(item) => String(item.id)}
+								/*
+								 * The row's depth in the tree, which DataViews draws as the
+								 * classic `— —` indent in front of the title. Only consulted
+								 * when the view has `showLevels` on, and the endpoint only sends
+								 * a `level` when it drew a tree — so a flat page reads as zero
+								 * either way.
+								 */
+								getItemLevel={(item) => item?.level ?? 0}
+								selection={selection}
+								onChangeSelection={setSelection}
+								searchLabel={sprintf(
+									/* translators: %s: lowercase singular post type name. */
+									__('Search %s', 'admin-redesign-exploration'),
+									CONFIG.singularLabel,
+								)}
+								config={{ perPageSizes: [10, 20, 50, 100] }}
+								empty={<EmptyState isFiltered={isFiltered} />}
+							/>
+						</div>
+
+						{/* Nothing to preview when nothing matched — the empty state inside
+						    DataViews is the whole message at that point. */}
+						{isSplitPreview && items.length > 0 && <PreviewPane item={selectedItem} />}
+					</div>
+				)}
+
+				<PageExtrasSlot />
+
+				{/* A sibling of the DataViews region, not a child: it is a fixed-position
+				    slideover, and nesting it inside the scroll container would clip it. */}
+				{!!editing && (
+					<EditPanel
+						item={editing}
+						onSaved={onQuickEditSaved}
+						onClose={closeQuickEdit}
+						onError={notifyError}
+					/>
+				)}
+			</div>
+		</AdminPageLayout>
+	);
+};
+
+/**
+ * The stage is a COMPONENT, not an element: boot renders `<Stage />`, and exporting an
+ * element crashes with "Element type is invalid".
+ *
+ * Wrapped in a SlotFillProvider so the two extension slots have somewhere to resolve.
+ *
+ * @returns {object} The page.
+ */
+const ListPage = () => (
+	<SlotFillProvider>
+		<ListStage />
+	</SlotFillProvider>
+);
+
+export const stage = ListPage;

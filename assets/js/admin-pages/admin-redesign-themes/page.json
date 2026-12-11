@@ -1,0 +1,6 @@
+{
+	"title": "Themes",
+	"capability": "switch_themes",
+	"modes": ["wp-admin"],
+	"restPreload": ["/wp/v2/themes?context=edit", ["/wp/v2/themes", "OPTIONS"]]
+}

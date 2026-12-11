@@ -1,0 +1,459 @@
+/**
+ * Admin menu (sidebar) skin: the same look as `chrome-skin-toolbar.css`, for
+ * the menu beside every wp-admin screen. Enqueued by `ChromeSkin` after the
+ * toolbar skin, whose `--admin-redesign-skin-*` properties it reads.
+ *
+ * The menu keeps its size: 160px wide, 36px folded, and below 783px core's
+ * mobile menu is untouched.
+ *
+ * - Items are rounded surfaces inset from the menu's edges, with one 24px
+ *   icon box, lit by a background on hover.
+ * - The current item is an accent pill, like the Site Editor's sidebar, in
+ *   place of a full-width bar with a notch.
+ * - The current item's submenu stays on the menu's own surface, its rows
+ *   inset like the items above; any other submenu flies out as a popover.
+ * - Counts are the toolbar's pills.
+ *
+ * Folded (collapsed by the person, or by core between 783px and 960px) the
+ * items shrink to their icon; every submenu flies out, headed by its menu's
+ * name. Those rules are written once per way of folding, at the end.
+ *
+ * Core's menu CSS and the colour schemes are `#adminmenu` ID selectors, so
+ * these rules start from `#adminmenumain #adminmenu` (two IDs).
+ */
+
+/* stylelint-disable selector-max-id -- core's admin menu CSS and colour schemes are `#adminmenu` ID selectors; only IDs beat them */
+
+@media screen and (min-width: 783px) {
+
+	#adminmenumain :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
+		background: var(--admin-redesign-skin-bg);
+	}
+
+	#adminmenumain #adminmenu {
+		margin-block: var(--wpds-dimension-gap-sm);
+	}
+
+	/*
+	 * ── A menu taller than the window ──
+	 *
+	 * Core lets the page scroll to reach the menu's last items, and a boot
+	 * page's frame, sized to `#wpbody` (as tall as the menu), scrolls away
+	 * with it. Sticky and window-tall, `#wpbody` keeps the frame under the
+	 * toolbar while the menu scrolls past. The menu is not made to scroll on
+	 * its own: an overflow on it would clip its flyout submenus.
+	 * `classic-chrome.css` does the same for the classic screens' frame.
+	 */
+	body:has(.boot-layout-container) #wpbody {
+		block-size: calc(100vh - var(--wp-admin--admin-bar--height));
+		inset-block-start: var(--wp-admin--admin-bar--height);
+		position: sticky;
+	}
+
+	/* ── Items ── */
+
+	#adminmenumain #adminmenu li.menu-top {
+		min-block-size: 0;
+	}
+
+	#adminmenumain #adminmenu li.menu-top,
+	#adminmenumain #adminmenu li.menu-top.opensub,
+	#adminmenumain #adminmenu li > a.menu-top {
+		background: transparent;
+	}
+
+	#adminmenumain #adminmenu a.menu-top {
+		align-items: center;
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		font-size: var(--wpds-typography-font-size-md);
+		gap: var(--wpds-dimension-gap-sm);
+		margin-block: 1px;
+		margin-inline: var(--wpds-dimension-padding-sm);
+		min-block-size: var(--admin-redesign-skin-menu-row);
+		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	}
+
+	#adminmenumain #adminmenu div.wp-menu-image {
+		align-items: center;
+		block-size: 24px;
+		display: flex;
+		flex: none;
+		float: none;
+		inline-size: 24px;
+		justify-content: center;
+		opacity: 1;
+		padding: 0;
+	}
+
+	#adminmenumain #adminmenu div.wp-menu-image::before {
+		block-size: 20px;
+		color: var(--admin-redesign-skin-fg-muted);
+		font-size: var(--wpds-typography-font-size-xl);
+		inline-size: 20px;
+		line-height: 1;
+		padding: 0;
+		position: static;
+	}
+
+	#adminmenumain #adminmenu div.wp-menu-image.svg-icon {
+		color: var(--admin-redesign-skin-fg-muted);
+	}
+
+	#adminmenumain #adminmenu div.wp-menu-image img {
+		opacity: 1;
+		padding: 0;
+	}
+
+	#adminmenumain #adminmenu div.wp-menu-name {
+		flex: 1;
+		line-height: 1.3;
+		padding-block: var(--wpds-dimension-padding-xs);
+		padding-inline: 0;
+	}
+
+	#adminmenumain #adminmenu li.opensub > a.menu-top,
+	#adminmenumain #adminmenu li > a.menu-top:focus-visible {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	/* The current item: an accent pill, no notch. */
+	#adminmenumain #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+	#adminmenumain #adminmenu li.current a.menu-top {
+		background: var(--admin-redesign-skin-accent);
+		color: var(--wpds-color-foreground-interactive-brand-strong);
+	}
+
+	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image,
+	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image::before {
+		color: inherit;
+	}
+
+	#adminmenumain #adminmenu a.wp-has-current-submenu::after,
+	#adminmenumain #adminmenu > li.current > a.current::after,
+	#adminmenumain #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+		display: none;
+	}
+
+	#adminmenumain #adminmenu li.wp-menu-separator {
+		block-size: 1px;
+		margin-block: var(--wpds-dimension-gap-sm);
+	}
+
+	/* ── Counts ── */
+
+	/* Core hides a zero count with `.count-0`; the pill keeps it hidden. */
+	#adminmenumain #adminmenu :is(.awaiting-mod, .update-plugins):not(.count-0) {
+		align-items: center;
+		background: var(--admin-redesign-skin-badge);
+		block-size: 18px;
+		border-radius: var(--wpds-border-radius-xl);
+		color: var(--admin-redesign-skin-fg);
+		display: inline-flex;
+		font-size: var(--wpds-typography-font-size-xs);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		justify-content: center;
+		line-height: 18px;
+		margin: 0;
+		min-inline-size: 8px;
+		padding-inline: var(--wpds-dimension-padding-xs);
+		vertical-align: baseline;
+	}
+
+	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) :is(.awaiting-mod, .update-plugins) {
+		background: color-mix(in sRGB, var(--wpds-color-foreground-interactive-brand-strong) 24%, transparent);
+	}
+
+	/* ── The current item's submenu, on the menu's own surface ── */
+
+	#adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu {
+		background: transparent;
+		padding-block: var(--wpds-dimension-gap-xs);
+	}
+
+	#adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li > a {
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg-muted);
+		display: block;
+		line-height: 1.3;
+		margin-block: 1px;
+		margin-inline: var(--wpds-dimension-padding-sm);
+		padding-block: var(--wpds-dimension-padding-xs);
+		padding-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	#adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li.current > a {
+		color: var(--admin-redesign-skin-fg);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+	}
+
+	#adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li > a:focus-visible {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	/* ── Every other submenu: a popover beside the menu ── */
+
+	#adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu {
+		background: var(--admin-redesign-skin-bg);
+		border: 0;
+		border-radius: var(--wpds-border-radius-lg);
+		box-shadow: var(--admin-redesign-skin-popover-shadow);
+		margin-inline-start: var(--wpds-dimension-gap-xs);
+		min-inline-size: 160px;
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	/*
+	 * Bridges the gap to the menu, so the pointer crossing it stays on the item.
+	 * A margin and not a transparent border: the popover's outline and corners
+	 * then sit on its visible edge.
+	 */
+	#adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu::before {
+		content: "";
+		inline-size: var(--wpds-dimension-gap-xs);
+		inset-block: 0;
+		inset-inline-end: 100%;
+		position: absolute;
+	}
+
+	#adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu > li > a {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-menu-row);
+		border-radius: var(--wpds-border-radius-md);
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+	}
+
+	#adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu > li > a:focus-visible {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#adminmenumain #adminmenu .wp-submenu li.current > a {
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+	}
+
+	/* ── Collapse ── */
+
+	#adminmenumain #collapse-button {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-menu-row);
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg-muted);
+		display: flex;
+		gap: var(--wpds-dimension-gap-sm);
+		inline-size: calc(100% - var(--wpds-dimension-padding-sm) * 2);
+		margin-inline: var(--wpds-dimension-padding-sm);
+		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	}
+
+	#adminmenumain #collapse-button .collapse-button-icon {
+		align-items: center;
+		block-size: 24px;
+		display: flex;
+		flex: none;
+		inline-size: 24px;
+		inset: auto;
+		justify-content: center;
+		margin: 0;
+		position: static;
+	}
+
+	#adminmenumain #collapse-button .collapse-button-label {
+		inset: auto;
+		padding: 0;
+		position: static;
+	}
+
+	/* ── Focus: the design system's ring, in the admin accent ── */
+
+	#adminmenumain #adminmenu a:focus-visible,
+	#adminmenumain #collapse-button:focus-visible {
+		box-shadow: none;
+		outline: var(--wpds-border-width-focus) solid var(--admin-redesign-skin-accent);
+		outline-offset: calc(var(--wpds-border-width-focus) * -1);
+	}
+}
+
+@media screen and (min-width: 783px) and (hover: hover) {
+
+	#adminmenumain #adminmenu li.menu-top:hover {
+		background: transparent;
+	}
+
+	#adminmenumain #adminmenu li.menu-top:hover > a.menu-top,
+	#adminmenumain #collapse-button:hover {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	/* Core marks a hovered link with a 4px inset bar; the surface does it here. */
+	#adminmenumain #adminmenu a:hover,
+	#adminmenumain #collapse-button:hover {
+		box-shadow: none;
+	}
+
+	#adminmenumain #adminmenu li.menu-top:hover > a.menu-top div.wp-menu-image::before {
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top {
+		background: var(--admin-redesign-skin-accent);
+		color: var(--wpds-color-foreground-interactive-brand-strong);
+	}
+
+	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top div.wp-menu-image::before {
+		color: inherit;
+	}
+
+	#adminmenumain #adminmenu li.wp-has-submenu.wp-not-current-submenu:hover::after {
+		display: none;
+	}
+
+	#adminmenumain #adminmenu .wp-submenu > li > a:hover {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+}
+
+@media screen and (min-width: 783px) and (prefers-reduced-motion: no-preference) {
+
+	#adminmenumain #adminmenu :is(a.menu-top, .wp-submenu > li > a),
+	#adminmenumain #collapse-button {
+		transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+	}
+}
+
+@media screen and (min-width: 783px) {
+
+	/* Folded by the person: icons only; submenus fly out under a heading. */
+	.folded #adminmenumain #adminmenu a.menu-top {
+		justify-content: center;
+		margin-inline: var(--wpds-dimension-padding-xs);
+		padding-inline: 0;
+	}
+
+	.folded #adminmenumain #adminmenu div.wp-menu-name {
+		display: none;
+	}
+
+	.folded #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu,
+	.folded #adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu {
+		background: var(--admin-redesign-skin-bg);
+		border: 0;
+		border-radius: var(--wpds-border-radius-lg);
+		box-shadow: var(--admin-redesign-skin-popover-shadow);
+		margin-inline-start: var(--wpds-dimension-gap-xs);
+		min-inline-size: 160px;
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	.folded #adminmenumain #adminmenu .wp-submenu::before {
+		content: "";
+		inline-size: var(--wpds-dimension-gap-xs);
+		inset-block: 0;
+		inset-inline-end: 100%;
+		position: absolute;
+	}
+
+	.folded #adminmenumain #adminmenu .wp-submenu > li > a,
+	.folded #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li > a {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-menu-row);
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		margin: 0;
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+	}
+
+	.folded #adminmenumain #adminmenu .wp-submenu .wp-submenu-head,
+	.folded #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head {
+		background: transparent;
+		border: 0;
+		color: var(--admin-redesign-skin-fg);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		line-height: var(--admin-redesign-skin-menu-row);
+		margin: 0;
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	.folded #adminmenumain #collapse-button {
+		inline-size: calc(100% - var(--wpds-dimension-padding-xs) * 2);
+		justify-content: center;
+		margin-inline: var(--wpds-dimension-padding-xs);
+		padding-inline: 0;
+	}
+}
+
+@media screen and (min-width: 783px) and (max-width: 960px) {
+
+	/* Folded by core (783px to 960px): the same as folded by the person. */
+	.auto-fold #adminmenumain #adminmenu a.menu-top {
+		justify-content: center;
+		margin-inline: var(--wpds-dimension-padding-xs);
+		padding-inline: 0;
+	}
+
+	.auto-fold #adminmenumain #adminmenu div.wp-menu-name {
+		display: none;
+	}
+
+	.auto-fold #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu,
+	.auto-fold #adminmenumain #adminmenu .wp-not-current-submenu .wp-submenu {
+		background: var(--admin-redesign-skin-bg);
+		border: 0;
+		border-radius: var(--wpds-border-radius-lg);
+		box-shadow: var(--admin-redesign-skin-popover-shadow);
+		margin-inline-start: var(--wpds-dimension-gap-xs);
+		min-inline-size: 160px;
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	.auto-fold #adminmenumain #adminmenu .wp-submenu::before {
+		content: "";
+		inline-size: var(--wpds-dimension-gap-xs);
+		inset-block: 0;
+		inset-inline-end: 100%;
+		position: absolute;
+	}
+
+	.auto-fold #adminmenumain #adminmenu .wp-submenu > li > a,
+	.auto-fold #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li > a {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-menu-row);
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		margin: 0;
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+	}
+
+	.auto-fold #adminmenumain #adminmenu .wp-submenu .wp-submenu-head,
+	.auto-fold #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head {
+		background: transparent;
+		border: 0;
+		color: var(--admin-redesign-skin-fg);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		line-height: var(--admin-redesign-skin-menu-row);
+		margin: 0;
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	.auto-fold #adminmenumain #collapse-button {
+		inline-size: calc(100% - var(--wpds-dimension-padding-xs) * 2);
+		justify-content: center;
+		margin-inline: var(--wpds-dimension-padding-xs);
+		padding-inline: 0;
+	}
+}

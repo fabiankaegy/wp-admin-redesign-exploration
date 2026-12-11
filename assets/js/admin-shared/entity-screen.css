@@ -1,0 +1,267 @@
+/**
+ * Shared styles for the DataViews screens that are not a post list —
+ * Plugins and Themes.
+ *
+ * Imported by each of their content modules, so the build folds a copy into
+ * the plugins and themes pages' content.css. Two copies is correct: each
+ * page enqueues exactly one stylesheet, and neither loads on any other admin
+ * screen.
+ *
+ * Two things to know before editing, both the same as on the post list:
+ *
+ * 1. DataViews' own CSS is injected as an inline style element at script-module
+ *    EVALUATION time, i.e. after every classic stylesheet, so cascade order
+ *    cannot be relied on. Overrides here match or exceed the specificity of the
+ *    actual selector they are fighting.
+ * 2. Responsiveness is container queries, not media queries: collapsing the
+ *    admin menu changes the width available to this region without changing the
+ *    viewport at all. The container root is
+ *    `.admin-redesign-boot-content`.
+ *
+ * Design tokens are WordPress 7.1's `--wpds-*` names, with no fallbacks
+ * (the plugin requires 7.1).
+ */
+
+.admin-redesign-screen {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.admin-redesign-screen__records {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* Media ----------------------------------------------------------------- */
+
+/* Both screens point their `mediaField` at a cell that renders either an
+ * image or an initials tile, and DataViews' own `.dataviews-view-grid__media`
+ * wrapper already reserves the box, so this only has to fill it.
+ */
+.admin-redesign-screen__media {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+/* A theme screenshot is a wide page shot and wants to be cropped; a plugin
+ * icon is a square mark and wants to be shown whole, centred, with room
+ * around it. The variant class is set by the screen, not by this file.
+ */
+.admin-redesign-screen__media--contain {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	object-fit: contain;
+	padding: 12%;
+}
+
+/* `container-type` is what makes the `22cqw` below resolve against the tile
+ * rather than against the page.
+ */
+.admin-redesign-screen__initials {
+	align-items: center;
+	background: var(--admin-redesign-tile-background, var(--wpds-color-background-surface-neutral-weak));
+	color: var(--admin-redesign-tile-foreground, var(--wpds-color-foreground-content-neutral));
+	container-type: inline-size;
+	display: flex;
+	font-size: clamp(var(--wpds-typography-font-size-xl), 22cqw, calc(var(--wpds-typography-font-size-2xl) * 2));
+	font-weight: 600;
+	justify-content: center;
+	letter-spacing: 0.02em;
+	line-height: 1;
+}
+
+/* The table's media column is a 40px thumbnail rather than a card-sized
+ * tile, so the fluid type above would overflow it.
+ */
+.dataviews-view-table .admin-redesign-screen__initials {
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+/* DataViews draws a grey media placeholder unconditionally when a row has no
+ * media. Ours is never absent — it is an initials tile — so core's would only
+ * ever be a grey rectangle behind it.
+ */
+.dataviews-view-grid__media--placeholder {
+	display: none;
+}
+
+/* Themes only: the WordPress theme handbook's `screenshot.png` is
+ * officially 1200x900 (4:3), not the grid's own default square media box
+ * (`--wp-dataviews-media-aspect-ratio` falls back to `1/1`). Scoped to
+ * `--themes` so this never touches the plugins screen's table thumbnails,
+ * which want to stay square.
+ */
+.admin-redesign-screen--themes .dataviews-view-grid__media {
+	--wp-dataviews-media-aspect-ratio: 4/3;
+}
+
+/* Fields ---------------------------------------------------------------- */
+
+.admin-redesign-screen__name {
+	font-weight: 500;
+}
+
+.admin-redesign-screen__empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+/* A description is a paragraph of prose in a grid cell, so it is clamped
+ * rather than allowed to set the card's height.
+ *
+ * `display: -webkit-box` is out of alphabetical order on purpose: the two
+ * `-webkit-` clamp properties only do anything with it, so splitting them up
+ * would leave three lines that make no sense apart.
+ */
+/* stylelint-disable order/properties-alphabetical-order -- the -webkit- clamp properties only work beside display: -webkit-box */
+.admin-redesign-screen__description {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+}
+/* stylelint-enable order/properties-alphabetical-order */
+
+.dataviews-view-table .admin-redesign-screen__description {
+	-webkit-line-clamp: 2;
+}
+
+/* Status and badges ------------------------------------------------------ */
+
+/* A quiet pill, not a coloured badge: on a screen where most rows are
+ * inactive, colouring every status turns the column into noise. Only the
+ * states that mean something get a tint.
+ */
+.admin-redesign-screen__status {
+	border-radius: var(--wpds-border-radius-sm);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm);
+	padding: calc(var(--wpds-dimension-padding-xs) / 2) var(--wpds-dimension-padding-xs);
+	white-space: nowrap;
+}
+
+.admin-redesign-screen__status.is-active,
+.admin-redesign-screen__status.is-network-active {
+	background: var(--wpds-color-background-surface-success-weak);
+	color: var(--wpds-color-foreground-content-success-weak);
+}
+
+/* An available update is the one thing on either screen that asks for
+ * action, so it is the one thing that gets a warm tint.
+ */
+.admin-redesign-screen__update {
+	background: var(--wpds-color-background-surface-warning-weak);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-content-caution-weak);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm);
+	margin-inline-start: var(--wpds-dimension-gap-xs);
+	padding: calc(var(--wpds-dimension-padding-xs) / 2) var(--wpds-dimension-padding-xs);
+	white-space: nowrap;
+}
+
+.admin-redesign-screen__flag {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-sm);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm);
+	padding: calc(var(--wpds-dimension-padding-xs) / 2) var(--wpds-dimension-padding-xs);
+	white-space: nowrap;
+}
+
+/* Plugins: the status switch ahead of the icon. The pair shares the media
+ * slot (see `fields.jsx`), so the slot sizes to its content rather than to
+ * DataViews' square thumbnail box, and the tile keeps its own 40px square.
+ */
+.admin-redesign-screen__plugin-lead {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+}
+
+/* Four classes deep to beat DataViews' `.has-media-aspect-ratio ... img`,
+ * which stretches any image in the slot to 100%.
+ */
+.dataviews-view-table .dataviews-column-primary__media .admin-redesign-screen__plugin-lead > .admin-redesign-screen__media {
+	block-size: 40px;
+	border-radius: var(--wpds-border-radius-md);
+	box-shadow: inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral);
+	box-sizing: border-box;
+	flex: none;
+	inline-size: 40px;
+}
+
+/* `--contain`'s 12% would resolve against the slot, not the tile. */
+.dataviews-view-table .dataviews-column-primary__media .admin-redesign-screen__plugin-lead > .admin-redesign-screen__media--contain {
+	padding: var(--wpds-dimension-padding-xs);
+}
+
+/* DataViews caps its media slot at 60px, clips it, and draws its own frame
+ * over the whole slot; with the switch inside, the frame moves to the tile.
+ */
+.dataviews-view-table .dataviews-column-primary__media:has(.admin-redesign-screen__plugin-lead) {
+	aspect-ratio: auto;
+	background: none;
+	block-size: auto;
+	max-inline-size: none;
+	overflow: visible;
+}
+
+.dataviews-column-primary__media:has(.admin-redesign-screen__plugin-lead)::after {
+	content: none;
+}
+
+/* An inactive plugin's row recedes, so the active ones read as the list and
+ * the eye can run down the switches without stopping. The text keeps its
+ * contrast floor; only the icon goes quiet.
+ */
+.dataviews-view-table__row:has(.admin-redesign-screen__status-toggle.is-off) :is(.dataviews-title-field, .dataviews-title-field a) {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-weight: var(--wpds-typography-font-weight-default);
+}
+
+.dataviews-view-table__row:has(.admin-redesign-screen__status-toggle.is-off) .admin-redesign-screen__media {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+/* Row actions ----------------------------------------------------------- */
+
+/* Deliberately empty — see the matching note in `dataviews-screen.css`. Core
+ * fades the row's action buttons out at rest and brings them back on hover,
+ * focus and touch; this file used to override that to always-visible, and no
+ * longer does.
+ */
+
+/* Empty states and modals ------------------------------------------------ */
+
+/* The content region is `--flush` for DataViews' sake, so the empty state
+ * pads itself.
+ */
+.admin-redesign-screen__no-results {
+	padding: calc(var(--wpds-dimension-padding-2xl) * 2) var(--wpds-dimension-padding-2xl);
+	text-align: center;
+}
+
+.admin-redesign-screen__no-results h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	margin: 0 0 var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-screen__no-results p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0 auto var(--wpds-dimension-gap-lg);
+	max-inline-size: 480px;
+}
+
+.admin-redesign-screen__confirm p {
+	margin: 0 0 var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-screen__confirm-actions {
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}

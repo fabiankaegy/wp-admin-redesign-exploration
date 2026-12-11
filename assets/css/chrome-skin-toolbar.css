@@ -1,0 +1,663 @@
+/**
+ * Toolbar (admin bar) skin: the toolbar in the WordPress design system's look,
+ * to match the boot frame `classic-chrome.css` gives the rest of wp-admin.
+ * Enqueued by `ChromeSkin` in wp-admin and on the frontend.
+ *
+ * Only the look changes, never the size: the bar stays 32px (46px below
+ * 783px), so `--wp-admin--admin-bar--height` and the `html` margin core sets
+ * for themes stay right. Desktop only — below 783px core's mobile toolbar
+ * keeps its own layout.
+ *
+ * - Items are a 24px rounded surface inset in the bar, lit by a background on
+ *   hover instead of turning their text blue.
+ * - Every icon sits in one 24px box: core's SVGs, a dashicon on `.ab-icon`,
+ *   and a dashicon a plugin draws on `.ab-item::before`.
+ * - Menus are popovers: rounded, raised, with rounded 32px rows, a chevron
+ *   for a submenu, and the label of an icon-less row on the same line as
+ *   the rows that have one.
+ * - Counts are one pill; a zero count shows none.
+ * - A pressed toggle (`aria-pressed="true"` on the item's link) fills its
+ *   surface with the accent, as the current admin menu item does.
+ *
+ * Core's toolbar CSS is `#wpadminbar` IDs throughout, so these rules start
+ * from `#wpadminbar > #wp-toolbar` (two IDs) to out-weigh it.
+ */
+
+/* stylelint-disable selector-max-id -- core's toolbar CSS is `#wpadminbar` ID selectors; only IDs beat them */
+
+:root {
+	--admin-redesign-skin-bg: var(--wpds-color-foreground-content-neutral);
+	--admin-redesign-skin-fg: var(--wpds-color-foreground-interactive-neutral-strong);
+	--admin-redesign-skin-fg-muted: color-mix(in sRGB, var(--admin-redesign-skin-fg) 70%, transparent);
+	--admin-redesign-skin-hover: var(--wpds-color-background-interactive-neutral-strong);
+	--admin-redesign-skin-divider: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
+	--admin-redesign-skin-badge: color-mix(in sRGB, var(--admin-redesign-skin-fg) 16%, transparent);
+	--admin-redesign-skin-accent: var(--wp-admin-theme-color);
+	--admin-redesign-skin-menu-row: 32px;
+	--admin-redesign-skin-icon: 24px;
+	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 60%, transparent);
+
+	/* Where a menu row's label starts when the menu has icons. */
+	--admin-redesign-toolbar-menu-label-start: calc(var(--wpds-dimension-padding-sm) * 2 + var(--admin-redesign-skin-icon));
+}
+
+#wpadminbar {
+	background: var(--admin-redesign-skin-bg);
+}
+
+@media screen and (min-width: 783px) {
+
+	#wpadminbar > #wp-toolbar {
+		padding-inline: var(--wpds-dimension-padding-xs);
+	}
+
+	/* ── Top-level items ── */
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li,
+	#wpadminbar > #wp-toolbar .ab-top-menu > li.hover,
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item {
+		background: transparent;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item {
+		align-items: center;
+		block-size: 24px;
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		gap: var(--wpds-dimension-gap-xs);
+		line-height: 24px;
+		margin-block: var(--wpds-dimension-gap-xs);
+		margin-inline: 1px;
+		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li.hover > .ab-item {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item > * {
+		float: none;
+		margin: 0;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item :is(span.ab-label, .display-name) {
+		block-size: 24px;
+		color: inherit;
+		display: inline-block;
+		line-height: 24px;
+	}
+
+	/* Hover and focus light the surface; text and icons keep their colour. */
+	#wpadminbar > #wp-toolbar li.hover span.ab-label,
+	#wpadminbar > #wp-toolbar li.hover .ab-icon,
+	#wpadminbar > #wp-toolbar li.hover .ab-icon::before,
+	#wpadminbar > #wp-toolbar li.hover .ab-item::before,
+	#wpadminbar > #wp-toolbar li .ab-item:focus-visible :is(.ab-label, .ab-icon) {
+		color: inherit;
+	}
+
+	/* ── One icon box ── */
+
+	/*
+	 * The second selector outranks core's `#wp-admin-bar-root-default .ab-icon`
+	 * (three IDs), whose `padding: 4px 0` pushes the left group's icons 4px low.
+	 * `inset` drops a plugin stylesheet's nudge (an environment indicator
+	 * that sets `top: 3px`, say), meant for core's old rows.
+	 */
+	#wpadminbar > #wp-toolbar .ab-item > .ab-icon,
+	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default .ab-item > .ab-icon {
+		align-items: center;
+		block-size: 24px;
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg-muted);
+		display: flex;
+		flex: none;
+		float: none;
+		inline-size: 24px;
+		inset: auto;
+		justify-content: center;
+		margin: 0;
+		padding: 0;
+	}
+
+	/*
+	 * Plugins nudge their icons with an inline `top`/`left` to sit right in
+	 * core's old rows; in the centred box that nudge pushes them off centre.
+	 */
+	#wpadminbar > #wp-toolbar .ab-item > .ab-icon[style] {
+		/* stylelint-disable-next-line declaration-no-important -- beats a plugin's inline top/left nudge, which only an !important outranks */
+		inset: auto !important;
+	}
+
+	/* Core hides the empty dashicon slot beside an SVG icon; so does this. */
+	#wpadminbar > #wp-toolbar .ab-item:has(> .ab-icon.svg-icon) > .ab-icon:not(.svg-icon):empty {
+		display: none;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-item > .ab-icon:not(.svg-icon)::before {
+		block-size: 20px;
+		font-size: var(--wpds-typography-font-size-xl);
+		inline-size: 20px;
+		inset: auto;
+		line-height: 20px;
+		padding: 0;
+		position: static;
+		text-align: center;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item::before {
+		flex: none;
+		font-size: var(--wpds-typography-font-size-xl);
+		inline-size: 24px;
+		inset: auto;
+		line-height: 24px;
+		margin: 0;
+		padding: 0;
+		position: static;
+		text-align: center;
+	}
+
+	/* ── Account ── */
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-item img {
+		block-size: 20px;
+		border: 0;
+		border-radius: 50%;
+		inline-size: 20px;
+		margin: 0;
+		position: static;
+	}
+
+	/* ── Search: centred in the row; a quiet field once it opens ── */
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-search > .ab-item {
+		margin-inline: 1px;
+		padding: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #adminbarsearch {
+		align-items: center;
+		block-size: 24px;
+		display: flex;
+		padding: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #adminbarsearch .ab-icon {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-icon);
+		display: flex;
+		inline-size: var(--admin-redesign-skin-icon);
+		inset: 0 auto auto 0;
+		justify-content: center;
+		padding: 0;
+	}
+
+	#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input {
+		block-size: 24px;
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg);
+		font-size: var(--wpds-typography-font-size-md);
+		line-height: 24px;
+
+		/* A theme's input sizing (a 44px min-height, say) reaches this field too. */
+		min-block-size: 0;
+		padding-inline: var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-sm);
+	}
+
+	#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus-visible {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+		outline: var(--wpds-border-width-focus) solid var(--admin-redesign-skin-accent);
+		outline-offset: calc(var(--wpds-border-width-focus) * -1);
+	}
+
+	#wpadminbar > #wp-toolbar #adminbarsearch.adminbar-focused .ab-icon {
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	/* ── The command palette's shortcut, as a key ── */
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-command-palette kbd {
+		background: transparent;
+		block-size: 18px;
+		border: 1px solid var(--admin-redesign-skin-divider);
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg-muted);
+		display: inline-block;
+		font-size: var(--wpds-typography-font-size-xs);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		line-height: 18px;
+		padding-inline: var(--wpds-dimension-padding-xs);
+	}
+
+	/*
+	 * ── Counts: one pill; nothing for zero ──
+	 *
+	 * A circle for one digit, longer for more. The top-level selector
+	 * outranks the item label rule above, which a count that is also an
+	 * `.ab-label` would otherwise take its 24px from.
+	 */
+	#wpadminbar > #wp-toolbar :is(#wp-admin-bar-comments, #wp-admin-bar-updates) .ab-label,
+	#wpadminbar > #wp-toolbar .ab-item .count,
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item span.count {
+		align-items: center;
+		background: var(--admin-redesign-skin-badge);
+		block-size: 18px;
+		border-radius: var(--wpds-border-radius-xl);
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg);
+		display: inline-flex;
+		font-size: var(--wpds-typography-font-size-xs);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		justify-content: center;
+		line-height: 18px;
+		min-inline-size: 18px;
+		padding-inline: var(--wpds-dimension-padding-xs);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-comments .ab-label.count-0 {
+		display: none;
+	}
+
+	/*
+	 * ── Yoast SEO ──
+	 *
+	 * Yoast places its logo, score dots and counter for core's 32px rows,
+	 * with `!important` margins and padding: in the centred rows they sit
+	 * low and the counter stretches. The logo takes the icon box, the dots
+	 * centre, and the counter is the count pill above.
+	 */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu > .ab-item > .yoast-logo {
+		background-position: center;
+		block-size: var(--admin-redesign-skin-icon);
+		flex: none;
+		inline-size: var(--admin-redesign-skin-icon);
+	}
+
+	/*
+	 * In "More" the logo element, an `.ab-item` itself, also holds the name
+	 * the row reveals: the logo takes the icon box and the name follows.
+	 */
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper #wp-admin-bar-wpseo-menu > .ab-item > .yoast-logo {
+		background-position: 2px center;
+		block-size: auto;
+		display: block;
+		inline-size: auto;
+		line-height: inherit;
+		min-inline-size: 0;
+		padding-block: 0;
+		padding-inline: calc(var(--admin-redesign-skin-icon) + var(--wpds-dimension-gap-sm)) 0;
+	}
+
+	/* stylelint-disable declaration-no-important -- Yoast's adminbar.css sets these margins and padding with !important */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu .wpseo-score-icon {
+		flex: none;
+		margin: 0 !important;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu .yoast-issue-counter {
+		align-items: center;
+		background: var(--admin-redesign-skin-badge);
+		block-size: 18px;
+		border-radius: var(--wpds-border-radius-xl);
+		box-sizing: border-box;
+		color: var(--admin-redesign-skin-fg);
+		display: inline-flex;
+		font-size: var(--wpds-typography-font-size-xs);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		inset: auto;
+		justify-content: center;
+		line-height: 18px;
+		min-inline-size: 18px;
+		padding: 0 var(--wpds-dimension-padding-xs) !important;
+	}
+	/* stylelint-enable declaration-no-important */
+
+	/* A value follows its label a space apart, not a row's icon gap. */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu .ab-sub-wrapper .ab-item:has(> :is(.wpseo-focus-keyword, .wpseo-score-icon)) {
+		gap: var(--wpds-dimension-gap-xs);
+	}
+
+	/*
+	 * Its Upgrade and AI Brand Insights buttons span the menu, as in core's
+	 * rows, inset like the rows' labels. The IDs outrank Yoast's own margin.
+	 */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu #wp-admin-bar-wpseo-menu-default #wp-admin-bar-wpseo-get-premium > .ab-item {
+		flex: 1;
+		margin-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu li[id^="wp-admin-bar-wpseo_brand_insights"] > .ab-item {
+		padding-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-wpseo-menu li[id^="wp-admin-bar-wpseo_brand_insights"] > .ab-item > .yoast-brand-insights-gradient-border {
+		flex: 1;
+	}
+
+	/* ── A long site name gives way instead of pushing the bar into overflow ── */
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-site-name > .ab-item :is(.admin-redesign-ab-text, .ab-label) {
+		max-inline-size: 220px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* ── Menus ── */
+
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper {
+		background: var(--admin-redesign-skin-bg);
+		border-radius: var(--wpds-border-radius-lg);
+		box-shadow: var(--admin-redesign-skin-popover-shadow);
+		margin-block-start: var(--wpds-dimension-gap-xs);
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > .menupop > .ab-sub-wrapper {
+		margin-inline-start: 1px;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-secondary > .menupop > .ab-sub-wrapper {
+		inset-inline-end: 1px;
+	}
+
+	/* Bridges the gap under the item, so the pointer never drops out. */
+	#wpadminbar > #wp-toolbar .ab-top-menu > .menupop > .ab-sub-wrapper::before {
+		block-size: var(--wpds-dimension-gap-sm);
+		content: "";
+		inset: calc(var(--wpds-dimension-gap-sm) * -1) 0 auto;
+		position: absolute;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper :is(.ab-submenu, .ab-sub-secondary) {
+		background: transparent;
+		margin: 0;
+		padding: 0;
+	}
+
+	/*
+	 * A menu taller than the window (Query Monitor's panels) scrolls inside
+	 * its popover instead of running off the screen. The list scrolls, not
+	 * the popover, so the bridge above it is not clipped; and only a menu
+	 * without submenus, whose flyouts a scrolling box would clip.
+	 */
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper:not(:has(.menupop)) > .ab-submenu {
+		max-block-size: calc(100dvh - var(--wp-admin--admin-bar--height, 32px) - var(--wpds-dimension-padding-xs) * 2 - var(--wpds-dimension-gap-sm) * 2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-color: var(--admin-redesign-skin-badge) transparent;
+		scrollbar-width: thin;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper .ab-sub-secondary {
+		border-block-start: 1px solid var(--admin-redesign-skin-divider);
+		margin-block-start: var(--wpds-dimension-gap-xs);
+		padding-block-start: var(--wpds-dimension-padding-xs);
+	}
+
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper .ab-item {
+		align-items: center;
+		block-size: var(--admin-redesign-skin-menu-row);
+		border-radius: var(--wpds-border-radius-md);
+		color: var(--admin-redesign-skin-fg);
+		display: flex;
+		gap: var(--wpds-dimension-gap-sm);
+		line-height: var(--admin-redesign-skin-menu-row);
+		min-inline-size: 160px;
+		padding-inline: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+	}
+
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper li.hover > .ab-item,
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper .ab-item:focus-visible {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper .ab-item :is(.ab-label, .screen-reader-text) {
+		color: inherit;
+	}
+
+	/*
+	 * In a menu where any row has an icon, a row without one starts its
+	 * label on the same line.
+	 */
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper:has(> ul > li > .ab-item > :is(.ab-icon, .blavatar, img, .yoast-logo)) > ul > li > .ab-item:not(:has(> :is(.ab-icon, .blavatar, img, .yoast-logo))) {
+		padding-inline-start: var(--admin-redesign-toolbar-menu-label-start);
+	}
+
+	/* Submenus: a chevron at the row's end, not core's dashicon triangle. */
+	#wpadminbar > #wp-toolbar .menupop .menupop > .ab-item .wp-admin-bar-arrow,
+	#wpadminbar > #wp-toolbar .ab-top-secondary .menupop .menupop > .ab-item::before {
+		display: none;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-sub-wrapper .menupop > .ab-item::after {
+		background: var(--admin-redesign-skin-fg-muted);
+		block-size: 16px;
+		content: "";
+		flex: none;
+		font: inherit;
+		inline-size: 16px;
+		margin-inline-start: auto;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.6 6 9.4 7l4.6 5-4.6 5 1.2 1 5.4-6z'/%3E%3C/svg%3E") center / 16px no-repeat;
+		padding: 0;
+	}
+
+	/*
+	 * A flyout sits 4px off its menu, its first row level with the row it
+	 * opened from. Placed whether open or not (core places it only on
+	 * hover): a closing flyout stays shown while it fades out, and would
+	 * drop into its menu, under its row, for that moment.
+	 */
+	#wpadminbar > #wp-toolbar .menupop li > .ab-sub-wrapper {
+		margin-block-start: calc((var(--admin-redesign-skin-menu-row) + var(--wpds-dimension-padding-xs)) * -1);
+		margin-inline-start: calc(100% + var(--wpds-dimension-gap-xs));
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-secondary .menupop li > .ab-sub-wrapper {
+		inset-inline: auto calc(100% + var(--wpds-dimension-gap-xs));
+		margin-inline-start: 0;
+	}
+
+	/*
+	 * Site icons in My Sites take the same 24px box; core nudges them up 2px
+	 * for its old rows.
+	 */
+	#wpadminbar > #wp-toolbar li div.blavatar {
+		align-items: center;
+		block-size: 24px;
+		display: flex;
+		flex: none;
+		float: none;
+		inline-size: 24px;
+		justify-content: center;
+		margin: 0;
+	}
+
+	#wpadminbar > #wp-toolbar li div.blavatar svg {
+		block-size: 16px;
+		inline-size: 16px;
+		inset: auto;
+		margin: 0;
+		position: static;
+	}
+
+	#wpadminbar > #wp-toolbar li img.blavatar {
+		block-size: 16px;
+		border-radius: var(--wpds-border-radius-sm);
+		box-sizing: content-box;
+		flex: none;
+		inline-size: 16px;
+		margin: 0;
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper :is(.blavatar, .blavatar::before) {
+		color: var(--admin-redesign-skin-fg-muted);
+	}
+
+	/*
+	 * The account menu: avatar beside the name, handle and Edit Profile;
+	 * Log Out under a rule.
+	 */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account > .ab-sub-wrapper {
+		inline-size: max-content;
+		min-inline-size: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account #wp-admin-bar-user-actions > li {
+		margin: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account > .ab-sub-wrapper .ab-item {
+		min-inline-size: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-user-info > .ab-item {
+		align-items: center;
+		block-size: auto;
+		column-gap: var(--wpds-dimension-gap-md);
+		display: grid;
+		grid-template-columns: 40px 1fr;
+		line-height: 1.4;
+		padding: var(--wpds-dimension-padding-sm);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-user-info .avatar {
+		block-size: 40px;
+		border-radius: 50%;
+		grid-row: 1 / span 3;
+		inline-size: 40px;
+		margin: 0;
+		position: static;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-user-info > .ab-item > span {
+		block-size: auto;
+		grid-column: 2;
+		line-height: 1.4;
+		margin: 0;
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-user-info .display-name:not(.edit-profile) {
+		color: var(--admin-redesign-skin-fg);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-user-info :is(.username, .edit-profile) {
+		color: var(--admin-redesign-skin-fg-muted);
+		font-size: var(--wpds-typography-font-size-sm);
+	}
+
+	#wpadminbar > #wp-toolbar #wp-admin-bar-logout {
+		border-block-start: 1px solid var(--admin-redesign-skin-divider);
+		margin-block-start: var(--wpds-dimension-gap-xs);
+		padding-block-start: var(--wpds-dimension-padding-xs);
+	}
+
+	/* ── Focus: the design system's ring, in the admin accent ── */
+
+	/*
+	 * Core outlines every focused link, so one clicked with the mouse (a
+	 * toggle that keeps the focus) wears a ring until the next
+	 * click elsewhere. The ring is for keyboard focus only; transparent, it
+	 * still shows in forced colours, as core intends.
+	 */
+	#wpadminbar > #wp-toolbar :is(.ab-item, a):not(:focus-visible) {
+		outline-color: transparent;
+	}
+
+	#wpadminbar > #wp-toolbar :is(.ab-item, a):focus-visible {
+		border-radius: var(--wpds-border-radius-md);
+		box-shadow: none;
+		outline: var(--wpds-border-width-focus) solid var(--admin-redesign-skin-accent);
+		outline-offset: calc(var(--wpds-border-width-focus) * -1);
+	}
+}
+
+@media screen and (min-width: 783px) and (hover: hover) {
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li:hover,
+	#wpadminbar > #wp-toolbar .ab-top-menu > li:hover > .ab-item {
+		background: transparent;
+	}
+
+	#wpadminbar > #wp-toolbar .ab-top-menu > li:hover > .ab-item,
+	#wpadminbar > #wp-toolbar .menupop .ab-sub-wrapper li:hover > .ab-item {
+		background: var(--admin-redesign-skin-hover);
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#wpadminbar > #wp-toolbar li:hover :is(span.ab-label, .ab-icon, .ab-icon::before, .ab-item::before) {
+		color: inherit;
+	}
+
+	#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:hover {
+		background: var(--admin-redesign-skin-hover);
+	}
+}
+
+/* ── Pressed toggles ── */
+
+@media screen and (min-width: 783px) {
+
+	/*
+	 * For plugins that draw their own "on" state in core's look (a darker node
+	 * and an underline): read these, with core's colours
+	 * as the fallback, and the pressed fill below takes over.
+	 */
+	:root {
+		--admin-redesign-toolbar-bg: var(--admin-redesign-skin-bg);
+		--admin-redesign-toolbar-hover-bg: var(--admin-redesign-skin-hover);
+		--admin-redesign-toolbar-pressed-node-bg: transparent;
+		--admin-redesign-toolbar-pressed-fg: var(--wpds-color-foreground-interactive-brand-strong);
+		--admin-redesign-toolbar-pressed-line: transparent;
+		--admin-redesign-toolbar-pressed-bg: var(--admin-redesign-skin-accent);
+	}
+
+	/* Later than, and as specific as, the hover surface: it stays on hover. */
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item[aria-pressed="true"] {
+		background: var(--admin-redesign-toolbar-pressed-bg);
+		color: var(--admin-redesign-toolbar-pressed-fg);
+	}
+
+	/* An accent ring vanishes on the fill: inset, in the text colour. */
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item[aria-pressed="true"]:focus-visible {
+		outline-color: var(--admin-redesign-toolbar-pressed-fg);
+		outline-offset: calc(var(--wpds-border-width-focus) * -2);
+	}
+
+	/* `#wp-admin-bar-root-default` matches the icon box's own three IDs. */
+	#wpadminbar > #wp-toolbar :is(.ab-top-menu, #wp-admin-bar-root-default) > li > .ab-item[aria-pressed="true"] :is(.ab-icon, .ab-label) {
+		color: inherit;
+	}
+}
+
+/* ── Motion: menus fade and drop in; hover surfaces fade ── */
+
+@media screen and (min-width: 783px) and (prefers-reduced-motion: no-preference) {
+
+	#wpadminbar > #wp-toolbar :is(.ab-top-menu > li > .ab-item, .ab-sub-wrapper .ab-item) {
+		transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+	}
+
+	#wpadminbar > #wp-toolbar .menupop > .ab-sub-wrapper {
+		transition:
+			opacity var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+			translate var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+			display var(--wpds-motion-duration-sm) allow-discrete;
+	}
+
+	@starting-style {
+
+		#wpadminbar > #wp-toolbar .menupop.hover > .ab-sub-wrapper {
+			opacity: 0;
+			translate: 0 -4px;
+		}
+	}
+}

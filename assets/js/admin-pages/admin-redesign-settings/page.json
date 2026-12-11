@@ -1,0 +1,6 @@
+{
+	"title": "Admin DataViews",
+	"capability": "manage_options",
+	"modes": ["wp-admin"],
+	"restPreload": ["/wp/v2/settings", ["/wp/v2/settings", "OPTIONS"]]
+}

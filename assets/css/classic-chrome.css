@@ -1,0 +1,183 @@
+/**
+ * Frame for classic (non-boot) wp-admin screens — Dashboard, Settings, Tools,
+ * and any other page still rendered through the classic `.wrap` markup.
+ *
+ * Mirrors the REAL chrome the plugin's `@wordpress/boot` screens get from
+ * core's `.boot-layout`: a dark `#1e1e1e` backdrop (`#wpwrap`, the same rule
+ * boot pages' critical CSS inlines) behind a white,
+ * 12px-radius stage (`.boot-layout__stage`) that sits flush under the admin
+ * bar and flush against the admin menu, with an 8px margin on its trailing
+ * and bottom edges only. Below 782px the stage goes full-bleed, exactly like
+ * `.boot-layout__stage` does on mobile. The point is purely visual cohesion —
+ * a site with some boot-powered screens and some classic ones should not look
+ * like two different products — so only FRAME properties are touched here.
+ * Notices, meta boxes, form tables, and postbox internals are left exactly as
+ * core styles them.
+ *
+ * Structure this maps onto, on a classic screen:
+ * - `#wpwrap` — the dark backdrop (equivalent of `.boot-layout`). The admin
+ *   menu's own background already matches this in the modern color scheme,
+ *   so the two blend into one dark surface.
+ * - `#wpbody-content` — the white stage (equivalent of `.boot-layout__stage`).
+ *   `#wpcontent`'s default 20px left gutter is zeroed so the stage sits flush
+ *   against the menu, matching boot's single-page layout.
+ *
+ * Enqueued by `ClassicChrome` on every classic admin screen except this
+ * plugin's own boot pages, core's own boot pages (the Fonts screen, Settings
+ * → Connectors), the block editor, the Site Editor, and network admin — see
+ * that class for the exact exclusion list and the
+ * `admin_redesign_classic_chrome` opt-out filter.
+ *
+ * `ClassicChrome`'s PHP exclusion matches core's boot pages by a `$pagenow`
+ * list (core gives no runtime flag for this — see the class docblock), which
+ * cannot know about a future core boot page it hasn't been taught, or another
+ * plugin's own `@wordpress/boot` page. Every frame rule below that would
+ * visibly clash with a boot layout is additionally gated behind
+ * `body:not(:has(.boot-layout-container))` as a safety net —
+ * `.boot-layout-container` is the mount point core's boot pages (and the
+ * generated ones) print server-side, so it is present on ANY
+ * boot-powered screen regardless of which plugin or core feature put it
+ * there. Never key this on a class boot's script renders: WordPress 7.2
+ * hashes those (`.boot-layout` became `c8317e9e…__layout`). `#wpwrap`'s
+ * dark backdrop is left unguarded: boot pages inline the
+ * identical rule as their own critical CSS, so on a
+ * boot page this rule is redundant, not conflicting.
+ *
+ * Colours and radii are WordPress 7.1 design tokens (`--wpds-*`), with no
+ * fallbacks: the plugin requires 7.1, which always ships them.
+ */
+
+/* stylelint-disable selector-max-id -- core's classic admin frame is only addressable by its IDs, and these rules have to out-weigh core's own #wpcontent/#wpbody-content rules */
+
+/* ── Backdrop — the dark area the stage floats on ── */
+#wpwrap {
+	background: var(--wpds-color-foreground-content-neutral);
+}
+
+/* ── The stage — every classic admin page's content area, flush top/start,
+ * 8px margin on the trailing/bottom edges only, like `.boot-layout__stage`.
+ *
+ * Core gives `#wpbody-content` a percentage `width: 100%` (it's a float, not
+ * a flex/grid child), so a plain `margin-inline-end` doesn't shrink the box —
+ * percentage widths ignore margins — it just pushes the extra 8px off the
+ * edge of the viewport instead of carving out a visible gap. `width: calc()`
+ * does the shrinking `margin` alone can't.
+ *
+ * `height` (fixed) + `overflow-y: auto`, not `min-height`, matches
+ * `.boot-layout__stage`'s own real behavior: the STAGE scrolls internally on
+ * a tall page, the document never does. With `min-height` a tall page grows
+ * the document past the viewport, and the stage's rounded top corners scroll
+ * away with everything else — a fixed height keeps the rounded box pinned in
+ * the viewport at all times, exactly like boot pages.
+ *
+ * The document still scrolls when the admin menu is taller than the window
+ * (core lets the menu scroll with the page to reach its last items). Sticky
+ * keeps the stage under the toolbar meanwhile, instead of scrolling it out
+ * of view with the menu. The menu itself does not scroll on its own: an
+ * overflow on it would clip its flyout submenus.
+ *
+ * Sticky (like `relative`) also makes the stage its OWN containing block for
+ * absolutely-positioned descendants — core markup has plenty (screen-reader
+ * text, tooltips) that would otherwise position against `#wpbody` (further
+ * up, itself `position: relative`) and lay out past the stage's clipped
+ * bounds, inflating the outer document's scroll height even though nothing
+ * is visibly overflowing the stage.
+ *
+ * Gated behind `body:not(:has(.boot-layout-container))` — see the file
+ * header — so a boot screen this stylesheet's own PHP exclusion missed
+ * keeps core's real boot frame instead of getting a second, conflicting one
+ * stacked on top.
+ */
+body:not(:has(.boot-layout-container)) #wpbody-content {
+	background: var(--wpds-color-background-surface-neutral);
+	block-size: calc(100vh - var(--wp-admin--admin-bar--height) - 8px);
+	border-radius: var(--wpds-border-radius-xl);
+	box-sizing: border-box;
+	inline-size: calc(100% - 8px);
+	inset-block-start: var(--wp-admin--admin-bar--height);
+	margin-block-end: var(--wpds-dimension-gap-sm);
+	margin-inline-end: var(--wpds-dimension-gap-sm);
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-xl);
+	position: sticky;
+}
+
+/* Flush the stage against the admin menu — kill core's 20px gutter, the same
+ * way boot's critical CSS zeroes `#wpcontent`'s padding on boot pages.
+ */
+#wpcontent {
+	padding-inline-start: 0;
+}
+
+/* Boot pages have no footer at all — `.boot-layout` never renders `#wpfooter`.
+ * Hide it here too so the framed classic screens match: left visible, it sits
+ * on the dark backdrop below the stage in its default gray text, illegible
+ * against `#1e1e1e`, and adds dead scroll space core never accounts for in
+ * the stage's height.
+ */
+#wpfooter {
+	display: none;
+}
+
+/* ── Mobile — the stage goes full-bleed below 782px, matching
+ * `.boot-layout__stage`'s own mobile behavior (no radius, no margin, admin
+ * bar shrinks to 46px). The stage's own 20px padding keeps content clear of
+ * the menu toggle instead of relying on `#wpcontent`'s mobile padding.
+ *
+ * Repeats the `body:not(:has(.boot-layout-container))` guard so this
+ * override keeps the SAME specificity as the desktop stage rule above — a
+ * bare `#wpbody-content` here would be lower specificity than that guarded
+ * rule and lose to it regardless of the media query, leaving the desktop
+ * stage frame stuck on mobile.
+ */
+@media (max-width: 782px) {
+
+	body:not(:has(.boot-layout-container)) #wpbody-content {
+		block-size: auto;
+		border-radius: 0;
+		inline-size: 100%;
+		margin: 0;
+		min-block-size: calc(100vh - var(--wp-admin--admin-bar--height));
+		overflow-y: visible;
+		position: relative;
+	}
+}
+
+/* ── Screen Options / Help tabs ──
+ * Core positions `#screen-meta-links` (the tab flaps) and `#screen-meta`
+ * (the panel that drops out from behind them) to sit flush against an
+ * unpadded `#wpbody-content` — our stage's own 20px padding pushes both in
+ * from its edges instead. Cancel just that inset here (both values happen to
+ * be 20px, so this exactly undoes it) so the tabs hug the stage's real top
+ * edge and the open panel spans its full usable width, same as they would in
+ * a stock, unframed `#wpbody-content`.
+ *
+ * `dashboard.css` carries its own `.index-php #screen-meta-links` rule with
+ * higher specificity (a class plus an id) than a plain `#screen-meta-links`,
+ * so on the Dashboard specifically it wins over a same-specificity rule here
+ * regardless of load order and silently zeroes this margin back out. The
+ * second selector below outweighs it outright (body type selector + two ids)
+ * rather than betting on cascade order, and only touches `margin-top` — the
+ * 20px right / 8px bottom margins `dashboard.css` sets stay untouched.
+ */
+#screen-meta-links,
+body.index-php #wpbody-content > #screen-meta-links {
+	margin-block-start: calc(var(--wpds-dimension-gap-lg) * -1);
+}
+
+#screen-meta {
+	margin: calc(var(--wpds-dimension-gap-lg) * -1) 0 -1px calc(var(--wpds-dimension-gap-lg) * -1);
+}
+
+/* ── Dashboard ──
+ * `#dashboard-widgets-wrap` bleeds its two/three-column grid to its own edges
+ * with a `-8px` margin — core's gutter trick for the masonry layout, built
+ * for a stage with no padding of its own. Ours has 20px, so left alone the
+ * widgets would sit 8px further in than that padding already provides —
+ * extra, uneven whitespace, not a clipped or doubled edge, but not clean
+ * either. Zeroing it out here hands gutter duty entirely to the stage's own
+ * padding.
+ */
+body.index-php #wpbody-content #dashboard-widgets-wrap {
+	margin-inline: 0;
+}

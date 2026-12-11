@@ -1,0 +1,152 @@
+# Boot admin pages — loader note
+
+The plugin's admin screens are `@wordpress/boot` Script-Module SPAs. They are built by the
+plugin's Vite build as **Script Modules** (`vp build` builds the classic scripts, then the
+Script Modules, into the same `dist/`), through `wp()`'s `adminPagesDir` option in
+`vite.config.ts`. The plugin's only classic entries are stylesheets.
+
+## Source layout
+
+```
+assets/js/
+├── admin-shared/             # imported by pages; NOT a page itself
+│   ├── AdminPageLayout.jsx   # header / scroll region / save footer shell
+│   ├── boot-layout.css       # the shell's chrome, shared by every boot page
+│   ├── use-notices.js        # core/notices snackbars (boot renders the region)
+│   ├── slots.js              # createPageSlots() — a per-screen HeaderActions/PageExtras pair
+│   ├── layout-registry.js    # createLayoutRegistry() — filtered layouts + defaultLayouts
+│   ├── view-url.js           # createViewCodec() — view <-> router search params
+│   ├── use-persisted-view.js # per-user layout/columns/sort, on core's preferences store
+│   ├── media-tile.jsx        # image, or a deterministically tinted initials tile
+│   ├── confirm-modal.jsx     # confirm-then-write, with partial-failure reporting
+│   ├── slide-over.jsx        # the accessible right-hand panel, list + term screens
+│   ├── edit-panel.css        # the panel's chrome + the form shell inside it
+│   ├── dataviews-screen.css  # chrome shared by the post list and the term screens
+│   ├── meta-fields.jsx       # registered meta as cells + inline editors (+ .css)
+│   ├── meta-form.jsx         # which control a meta entry edits through
+│   ├── media-control.jsx     # wp.media picker for an attachment-ID meta field
+│   └── entity-screen.css     # CSS shared by the plugins and themes screens
+├── admin-pages/              # `adminPagesDir` — one subdirectory per boot page
+│   ├── list/                 # boot page "list" — ONE bundle, N screens
+│   │   ├── content.jsx       # exports `stage`
+│   │   ├── route.js          # exports `route` — title read from the config global
+│   │   ├── admin.css         # page CSS, folded into content.css
+│   │   ├── config.js         # window.adminRedesignList reader + derived constants
+│   │   ├── fields.jsx        # DataViews field definitions incl. the inline title editor
+│   │   ├── actions.jsx       # row + bulk actions (edit, view, trash)
+│   │   ├── slots.jsx         # this screen's SlotFills (unprefixed names — shipped first)
+│   │   ├── commands.jsx      # "switch to classic table" command palette entry
+│   │   ├── use-posts.js      # server-backed page query (view -> request args)
+│   │   ├── use-update-field.js   # the inline single-field write
+│   │   ├── view-url.js       # view <-> router search params, plus per-layout field sets
+│   │   └── saved-filters/    # the saved-set shelf, its list, and its delete modal
+│   ├── terms/                # boot page "terms" — ONE bundle, N screens
+│   │   ├── content.jsx       # exports `stage` — opens split: list + form pane
+│   │   ├── route.js          # exports `route` — title read from the config global
+│   │   ├── admin.css         # only what a term has and a post does not
+│   │   ├── config.js         # window.adminRedesignTerms reader
+│   │   ├── fields.jsx        # name (inline editable) / description / slug / count / parent
+│   │   ├── actions.jsx       # edit, open term editor, view archive, copy link, delete
+│   │   ├── layouts.js        # list (split, default) + table
+│   │   ├── view-url.js       # this screen's codec — its one filter is an `is` over a parent
+│   │   ├── use-terms.js      # server-backed page query (view -> request args)
+│   │   ├── use-update-term.js # the inline name/meta write + core-term -> row mapping
+│   │   ├── term-form.jsx     # ONE DataForm serving both add-new and edit
+│   │   ├── form-pane.jsx     # the split layout's right pane, hosting the form
+│   │   ├── term-panel.jsx    # the table layout's slideover, hosting the same form
+│   │   └── slots.js          # this screen's SlotFills
+│   ├── plugins/              # boot page "plugins" (replaces plugins.php)
+│   │   ├── content.jsx       # exports `stage` — client-side filterSortAndPaginate
+│   │   ├── route.js          # exports `route`
+│   │   ├── config.js         # window.adminRedesignPlugins reader
+│   │   ├── fields.jsx        # icon / name / description / author / version / status
+│   │   ├── actions.jsx       # activate, deactivate, update, delete + plugin_action_links
+│   │   ├── layouts.js        # table (only built-in layout)
+│   │   ├── view-url.js       # this screen's codec, built on the shared factory
+│   │   ├── use-plugins.js    # core-data root/plugin read + resolution invalidation
+│   │   └── slots.js          # this screen's SlotFills
+│   ├── themes/               # boot page "themes" (replaces themes.php)
+│   │   └── …                 # the same shape as plugins/, with use-themes.js
+│   └── settings/             # boot page "settings" (Settings → Admin DataViews)
+│       ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
+│       ├── route.js          # exports `route`
+│       └── admin.css
+```
+
+`admin-shared/` is deliberately OUTSIDE `admin-pages/`: `adminPagesDir` treats every
+subdirectory it finds as a candidate boot page, so a shared directory in there would be
+discovered as one. Files imported from two pages are emitted as a shared chunk under
+`dist/assets/` and imported from each page's `content.js` by relative path, which script
+modules resolve without any registration of their own.
+
+Only each page's `content.*`/`route.*` pair is a bundler entry point; every other file is
+reached through a relative import from one of them (which is also why the page CSS is
+imported from `content.jsx` rather than enqueued separately). Any file containing JSX must
+use a `.jsx`/`.tsx` extension — Rolldown does not compile JSX in `.js` files the way the old
+esbuild pipeline did.
+
+Add a page by creating a directory under `admin-pages/` with a `content.*`/`route.*` pair and a
+`page.json` — discovery is automatic, there is no page list to maintain. The build's
+`dist/build.php` registers it as `<directory>-wp-admin`; the screen's PHP adds the menu entry and
+claims its `?page=` slug for that page through the page's `<handle>_is_current_page` filter, so
+name the directory after the slug (or, for a shared page, after what it serves).
+
+## One bundle, N screens
+
+`admin-redesign-list/` and `admin-redesign-terms/` are each built once,
+registered once as a generated page, and serve every registered post type / taxonomy.
+`ListScreen` — instantiated once per registered list — adds its own menu entry and claims its own
+page slug for the shared page, and only the requested list prints its config on the page's
+`_init` action.
+
+The consequence for the JavaScript: nothing in the list page may be hardcoded to a post type, and
+nothing in the terms page to a taxonomy. The fields, the filters, the labels, the REST paths and the URLs all come
+from `window.adminRedesignList` / `…Terms`, which `ListScreen::get_app_config()` and
+`TermsScreen::get_app_config()` print for whichever screen is showing.
+
+`TermsScreen` additionally registers itself under SEVERAL menu parents at once — core puts a
+taxonomy's term item under every post type it is attached to — so one page slug can have several
+admin hook suffixes. The page slug is the same under every parent, so it alone picks the screen; see
+the class docblock.
+
+## Build output
+
+```
+dist/modules/<page>/
+├── loader.js                 # empty anchor module; declares the boot dep graph
+├── content.js                # + content.asset.php, content.css
+└── route.js                  # + route.asset.php
+```
+
+**`loader.js` is generated, not authored.** It is a deliberately empty module whose only job
+is to be the thing `wp_register_script_module()` hangs the dependency graph off:
+`@wordpress/boot` statically, the route module statically, the content module dynamically.
+`@10up/wp-vite-plugins`' `wpAdminPages` emits it on every build and on every watch rebuild.
+Do not create a `loader.js` in `assets/` — it would be bundled as an entry and shadow the
+generated one.
+
+`content.asset.php`'s version hash covers the folded `content.css` as well as the JS, so a
+CSS-only change still busts the stylesheet's cache.
+
+## Why the imports look the way they do
+
+- `@wordpress/route` stays a **bare ESM import**: WordPress resolves it through its runtime
+  import map, and bundling it would produce a second copy of the router. (`@wordpress/boot`
+  is never imported from JavaScript at all — the generated page dynamic-imports it from an
+  inline script.) The module pass keeps it external because it is the only import here whose
+  package declares `wpScriptModuleExports`.
+- Every other `@wordpress/*` import is rewritten to its `window.wp.*` global, and the
+  corresponding classic script handle is recorded in the emitted `*.asset.php` so the PHP
+  page class can enqueue it as a dependency of the synthetic `-prerequisites` carrier script.
+  `@wordpress/commands` rides this path, which is what guarantees `wp.commands` exists before
+  `commands.jsx` evaluates — it still capability-checks, because a hard dependency on an
+  optional global is a page that goes blank on the build where the global moves.
+- `@wordpress/dataviews` and `@wordpress/icons` are exceptions: they are bundled from
+  `node_modules`, because they carry no WP script metadata and are not available as classic
+  globals. DataViews' stylesheet is bundled with it, which is why `ListScreen` denies the core
+  stylesheets that ship a different copy of it.
+
+Because these entries live under `adminPagesDir`, their `*.asset.php` sidecars use the
+`@wordpress/build` shape — classic handles in `dependencies`, module specifiers in
+`module_dependencies`. The generated page reads `dependencies` to build the prerequisites
+handle's dependency list, which is why the PHP side never hard-codes script handles.

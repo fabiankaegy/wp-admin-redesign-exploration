@@ -1,0 +1,69 @@
+/**
+ * Classic-screen styles.
+ *
+ * The only stylesheet in this plugin that is NOT part of a boot page: it
+ * loads on the classic tables and on `term.php`, where the boot bundle is
+ * deliberately absent, so it is built by the script pass into
+ * `dist/css/admin-styles.css`.
+ *
+ * Everything else the plugin styles lives in `assets/js/` and is folded
+ * into a boot page's `content.css` by the module pass.
+ */
+
+/* ── "You are on the classic table" bar ──
+ * `?classic=1` is a one-way door without this: the DataViews screen offers
+ * a "Classic view" link, and the classic table it lands on had no way back
+ * short of editing the URL by hand.
+ */
+.admin-redesign-classic-switch {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral);
+	border-inline-start: 4px solid var(--wpds-color-stroke-surface-brand);
+	box-shadow: 0 1px 1px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 4%, transparent);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-md);
+	margin: var(--wpds-dimension-gap-lg) 0 var(--wpds-dimension-gap-sm);
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-classic-switch p {
+	margin: 0;
+}
+
+.admin-redesign-classic-switch__hint {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+/* ── "Back to the list" link on term.php ──
+ * `term.php` is a dead end: core prints its own "go to the list" link only
+ * inside the notice that follows a save, so an editor who opened a term to
+ * read it has nothing to click. This one is always there, and it returns
+ * to the page and filters the actor left rather than to the top of the
+ * list.
+ *
+ * A plain link rather than the bar treatment above, because it is not a
+ * message about which screen you are on — it is navigation, and it should
+ * read as the breadcrumb it is.
+ */
+.admin-redesign-term-return {
+	margin: var(--wpds-dimension-gap-lg) 0 calc(var(--wpds-dimension-gap-sm) * -1);
+}
+
+.admin-redesign-term-return a {
+	align-items: baseline;
+	display: inline-flex;
+	gap: var(--wpds-dimension-gap-xs);
+	text-decoration: none;
+}
+
+.admin-redesign-term-return a:focus-visible {
+	text-decoration: underline;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign-term-return a:hover {
+		text-decoration: underline;
+	}
+}

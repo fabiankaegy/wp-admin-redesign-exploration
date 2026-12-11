@@ -1,0 +1,32 @@
+/**
+ * Pieces shared by every place that mounts an `EditorProvider` purely to draw a `BlockPreview`,
+ * never to edit anything: the split view's canvas (`preview-pane.jsx`) and the grid layout's
+ * per-card preview (`card-preview.jsx`).
+ */
+
+import { CONFIG } from './config';
+
+/**
+ * Editor settings for a preview-only render.
+ *
+ * `styles` and `__unstableResolvedAssets` are what `BlockPreview` injects into its iframe, and
+ * `__experimentalFeatures` is the theme.json feature set block supports read — the three keys
+ * `ListScreen::get_preview_settings()` trims the payload down to. `isPreviewMode` is core's own
+ * flag for "this editor is not for editing", which is what makes the render skip editor chrome.
+ */
+export const PREVIEW_SETTINGS = { ...CONFIG.previewSettings, isPreviewMode: true };
+
+/**
+ * A centered placeholder, for every "there is nothing to draw" case.
+ *
+ * @param {object} props             Component props.
+ * @param {string} props.children    Message.
+ * @param {string} [props.className] Extra class name, e.g. sizing it for a card instead of a
+ * full canvas.
+ * @returns {object} The placeholder.
+ */
+export const Placeholder = ({ children, className = '' }) => (
+	<div className={`admin-redesign__preview-placeholder ${className}`.trim()}>
+		<p>{children}</p>
+	</div>
+);
