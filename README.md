@@ -20,6 +20,8 @@ cd wp-content/plugins
 git clone --branch built --single-branch https://github.com/fabiankaegy/wp-admin-redesign-exploration.git admin-redesign-exploration
 ```
 
+Or download a tagged version's zip from [Releases](https://github.com/fabiankaegy/wp-admin-redesign-exploration/releases); see `CHANGELOG.md` for what changed.
+
 `main` holds the source only, without `dist/`; run `npm run build` to use it directly.
 
 ## Requirements
@@ -2567,6 +2569,22 @@ list bundle serves every registered post type and one terms bundle every taxonom
 `main` it runs `bin/package.sh` and commits the installable plugin to the `built` branch, which the
 Playground blueprint and the zip download use. Run `npm run build && bin/package.sh <dir>` to get
 the same package locally.
+
+### Releases
+
+Releases are managed with [Changesets](https://github.com/changesets/changesets). A pull request
+that changes what the plugin does adds a changeset (`npx changeset`), describing the change for the
+changelog; one that changes nothing a user would notice adds an empty one
+(`npx changeset --empty`). The Build workflow fails a pull request without either.
+
+On `main`, `.github/workflows/release.yml` gathers the pending changesets into a **Version
+Packages** pull request. Merging it:
+
+1. bumps the version in `package.json`, the plugin header and `ADMIN_REDESIGN_VERSION`
+   (`bin/sync-version.mjs`);
+2. adds the release's entries to `CHANGELOG.md`, with links to the pull requests;
+3. tags `vX.Y.Z` and publishes a GitHub Release with those notes and
+   `admin-redesign-exploration-X.Y.Z.zip`, the installable plugin (`bin/release.sh`).
 
 The plugin has no PHP dependencies: `admin-redesign-exploration.php` registers a PSR-4 autoloader
 for `AdminRedesign\` → `src/`, and `src/Core/PluginCore.php` lists every module it boots.

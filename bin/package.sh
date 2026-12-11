@@ -17,8 +17,10 @@ mkdir -p "$dest"
 # Everything a site needs at runtime; development files stay on main.
 rsync -a --delete \
 	--exclude '.git' \
+	--exclude '.changeset' \
 	--exclude '.github' \
 	--exclude '.gitignore' \
+	--exclude '.npmrc' \
 	--exclude '.nvmrc' \
 	--exclude '.wp-env.json' \
 	--exclude '_playground' \
