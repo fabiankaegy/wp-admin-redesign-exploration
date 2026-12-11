@@ -102,6 +102,15 @@ function useGridColumns(ref, previewSize, layoutType) {
 		}
 
 		let observed = null;
+		let observedBar = null;
+
+		// The bar of ticked files sticks under the search bar, so it needs that bar's height.
+		const bar = new ResizeObserver(([entry]) => {
+			host.style.setProperty(
+				'--admin-redesign-media-toolbar-size',
+				`${Math.ceil(entry.borderBoxSize[0].blockSize)}px`,
+			);
+		});
 
 		const sizes = new ResizeObserver(([entry]) => {
 			const width = Math.floor(entry.borderBoxSize[0].inlineSize);
@@ -116,6 +125,17 @@ function useGridColumns(ref, previewSize, layoutType) {
 		// The grid element is DataViews' to create and replace (loading, empty, a layout
 		// switch), so it is looked for again whenever the tree under the host changes.
 		const attach = () => {
+			const toolbar = host.querySelector('.dataviews__view-actions');
+
+			if (toolbar !== observedBar) {
+				bar.disconnect();
+				observedBar = toolbar;
+
+				if (toolbar) {
+					bar.observe(toolbar, { box: 'border-box' });
+				}
+			}
+
 			const grid = host.querySelector('.dataviews-view-grid');
 
 			if (grid === observed) {
@@ -140,6 +160,7 @@ function useGridColumns(ref, previewSize, layoutType) {
 		return () => {
 			tree.disconnect();
 			sizes.disconnect();
+			bar.disconnect();
 		};
 	}, [ref, previewSize, layoutType]);
 }

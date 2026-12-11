@@ -87,6 +87,22 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	z-index: 2;
 }
 
+/*
+ * The bar of ticked files, which DataViews makes sticky at the top of whatever scrolls. Its layout
+ * container has `overflow: auto` without ever scrolling, and browsers disagree on whether that
+ * counts: Chrome sticks the bar to the container, so it scrolls away, and Safari sticks it to the
+ * page, on top of the search bar. So the container does not clip, and the bar sits under the
+ * search bar (whose height `useGridColumns` measures).
+ */
+.admin-redesign-media .dataviews-layout__container:has(> .dataviews-view-grid__bulk-actions-header) {
+	overflow: visible;
+}
+
+.admin-redesign-media .dataviews-view-grid__bulk-actions-header {
+	inset-block-start: var(--admin-redesign-media-toolbar-size, 0px);
+	z-index: 1;
+}
+
 /* --- Grid tiles ---------------------------------------------------------------------------- */
 
 /*
