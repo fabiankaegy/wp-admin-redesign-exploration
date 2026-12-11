@@ -1,0 +1,72 @@
+/* Comments. */
+
+.admin-redesign-comments__author {
+	display: grid;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.admin-redesign-comments__author-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: 500;
+}
+
+.admin-redesign-comments__author-meta {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-comments__avatar {
+	block-size: 100%;
+	border-radius: 50%;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+.admin-redesign-comments__text {
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	display: -webkit-box;
+	max-inline-size: 60ch;
+	overflow: hidden;
+	white-space: normal;
+}
+
+.admin-redesign-comments__status {
+	border-radius: var(--wpds-border-radius-sm, 2px);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+	padding: 2px 6px;
+}
+
+.admin-redesign-comments__status.is-hold {
+	background: color-mix(in sRGB, #f0b849 25%, transparent);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+.admin-redesign-comments__status.is-spam,
+.admin-redesign-comments__status.is-trash {
+	background: color-mix(in sRGB, #cc1818 14%, transparent);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+.admin-redesign-comments__status.is-approved {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+.admin-redesign-comments__edit {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+	min-inline-size: min(560px, 80vw);
+}
+
+.admin-redesign-comments__post {
+	display: block;
+	max-inline-size: 220px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

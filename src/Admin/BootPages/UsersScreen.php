@@ -270,7 +270,7 @@ class UsersScreen extends AbstractInPlaceScreen {
 			$extras[ $id ] = [
 				'columns' => $cells,
 				/** This filter is documented in wp-admin/includes/class-wp-users-list-table.php */
-				'actions' => self::parse_links( (array) apply_filters( 'user_row_actions', [], $user ) ),
+				'actions' => RowLinks::parse( (array) apply_filters( 'user_row_actions', [], $user ) ),
 			];
 		}
 
@@ -296,37 +296,6 @@ class UsersScreen extends AbstractInPlaceScreen {
 		return $plugin;
 	}
 
-	/**
-	 * Row links as label and URL. A link that is not a plain anchor (a form, a script) is left out.
-	 *
-	 * @param array<string, string> $links Row action HTML, keyed by action.
-	 *
-	 * @return array<int, array{id: string, label: string, url: string}>
-	 */
-	private static function parse_links( array $links ): array {
-		$parsed = [];
-
-		foreach ( $links as $id => $html ) {
-			if ( ! preg_match( '/<a\s[^>]*href=(["\'])(.*?)\1[^>]*>(.*?)<\/a>/is', (string) $html, $match ) ) {
-				continue;
-			}
-
-			$url   = html_entity_decode( $match[2], ENT_QUOTES );
-			$label = trim( wp_strip_all_tags( $match[3] ) );
-
-			if ( '' === $label || '' === $url || 0 === stripos( $url, 'javascript:' ) || '#' === $url[0] ) {
-				continue;
-			}
-
-			$parsed[] = [
-				'id'    => (string) $id,
-				'label' => $label,
-				'url'   => esc_url_raw( $url ),
-			];
-		}
-
-		return $parsed;
-	}
 
 	/**
 	 * Roles as elements, in the order core lists them, with how many people have each.

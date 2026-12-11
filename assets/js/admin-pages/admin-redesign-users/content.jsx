@@ -19,6 +19,7 @@ import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { withColorScheme } from '../../admin-shared/color-scheme';
 import ViewsNav from '../../admin-shared/views-nav';
 import useNotices from '../../admin-shared/use-notices';
+import useRowExtras from '../../admin-shared/use-row-extras';
 import getFields, { CONFIG } from './fields';
 import getActions from './actions';
 import '@wordpress/dataviews/build-style/style.css';
@@ -81,43 +82,6 @@ const queryFromView = (view) => {
 	};
 };
 
-/**
- * Plugin cells and row links for the people on screen, from the classic list's filters.
- *
- * @param {number[]} ids User ids.
- * @returns {object} By user id.
- */
-const useExtras = (ids) => {
-	const [extras, setExtras] = useState({});
-	const key = ids.join(',');
-
-	useEffect(() => {
-		if (!key || !CONFIG.extras?.url) {
-			return undefined;
-		}
-
-		const controller = new AbortController();
-		const body = new FormData();
-		body.append('action', CONFIG.extras.action);
-		body.append('_ajax_nonce', CONFIG.extras.nonce);
-		key.split(',').forEach((id) => body.append('ids[]', id));
-
-		window
-			.fetch(CONFIG.extras.url, { method: 'POST', body, credentials: 'same-origin', signal: controller.signal })
-			.then((response) => response.json())
-			.then((result) => {
-				if (result?.success) {
-					setExtras((current) => ({ ...current, ...result.data }));
-				}
-			})
-			.catch(() => {});
-
-		return () => controller.abort();
-	}, [key]);
-
-	return extras;
-};
-
 const UsersStage = () => {
 	const [view, setView] = useState(DEFAULT_VIEW);
 	const [selection, setSelection] = useState([]);
@@ -127,7 +91,10 @@ const UsersStage = () => {
 	const query = useMemo(() => queryFromView(view), [view]);
 	const { records, isResolving, totalItems, totalPages } = useEntityRecords('root', 'user', query);
 	const users = useMemo(() => records ?? [], [records]);
-	const extras = useExtras(users.map((user) => user.id));
+	const extras = useRowExtras(
+		users.map((user) => user.id),
+		CONFIG.extras,
+	);
 
 	// The result of a classic action this page was opened from ("New user created.").
 	const announced = useRef(false);

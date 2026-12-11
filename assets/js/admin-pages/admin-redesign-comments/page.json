@@ -1,0 +1,6 @@
+{
+	"title": "Comments",
+	"capability": "edit_posts",
+	"modes": ["wp-admin"],
+	"restPreload": [["/wp/v2/comments", "OPTIONS"]]
+}

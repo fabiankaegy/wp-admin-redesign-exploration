@@ -209,6 +209,13 @@ class Constants {
 	public const SCREEN_OPTIONS_PRIVACY = 'options_privacy';
 
 	/**
+	 * Settings record key for Comments.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_COMMENTS = 'comments';
+
+	/**
 	 * Settings record key for Users → All Users.
 	 *
 	 * @var string
