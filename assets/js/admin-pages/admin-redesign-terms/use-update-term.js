@@ -145,7 +145,8 @@ export default function useUpdateTerm({ onSuccess } = {}) {
 					onSuccess?.(row);
 				}
 
-				notifySuccess(__('Saved.', 'admin-redesign-exploration'));
+				// One stable id, so three quick edits replace one "Saved." rather than stacking three.
+				notifySuccess(__('Saved.', 'admin-redesign-exploration'), { id: 'admin-redesign/saved' });
 
 				return saved;
 			} catch (failure) {

@@ -106,12 +106,12 @@ const SaveButton = () => {
 				aria-disabled={!isDirty}
 				onClick={() => setIsSaveOpen(true)}
 			>
+				{/*
+				 * No count: it counted dirty entity records, which is always one for this single
+				 * option however many toggles moved — "Review 1 changes…" was wrong twice over.
+				 */}
 				{isDirty
-					? sprintf(
-							/* translators: %d: number of unsaved changes. */
-							__('Review %d changes…', 'admin-redesign-exploration'),
-							dirtyEntityRecords.length,
-						)
+					? __('Review changes…', 'admin-redesign-exploration')
 					: __('Saved', 'admin-redesign-exploration')}
 			</Button>
 			{isSaveOpen && (

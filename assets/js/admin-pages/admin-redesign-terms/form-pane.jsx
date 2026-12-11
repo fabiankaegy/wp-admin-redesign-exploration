@@ -48,6 +48,7 @@ function paneTitle(item, isCreating) {
  * @param {Function}      [props.onDeleted]     Called after the term in the pane is deleted.
  * @param {Function}      [props.notifySuccess] Success snackbar dispatcher, for the delete.
  * @param {Function}      [props.notifyError]   Error snackbar dispatcher, for the delete.
+ * @param {Function}      [props.onDirtyChange] Called with whether the form holds unsaved edits.
  * @param {number|string} [props.resetToken]    Changing this remounts the form, which is how
  * "Cancel" discards edits to a term that stays selected.
  * @returns {object} The pane.
@@ -61,6 +62,7 @@ const FormPane = ({
 	onDeleted,
 	notifySuccess,
 	notifyError,
+	onDirtyChange,
 	resetToken = 0,
 }) => {
 	// Nothing selected and nothing being added: the list is empty or still loading, and a form with
@@ -87,7 +89,7 @@ const FormPane = ({
 			aria-label={paneTitle(item, isCreating)}
 		>
 			<header className="admin-redesign__form-pane-header">
-				<h2>{paneTitle(item, isCreating)}</h2>
+				<h2 dir="auto">{paneTitle(item, isCreating)}</h2>
 			</header>
 			<TermForm
 				key={isCreating ? 'new' : `${item.id}:${resetToken}`}
@@ -98,6 +100,7 @@ const FormPane = ({
 				onDeleted={onDeleted}
 				notifySuccess={notifySuccess}
 				notifyError={notifyError}
+				onDirtyChange={onDirtyChange}
 			/>
 		</aside>
 	);

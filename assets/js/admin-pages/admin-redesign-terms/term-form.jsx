@@ -25,8 +25,9 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { useState, useCallback, useMemo } from '@wordpress/element';
+import { useState, useCallback, useEffect, useMemo } from '@wordpress/element';
 import { Button, Flex, FlexItem, Modal, Notice } from '@wordpress/components';
+import { Button as UIButton } from '@wordpress/ui';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { applyFilters } from '@wordpress/hooks';
 import apiFetch from '@wordpress/api-fetch';
@@ -276,7 +277,16 @@ function requestBody(draft, loaded, metaKeys) {
  * @param {Function}    [props.notifyError]   Error snackbar dispatcher, for the delete.
  * @returns {object} The form.
  */
-const TermForm = ({ item, onSaved, onCancel, onError, onDeleted, notifySuccess, notifyError }) => {
+const TermForm = ({
+	item,
+	onSaved,
+	onCancel,
+	onError,
+	onDeleted,
+	notifySuccess,
+	notifyError,
+	onDirtyChange,
+}) => {
 	const isCreate = !item?.id;
 
 	const [draft, setDraft] = useState(() => draftFromItem(item));
@@ -350,6 +360,23 @@ const TermForm = ({ item, onSaved, onCancel, onError, onDeleted, notifySuccess, 
 
 	const { isValid, validity } = useFormValidity(draft, fields, form);
 
+	/*
+	 * Whether the draft holds anything a save would send — the same question `requestBody()`
+	 * answers, so "dirty" and "a save would change something" can never disagree. Reported up so
+	 * the split view can ask before a row click throws the draft away.
+	 */
+	const isDirty = useMemo(
+		() => Object.keys(requestBody(draft, loaded, metaKeys)).length > 0,
+		[draft, loaded, metaKeys],
+	);
+
+	useEffect(() => {
+		onDirtyChange?.(isDirty);
+	}, [isDirty, onDirtyChange]);
+
+	// An unmounted form holds no draft.
+	useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
 	const onChange = useCallback((edits) => {
 		setDraft((current) => ({ ...current, ...edits }));
 	}, []);
@@ -395,6 +422,7 @@ const TermForm = ({ item, onSaved, onCancel, onError, onDeleted, notifySuccess, 
 									__('Saved “%s”.', 'admin-redesign-exploration'),
 									name,
 								),
+						{ isCreate },
 					);
 				})
 				.catch((error) => {
@@ -465,21 +493,29 @@ const TermForm = ({ item, onSaved, onCancel, onError, onDeleted, notifySuccess, 
 				</FlexItem>
 				<FlexItem>
 					<Flex gap={2} justify="flex-end">
+						{/*
+						 * The same button system as quick edit's drawer footer (`@wordpress/ui`
+						 * outline + solid), so the two drawers' actions look like one product.
+						 */}
 						<FlexItem>
-							<Button variant="tertiary" onClick={onCancel} disabled={isSaving}>
+							<UIButton
+								variant="outline"
+								tone="neutral"
+								onClick={onCancel}
+								disabled={isSaving}
+							>
 								{__('Cancel', 'admin-redesign-exploration')}
-							</Button>
+							</UIButton>
 						</FlexItem>
 						<FlexItem>
-							<Button
-								variant="primary"
+							<UIButton
+								variant="solid"
 								type="submit"
-								isBusy={isSaving}
-								aria-disabled={!isValid || isSaving}
+								loading={isSaving}
 								disabled={!isValid || isSaving}
 							>
 								{isCreate ? __('Add', 'admin-redesign-exploration') : __('Save', 'admin-redesign-exploration')}
-							</Button>
+							</UIButton>
 						</FlexItem>
 					</Flex>
 				</FlexItem>
