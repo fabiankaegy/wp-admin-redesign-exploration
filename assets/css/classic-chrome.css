@@ -147,8 +147,8 @@ body:not(:has(.boot-layout-container)) #wpbody-content {
  * Core positions `#screen-meta-links` (the tab flaps) and `#screen-meta`
  * (the panel that drops out from behind them) to sit flush against an
  * unpadded `#wpbody-content` — our stage's own 20px padding pushes both in
- * from its edges instead. Cancel just that inset here (both values happen to
- * be 20px, so this exactly undoes it) so the tabs hug the stage's real top
+ * from its edges instead. Cancel just that inset here (the same
+ * `--wpds-dimension-padding-xl` token, so it exactly undoes it) so the tabs hug the stage's real top
  * edge and the open panel spans its full usable width, same as they would in
  * a stock, unframed `#wpbody-content`.
  *
@@ -162,11 +162,11 @@ body:not(:has(.boot-layout-container)) #wpbody-content {
  */
 #screen-meta-links,
 body.index-php #wpbody-content > #screen-meta-links {
-	margin-block-start: calc(var(--wpds-dimension-gap-lg) * -1);
+	margin-block-start: calc(var(--wpds-dimension-padding-xl) * -1);
 }
 
 #screen-meta {
-	margin: calc(var(--wpds-dimension-gap-lg) * -1) 0 -1px calc(var(--wpds-dimension-gap-lg) * -1);
+	margin: calc(var(--wpds-dimension-padding-xl) * -1) 0 -1px calc(var(--wpds-dimension-padding-xl) * -1);
 }
 
 /* ── Dashboard ──

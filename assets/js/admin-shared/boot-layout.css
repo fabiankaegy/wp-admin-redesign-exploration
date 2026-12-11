@@ -41,6 +41,39 @@ body.admin-redesign-scheme-dark :where(.admin-redesign-boot a:not(.components-bu
 }
 
 /*
+ * Dialogs and popovers portal out of the page into `body`, and `@wordpress/components`
+ * paints both white whatever the tokens say. Their contents do follow the tokens (they are
+ * copied onto `body`, see color-scheme.jsx), so on a dark scheme a dialog was light controls'
+ * dark replacements on a white sheet: labels and the close button invisible. They take the
+ * scheme's raised surface instead, with the text colour the tokens give, and so do the
+ * heading (wp-admin colours every heading near-black) and text buttons inside them.
+ */
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-popover__content {
+	outline-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-modal__header {
+	background: transparent;
+}
+
+body.admin-redesign-scheme-dark .components-modal__frame :is(h1, h2, h3, h4, legend, p) {
+	color: inherit;
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .is-destructive) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive) {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+/*
  * Token chips (categories, tags) carry a light grey of their own in
  * `@wordpress/components`. Unscoped to the page, because the quick-edit
  * drawer they sit in portals out of it.
@@ -73,7 +106,7 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 .admin-redesign-boot-header h1 {
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
-	font-weight: 500;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.2;
 	margin: 0;
 	padding: 0;
@@ -83,6 +116,16 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 .admin-redesign-boot-header__subtitle {
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	font-size: var(--wpds-typography-font-size-md);
+	font-variant-numeric: tabular-nums;
+}
+
+/* The last count stays while the next query runs, dimmed so it reads as pending. */
+.admin-redesign-boot-header__count {
+	transition: opacity 150ms ease-out;
+}
+
+.admin-redesign-boot-header__count[data-loading] {
+	opacity: 0.6;
 }
 
 /* With a description, the titles block stacks: the sentence sits under the
@@ -243,7 +286,7 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 .admin-redesign-boot-section-title {
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xs);
-	font-weight: 600;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	letter-spacing: 0.5px;
 	margin: 0 0 var(--wpds-dimension-gap-md);
 	padding: 0;
@@ -291,7 +334,7 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 
 .components-modal__frame .components-modal__header .components-modal__header-heading {
 	font-size: var(--wpds-typography-font-size-xl);
-	font-weight: 600;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.4;
 }
 
@@ -332,11 +375,11 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 .admin-redesign-boot-note.is-info {
 	background: var(--wpds-color-background-surface-info-weak);
 	border: 1px solid var(--wpds-color-stroke-surface-info);
-	color: var(--wp-admin-theme-color);
+	color: var(--wpds-color-foreground-content-info-weak);
 }
 
 .admin-redesign-boot-note.is-warning {
-	background: var(--wpds-color-background-surface-error-weak);
+	background: var(--wpds-color-background-surface-warning-weak);
 	border: 1px solid var(--wpds-color-stroke-surface-warning);
 	color: var(--wpds-color-foreground-content-caution-weak);
 }
@@ -347,13 +390,12 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 
 /* A menu item a chrome refresh just added (`refresh-chrome.ts`) flashes once,
  * so it is found rather than discovered later. An animation beats the admin
- * colour scheme's background without needing its specificity.
+ * colour scheme's background without needing its specificity. It is a colour
+ * change, not movement, so reduced motion keeps it — and `refresh-chrome.ts`
+ * removes the class on `animationend`, which never fired while it was gated.
  */
-@media (prefers-reduced-motion: no-preference) {
-
-	li.menu-top.is-admin-redesign-new > a {
-		animation: admin-redesign-chrome-new 1.6s ease-out;
-	}
+li.menu-top.is-admin-redesign-new > a {
+	animation: admin-redesign-chrome-new 1.6s ease-out;
 }
 
 @keyframes admin-redesign-chrome-new {

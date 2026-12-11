@@ -19,29 +19,7 @@ import { addQueryArgs } from '@wordpress/url';
 
 import { CONFIG, itemPath } from './config';
 import { termName } from './fields';
-
-/**
- * Run one write per row, tolerating partial failure.
- *
- * `allSettled`, so a mid-batch failure never discards the writes that already landed. The caller
- * summarizes the outcome in one notice per outcome rather than one per item.
- *
- * @param {Array}    items   Rows.
- * @param {Function} perform Called as `(item)`; returns a promise.
- * @returns {Promise<{succeeded: number, failed: number, firstError: string}>} Outcome.
- */
-async function performBulk(items, perform) {
-	const results = await Promise.allSettled(items.map((item) => perform(item)));
-	const rejected = results.filter((result) => result.status === 'rejected');
-
-	return {
-		succeeded: results.length - rejected.length,
-		failed: rejected.length,
-		// The first failure's own message, so a refusal the server explained reaches the actor
-		// instead of a generic count.
-		firstError: rejected.length ? (rejected[0].reason?.message ?? '') : '',
-	};
-}
+import { performBulk } from '../../admin-shared/confirm-modal';
 
 /**
  * Confirm-then-delete.

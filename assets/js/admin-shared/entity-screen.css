@@ -69,7 +69,7 @@
 	container-type: inline-size;
 	display: flex;
 	font-size: clamp(var(--wpds-typography-font-size-xl), 22cqw, calc(var(--wpds-typography-font-size-2xl) * 2));
-	font-weight: 600;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	justify-content: center;
 	letter-spacing: 0.02em;
 	line-height: 1;
@@ -102,8 +102,13 @@
 
 /* Fields ---------------------------------------------------------------- */
 
+/* The name is the row's identity, so it wraps rather than truncates — and never runs into the
+ * next column, which a single-line name in DataViews' `nowrap` cell does.
+ */
 .admin-redesign-screen__name {
 	font-weight: 500;
+	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
 .admin-redesign-screen__empty {
@@ -217,11 +222,11 @@
 
 /* An inactive plugin's row recedes, so the active ones read as the list and
  * the eye can run down the switches without stopping. The text keeps its
- * contrast floor; only the icon goes quiet.
+ * contrast floor and its weight (a weight change would reflow the name on
+ * every toggle); only the colour and the icon go quiet.
  */
 .dataviews-view-table__row:has(.admin-redesign-screen__status-toggle.is-off) :is(.dataviews-title-field, .dataviews-title-field a) {
 	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-weight: var(--wpds-typography-font-weight-default);
 }
 
 .dataviews-view-table__row:has(.admin-redesign-screen__status-toggle.is-off) .admin-redesign-screen__media {
@@ -264,4 +269,52 @@
 
 .admin-redesign-screen__confirm-actions {
 	margin-block-start: var(--wpds-dimension-gap-lg);
+}
+
+/* Table cells ------------------------------------------------------------ */
+
+/* DataViews lets every cell grow on one line, so one long author list or build-tagged version made
+ * the Plugins table 1,800px wide on a phone, with the names cut off under the sticky Actions
+ * column. Secondary cells take at most a share of the list's width and wrap inside it — a version
+ * or an author is never truncated, because those are values people compare.
+ */
+.admin-redesign-screen__records {
+	container-type: inline-size;
+}
+
+.admin-redesign-screen .dataviews-view-table td:not(.dataviews-view-table__checkbox-column) > .dataviews-view-table__cell-content-wrapper {
+	max-inline-size: max(8rem, 24cqi);
+	/* A floor as well as a ceiling, or the primary column takes everything and an author list
+	 * wraps to one word per line. */
+	min-inline-size: min(12rem, 20cqi);
+	/* `break-word`, not `anywhere`: a cell's narrowest is its longest word, so a column squeezed
+	 * by its neighbours wraps between words instead of one letter per line. */
+	overflow-wrap: break-word;
+	white-space: normal;
+}
+
+/* On a narrow list the sticky Actions column would sit on top of the plugin names. Below 600px
+ * it scrolls with the row instead: every column is reachable, and none is covered.
+ */
+@container (max-width: 600px) {
+
+	.admin-redesign-screen .dataviews-view-table :is(td, th).dataviews-view-table__actions-column {
+		position: static;
+	}
+
+	.admin-redesign-screen .dataviews-view-table :is(td, th).dataviews-view-table__actions-column::before {
+		content: none;
+	}
+}
+
+.admin-redesign-screen .dataviews-view-table td:has(.dataviews-view-table__primary-column-content) {
+	min-inline-size: min(16rem, 40cqi);
+}
+
+/* DataViews' filter toggle is pressed and disabled while the screen's filters are all primary,
+ * which are always shown: it can do nothing, and pressed-and-disabled renders as a solid grey
+ * square that also takes focus on load. The chips below it are the filter controls.
+ */
+.admin-redesign-screen .dataviews-filters__container-visibility-toggle:has(> :is([aria-disabled="true"], :disabled)) {
+	display: none;
 }

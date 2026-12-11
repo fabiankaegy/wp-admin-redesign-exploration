@@ -26,7 +26,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useMemo, useCallback, useEffect, useRef } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
-import { Button, SlotFillProvider } from '@wordpress/components';
+import { Button, Flex, Modal, SlotFillProvider } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 // @wordpress/route is a core-provided script module resolved at runtime via WP's import map (left as
 // a bare ESM import by the module pass, never bundled), so it is intentionally not a package
@@ -35,6 +35,8 @@ import { plus } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import CountSubtitle from '../../admin-shared/count-subtitle';
+import { formatNumber } from '../../admin-shared/format-number';
 import { withColorScheme } from '../../admin-shared/color-scheme';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import usePersistedView from '../../admin-shared/use-persisted-view';
@@ -308,10 +310,37 @@ const TermsStage = () => {
 	 * Picking a row abandons a half-written new term rather than leaving it staged behind a
 	 * selection that no longer matches it.
 	 */
-	const onChangeSelection = useCallback((next) => {
+	const applySelection = useCallback((next) => {
 		setSelection(next);
 		setTarget(undefined);
 	}, []);
+
+	/*
+	 * Whether the split view's form holds unsaved edits. A ref, not state: it is only read at the
+	 * moment of a row click, and the form reports it on every keystroke.
+	 */
+	const isFormDirty = useRef(false);
+	const onFormDirtyChange = useCallback((dirty) => {
+		isFormDirty.current = dirty;
+	}, []);
+
+	// A row click while the pane holds edits waits here until the actor says what to do with them.
+	const [pendingSelection, setPendingSelection] = useState(null);
+
+	const onChangeSelection = useCallback(
+		(next) => {
+			const isSameRow =
+				next.length === selection.length && next.every((id) => selection.includes(id));
+
+			if (isFormDirty.current && !isSameRow) {
+				setPendingSelection(next);
+				return;
+			}
+
+			applySelection(next);
+		},
+		[selection, applySelection],
+	);
 
 	/*
 	 * A saved row is replaced in place rather than triggering a page re-read, so the actor stays where
@@ -319,15 +348,28 @@ const TermsStage = () => {
 	 * all move a row out of the current view entirely, and only the server knows that.
 	 */
 	const onSaved = useCallback(
-		(row, message) => {
-			if (row?.id) {
+		(row, message, { isCreate = false } = {}) => {
+			const id = row?.id ? String(row.id) : null;
+
+			if (id) {
 				replaceItem(row);
-				// A term that was just created is the one the actor wants to look at next, and in
-				// the split layout selecting it is what puts it in the pane.
-				setSelection([String(row.id)]);
+				/*
+				 * A term that was just created is the one the actor wants to look at next, and in
+				 * the split layout selecting it is what puts it in the pane. An edit only keeps the
+				 * selection where it was: a save that comes back after the actor clicked another
+				 * row must not pull them back to the one they left.
+				 */
+				setSelection((current) =>
+					isCreate || !current.length || current.includes(id) ? [id] : current,
+				);
 			}
 
-			setTarget(undefined);
+			// Close the form this save came from — not whatever the actor opened since.
+			setTarget((current) => {
+				const isSameTarget = isCreate ? current === null : String(current?.id) === id;
+
+				return isSameTarget ? undefined : current;
+			});
 			notifySuccess(message);
 			refresh();
 		},
@@ -380,26 +422,26 @@ const TermsStage = () => {
 	 * region anyway would pin "nothing matches this view" into a 380px column with the rest of the
 	 * screen blank beside it.
 	 */
-	const showFormPane = isSplitForm && (isCreating || items.length > 0);
+	// Also while loading: the pane reserves its column, so it does not pop in once rows arrive.
+	const showFormPane = isSplitForm && (isCreating || items.length > 0 || isLoading);
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
-		<span aria-live="polite">
-			{isLoading
-				? __('Loading…', 'admin-redesign-exploration')
-				: sprintf(
+		<CountSubtitle
+			isLoading={isLoading}
+			label={sprintf(
 						/* translators: 1: number of terms shown, 2: total number of terms. */
 						_n(
-							'Showing %1$d of %2$d term',
-							'Showing %1$d of %2$d terms',
+							'Showing %1$s of %2$s term',
+							'Showing %1$s of %2$s terms',
 							paginationInfo.totalItems,
 							'admin-redesign-exploration',
 						),
-						items.length,
-						paginationInfo.totalItems,
+						formatNumber(items.length),
+						formatNumber(paginationInfo.totalItems),
 					)}
-		</span>
+		/>
 	);
 
 	const addLabel = sprintf(
@@ -507,9 +549,46 @@ const TermsStage = () => {
 								onDeleted={onDeleted}
 								notifySuccess={notifySuccess}
 								notifyError={notifyError}
+								onDirtyChange={onFormDirtyChange}
 							/>
 						)}
 					</div>
+				)}
+
+				{pendingSelection && (
+					<Modal
+						title={__('Discard unsaved changes?', 'admin-redesign-exploration')}
+						size="small"
+						onRequestClose={() => setPendingSelection(null)}
+					>
+						<p>
+							{__(
+								'The form has edits that have not been saved. Opening another row throws them away.',
+								'admin-redesign-exploration',
+							)}
+						</p>
+						<Flex justify="flex-end">
+							<Button
+								__next40pxDefaultSize
+								variant="tertiary"
+								onClick={() => setPendingSelection(null)}
+							>
+								{__('Keep editing', 'admin-redesign-exploration')}
+							</Button>
+							<Button
+								__next40pxDefaultSize
+								variant="primary"
+								isDestructive
+								onClick={() => {
+									isFormDirty.current = false;
+									applySelection(pendingSelection);
+									setPendingSelection(null);
+								}}
+							>
+								{__('Discard changes', 'admin-redesign-exploration')}
+							</Button>
+						</Flex>
+					</Modal>
 				)}
 
 				<PageExtrasSlot />

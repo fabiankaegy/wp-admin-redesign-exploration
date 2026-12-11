@@ -81,17 +81,33 @@ body {
 		background: transparent;
 	}
 
+	/*
+	 * The pill is 24px, but the hit area is the bar's full 32px: a transparent
+	 * 4px border carries the pill's old margin, and the fill is clipped to the
+	 * padding box. Pushing the cursor to the top edge of the screen lands on the
+	 * item, as it did before the skin, and neighbours' hit areas touch, so a
+	 * sweep along the bar never crosses a dead strip. The outer radius is the
+	 * pill's plus the border, so the visible corner stays 4px.
+	 */
 	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item {
 		align-items: center;
-		block-size: 24px;
-		border-radius: var(--wpds-border-radius-md);
+		background-clip: padding-box;
+		block-size: 32px;
+		border: var(--wpds-dimension-gap-xs) solid transparent;
+		border-radius: calc(var(--wpds-border-radius-md) + var(--wpds-dimension-gap-xs));
+		box-sizing: border-box;
 		color: var(--admin-redesign-skin-fg);
 		display: flex;
 		gap: var(--wpds-dimension-gap-xs);
 		line-height: 24px;
-		margin-block: var(--wpds-dimension-gap-xs);
-		margin-inline: 1px;
+		margin: 0 calc(1px - var(--wpds-dimension-gap-xs));
 		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	}
+
+	/* The ring hugs the visible pill, not the transparent border around it. */
+	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item:focus-visible {
+		border-radius: calc(var(--wpds-border-radius-md) + var(--wpds-dimension-gap-xs));
+		outline-offset: calc((var(--wpds-border-width-focus) + var(--wpds-dimension-gap-xs)) * -1);
 	}
 
 	#wpadminbar > #wp-toolbar .ab-top-menu > li.hover > .ab-item {
@@ -222,6 +238,11 @@ body {
 		color: var(--admin-redesign-skin-fg);
 		font-size: var(--wpds-typography-font-size-md);
 		line-height: 24px;
+
+		/* An iPad is wide enough for this rule and still zooms on focus under 16px. */
+		@media (pointer: coarse) {
+			font-size: 16px;
+		}
 
 		/* A theme's input sizing (a 44px min-height, say) reaches this field too. */
 		min-block-size: 0;
@@ -651,7 +672,7 @@ body {
 	/* An accent ring vanishes on the fill: inset, in the text colour. */
 	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item[aria-pressed="true"]:focus-visible {
 		outline-color: var(--admin-redesign-toolbar-pressed-fg);
-		outline-offset: calc(var(--wpds-border-width-focus) * -2);
+		outline-offset: calc(var(--wpds-border-width-focus) * -2 - var(--wpds-dimension-gap-xs));
 	}
 
 	/* `#wp-admin-bar-root-default` matches the icon box's own three IDs. */
@@ -660,25 +681,65 @@ body {
 	}
 }
 
-/* ── Motion: menus fade and drop in; hover surfaces fade ── */
-
-@media screen and (min-width: 783px) and (prefers-reduced-motion: no-preference) {
-
-	#wpadminbar > #wp-toolbar :is(.ab-top-menu > li > .ab-item, .ab-sub-wrapper .ab-item) {
-		transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
-	}
+/* ── Motion: menus fade and drop in ──
+ *
+ * Hover highlights inside the toolbar are instant: a background that eases in
+ * trails the cursor one row behind. Only the menus themselves move.
+ *
+ * The closed state is spelled out (opacity 0, nudged up), so a closing menu
+ * fades as it goes rather than holding still for the `display` delay and then
+ * vanishing. The open selectors mirror every way core opens one: `.hover`
+ * (JS, mouse and keyboard), `li:hover` inside a menu, and `.nojs` hover.
+ */
+@media screen and (min-width: 783px) {
 
 	#wpadminbar > #wp-toolbar .menupop > .ab-sub-wrapper {
+		opacity: 0;
 		transition:
-			opacity var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
-			translate var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
-			display var(--wpds-motion-duration-sm) allow-discrete;
+			opacity 100ms ease-in,
+			display 100ms allow-discrete;
+	}
+
+	#wpadminbar > #wp-toolbar li:is(.hover, .menupop li:hover) > .ab-sub-wrapper,
+	#wpadminbar.nojs > #wp-toolbar li:hover > .ab-sub-wrapper {
+		opacity: 1;
+		transition-duration: 150ms;
+		transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 	}
 
 	@starting-style {
 
-		#wpadminbar > #wp-toolbar .menupop.hover > .ab-sub-wrapper {
+		#wpadminbar > #wp-toolbar li:is(.hover, .menupop li:hover) > .ab-sub-wrapper,
+		#wpadminbar.nojs > #wp-toolbar li:hover > .ab-sub-wrapper {
 			opacity: 0;
+		}
+	}
+}
+
+/* With motion welcome, the menu also drops 4px into place. Reduced motion
+ * keeps only the fade above, so opening and closing still register.
+ */
+@media screen and (min-width: 783px) and (prefers-reduced-motion: no-preference) {
+
+	#wpadminbar > #wp-toolbar .menupop > .ab-sub-wrapper {
+		transition:
+			opacity 100ms ease-in,
+			translate 100ms ease-in,
+			display 100ms allow-discrete;
+		translate: 0 -4px;
+	}
+
+	#wpadminbar > #wp-toolbar li:is(.hover, .menupop li:hover) > .ab-sub-wrapper,
+	#wpadminbar.nojs > #wp-toolbar li:hover > .ab-sub-wrapper {
+		transition-duration: 150ms;
+		transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+		translate: 0;
+	}
+
+	@starting-style {
+
+		#wpadminbar > #wp-toolbar li:is(.hover, .menupop li:hover) > .ab-sub-wrapper,
+		#wpadminbar.nojs > #wp-toolbar li:hover > .ab-sub-wrapper {
 			translate: 0 -4px;
 		}
 	}

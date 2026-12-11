@@ -8,6 +8,14 @@
  */
 
 /**
+ * The longest name a saved set may have. Matches `SavedFilters::NAME_MAX_LENGTH` in PHP, which
+ * enforces it — this copy only stops the input from accepting what the server would cut.
+ *
+ * @type {number}
+ */
+export const NAME_MAX_LENGTH = 100;
+
+/**
  * Sort filters by field and operator, so two equivalent sets serialize identically.
  *
  * @param {Array} filters Filters.

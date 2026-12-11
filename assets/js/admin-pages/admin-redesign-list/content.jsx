@@ -17,7 +17,7 @@
  */
 
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useState, useMemo, useCallback, useEffect, flushSync } from '@wordpress/element';
+import { useState, useMemo, useCallback, useEffect, useRef, flushSync } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
 import { Button, Notice, SlotFillProvider, Spinner } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
@@ -28,6 +28,8 @@ import { plus } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import CountSubtitle from '../../admin-shared/count-subtitle';
+import { formatNumber } from '../../admin-shared/format-number';
 import { withColorScheme } from '../../admin-shared/color-scheme';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import { CONFIG, canEdit, getNewUrl } from './config';
@@ -113,7 +115,13 @@ function transition(update) {
 		return;
 	}
 
-	document.startViewTransition(() => flushSync(update));
+	// The class scopes the transition's names and timing (admin.css) to this one transition.
+	const root = document.documentElement;
+	root.classList.add('is-admin-redesign-layout-switch');
+
+	document
+		.startViewTransition(() => flushSync(update))
+		.finished.finally(() => root.classList.remove('is-admin-redesign-layout-switch'));
 }
 
 const ListStage = ({ coreActions }) => {
@@ -272,9 +280,18 @@ const ListStage = ({ coreActions }) => {
 	 * Quick edit saves through core-data, which already put the saved record in the row. The page
 	 * is still re-read: the status or the date may have moved the row out of the view entirely.
 	 */
+	// The row the drawer shows right now, read when a save resolves — after a slow save the actor
+	// may have closed the drawer and opened another row's.
+	const editIdRef = useRef(editId);
+	editIdRef.current = editId;
+
 	const onQuickEditSaved = useCallback(
-		(saved, message) => {
-			closeQuickEdit();
+		(saved, message, savedId) => {
+			// Close the drawer this save came from, never one the actor opened since.
+			if (String(savedId) === editIdRef.current) {
+				closeQuickEdit();
+			}
+
 			notifySuccess(message);
 			// The status or the date may have moved the row out of the current view entirely, and
 			// only a re-read knows that.
@@ -352,21 +369,20 @@ const ListStage = ({ coreActions }) => {
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
-		<span aria-live="polite">
-			{isLoading && __('Loading…', 'admin-redesign-exploration')}
-			{!isLoading &&
-				sprintf(
+		<CountSubtitle
+			isLoading={isLoading}
+			label={sprintf(
 					/* translators: 1: number of items shown, 2: total number of items. */
 					_n(
-						'Showing %1$d of %2$d item',
-						'Showing %1$d of %2$d items',
+						'Showing %1$s of %2$s item',
+						'Showing %1$s of %2$s items',
 						paginationInfo.totalItems,
 						'admin-redesign-exploration',
 					),
-					items.length,
-					paginationInfo.totalItems,
+					formatNumber(items.length),
+					formatNumber(paginationInfo.totalItems),
 				)}
-		</span>
+		/>
 	);
 
 	const actionsRegion = (
@@ -440,17 +456,27 @@ const ListStage = ({ coreActions }) => {
 
 				<div className="admin-redesign-split">
 					<section className="admin-redesign-split__list admin-redesign">
+						{/*
+						 * Still the page's heading, and still the page's actions: a plugin's
+						 * `HeaderActionsSlot` fill and the saved filters must not disappear because
+						 * someone picked this layout. "Classic view" stays reachable as a command.
+						 */}
 						<header className="admin-redesign-split__list-header">
-							<h2>{CONFIG.pageTitle}</h2>
-							{canEdit() && !CONFIG.hideDefaultNewButton && (
-								<Button variant="primary" size="compact" href={getNewUrl()}>
-									{sprintf(
-										/* translators: %s: singular post type name. */
-										__('Add %s', 'admin-redesign-exploration'),
-										CONFIG.singularLabel,
-									)}
-								</Button>
-							)}
+							<h1>{CONFIG.pageTitle}</h1>
+							<div className="admin-redesign-split__list-actions">
+								<SavedFilters view={view} onChangeView={onChangeView} />
+								<HeaderActionsSlot />
+								{canEdit() && !CONFIG.hideDefaultNewButton && (
+									<Button
+										variant="primary"
+										size="compact"
+										icon={plus}
+										href={getNewUrl()}
+									>
+										{__('Add new', 'admin-redesign-exploration')}
+									</Button>
+								)}
+							</div>
 						</header>
 						{error ? errorState : <div className="admin-redesign__records">{dataViews}</div>}
 					</section>
@@ -487,21 +513,10 @@ const ListStage = ({ coreActions }) => {
 			<div className="admin-redesign">
 				{error && errorState}
 
+				{/* The split view returned early above, so this is only ever the single pane. */}
 				{!error && (
-					<div
-						className={
-							isSplitPreview
-								? 'admin-redesign__views admin-redesign__views--split'
-								: 'admin-redesign__views'
-						}
-					>
-						<div className="admin-redesign__records">
-							{dataViews}
-						</div>
-
-						{/* Nothing to preview when nothing matched — the empty state inside
-						    DataViews is the whole message at that point. */}
-						{isSplitPreview && items.length > 0 && <PreviewPane item={selectedItem} />}
+					<div className="admin-redesign__views">
+						<div className="admin-redesign__records">{dataViews}</div>
 					</div>
 				)}
 

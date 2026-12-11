@@ -257,7 +257,7 @@ class SettingsScreen implements ModuleInterface {
 	/**
 	 * The screens that are not a post type's list, as form rows.
 	 *
-	 * Two of them, both replacing a wp-admin screen that has no post type behind it. They live in
+	 * Three of them, each replacing a wp-admin screen that has no post type behind it. They live in
 	 * the same settings record as the lists, and this is the only place their labels and their
 	 * classic URLs are written down — the REST schema, the form and the defaults all read it.
 	 *
@@ -265,6 +265,11 @@ class SettingsScreen implements ModuleInterface {
 	 */
 	private static function get_screen_elements(): array {
 		$screens = [
+			[
+				'key'        => Constants::SCREEN_MEDIA,
+				'label'      => __( 'Media Library', 'admin-redesign-exploration' ),
+				'classicUrl' => MediaScreen::get_classic_url(),
+			],
 			[
 				'key'        => Constants::SCREEN_PLUGINS,
 				'label'      => __( 'Plugins', 'admin-redesign-exploration' ),
