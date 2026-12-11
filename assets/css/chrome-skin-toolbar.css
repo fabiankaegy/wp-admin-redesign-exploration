@@ -41,6 +41,15 @@ body {
 	--admin-redesign-skin-divider: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
 	--admin-redesign-skin-badge: color-mix(in sRGB, var(--admin-redesign-skin-fg) 16%, transparent);
 	--admin-redesign-skin-accent: var(--wp-admin-theme-color);
+
+	/*
+	 * The current menu item and a pressed toolbar toggle. An accent pill by
+	 * default; a light scheme raises a white one instead, because a saturated
+	 * pill on a pale menu is the loudest thing on the page.
+	 */
+	--admin-redesign-skin-current-bg: var(--admin-redesign-skin-accent);
+	--admin-redesign-skin-current-fg: var(--wpds-color-foreground-interactive-brand-strong);
+	--admin-redesign-skin-current-shadow: none;
 	--admin-redesign-skin-menu-row: 32px;
 	--admin-redesign-skin-icon: 24px;
 	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 60%, transparent);
@@ -623,9 +632,9 @@ body {
 		--admin-redesign-toolbar-bg: var(--admin-redesign-skin-bg);
 		--admin-redesign-toolbar-hover-bg: var(--admin-redesign-skin-hover);
 		--admin-redesign-toolbar-pressed-node-bg: transparent;
-		--admin-redesign-toolbar-pressed-fg: var(--wpds-color-foreground-interactive-brand-strong);
+		--admin-redesign-toolbar-pressed-fg: var(--admin-redesign-skin-current-fg);
 		--admin-redesign-toolbar-pressed-line: transparent;
-		--admin-redesign-toolbar-pressed-bg: var(--admin-redesign-skin-accent);
+		--admin-redesign-toolbar-pressed-bg: var(--admin-redesign-skin-current-bg);
 	}
 
 	/* Later than, and as specific as, the hover surface: it stays on hover. */

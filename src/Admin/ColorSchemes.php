@@ -4,13 +4,15 @@
  *
  * The chrome skin paints the toolbar, the admin menu and the backdrop the content frame sits
  * on in ONE colour, so a colour scheme here is that colour plus the text on it and an
- * accent. The admin redesign designs (Gutenberg #53322) show four of them, and those four are
- * the only schemes on offer while the skin is on:
+ * accent. These are the schemes on offer while the skin is on, all from the admin redesign
+ * designs (Gutenberg #53322):
  *
  * - Default: core's own Modern scheme, which is the designs' dark frame.
  * - Paper: the light frame, white content on a pale grey backdrop.
- * - Stone and Blush: the tinted variants the "Make it yours" concepts show (the blog and the
- *   portfolio examples).
+ * - Stone: the greyer tint of the designs' "Make it yours" blog example.
+ *
+ * On the light schemes the current menu item is a raised white pill with dark text rather
+ * than the accent: a saturated pill on a pale menu is the loudest thing on the page.
  *
  * Core's other schemes are taken out of the picker: their menu colours fight the frame. Anyone
  * who had picked one, or a scheme another plugin registers, gets Default, through a filter on
@@ -60,9 +62,10 @@ class ColorSchemes implements ModuleInterface {
 	 * The schemes on offer, in picker order, keyed by scheme id (the `admin-color-*` body class).
 	 *
 	 * `bg` is the one colour of the toolbar, menu and backdrop. Every accent is the design
-	 * system's blue, as in the designs.
+	 * system's blue, as in the designs. `current`, when set, replaces the accent pill of the
+	 * current menu item with that surface.
 	 *
-	 * @var array<string, array{bg: string, fg: string, accent: string}>
+	 * @var array<string, array{bg: string, fg: string, accent: string, current?: string}>
 	 */
 	private const SCHEMES = [
 		'modern'         => [
@@ -71,19 +74,16 @@ class ColorSchemes implements ModuleInterface {
 			'accent' => '#3858e9',
 		],
 		'redesign-paper' => [
-			'bg'     => '#ebebeb',
-			'fg'     => '#1e1e1e',
-			'accent' => '#3858e9',
+			'bg'      => '#ebebeb',
+			'fg'      => '#1e1e1e',
+			'accent'  => '#3858e9',
+			'current' => '#ffffff',
 		],
 		'redesign-stone' => [
-			'bg'     => '#d4d4d2',
-			'fg'     => '#1e1e1e',
-			'accent' => '#3858e9',
-		],
-		'redesign-blush' => [
-			'bg'     => '#f4c6b9',
-			'fg'     => '#1e1e1e',
-			'accent' => '#3858e9',
+			'bg'      => '#d4d4d2',
+			'fg'      => '#1e1e1e',
+			'accent'  => '#3858e9',
+			'current' => '#f7f7f6',
 		],
 	];
 
@@ -178,15 +178,23 @@ class ColorSchemes implements ModuleInterface {
 			return;
 		}
 
-		$scheme = self::SCHEMES[ self::get_current_id() ];
+		$scheme  = self::SCHEMES[ self::get_current_id() ];
+		$current = isset( $scheme['current'] )
+			? sprintf(
+				'--admin-redesign-skin-current-bg:%1$s;--admin-redesign-skin-current-fg:%2$s;--admin-redesign-skin-current-shadow:0 1px 2px rgb(0 0 0 / 0.08),0 0 0 1px rgb(0 0 0 / 0.04);',
+				$scheme['current'],
+				$scheme['fg']
+			)
+			: '';
 
 		wp_add_inline_style(
 			ChromeSkin::TOOLBAR_HANDLE,
 			sprintf(
-				'body{--admin-redesign-skin-bg:%1$s;--admin-redesign-skin-fg:%2$s;--admin-redesign-skin-accent:var(--wp-admin-theme-color,%3$s);}',
+				'body{--admin-redesign-skin-bg:%1$s;--admin-redesign-skin-fg:%2$s;--admin-redesign-skin-accent:var(--wp-admin-theme-color,%3$s);%4$s}',
 				$scheme['bg'],
 				$scheme['fg'],
-				$scheme['accent']
+				$scheme['accent'],
+				$current
 			)
 		);
 	}
@@ -296,7 +304,6 @@ class ColorSchemes implements ModuleInterface {
 			'modern'         => _x( 'Default', 'admin color scheme', 'admin-redesign-exploration' ),
 			'redesign-paper' => _x( 'Paper', 'admin color scheme', 'admin-redesign-exploration' ),
 			'redesign-stone' => _x( 'Stone', 'admin color scheme', 'admin-redesign-exploration' ),
-			'redesign-blush' => _x( 'Blush', 'admin color scheme', 'admin-redesign-exploration' ),
 		];
 
 		return $labels[ $id ] ?? $id;

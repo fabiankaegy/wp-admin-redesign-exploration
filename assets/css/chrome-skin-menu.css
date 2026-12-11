@@ -136,11 +136,12 @@ body:has(.boot-layout-container),
 		color: var(--admin-redesign-skin-fg);
 	}
 
-	/* The current item: an accent pill, no notch. */
+	/* The current item: a pill, no notch (see `--admin-redesign-skin-current-*`). */
 	#adminmenumain #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
 	#adminmenumain #adminmenu li.current a.menu-top {
-		background: var(--admin-redesign-skin-accent);
-		color: var(--wpds-color-foreground-interactive-brand-strong);
+		background: var(--admin-redesign-skin-current-bg);
+		box-shadow: var(--admin-redesign-skin-current-shadow);
+		color: var(--admin-redesign-skin-current-fg);
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image,
@@ -180,7 +181,7 @@ body:has(.boot-layout-container),
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) :is(.awaiting-mod, .update-plugins) {
-		background: color-mix(in sRGB, var(--wpds-color-foreground-interactive-brand-strong) 24%, transparent);
+		background: color-mix(in sRGB, var(--admin-redesign-skin-current-fg) 16%, transparent);
 	}
 
 	/* ── The current item's submenu, on the menu's own surface ── */
@@ -321,8 +322,9 @@ body:has(.boot-layout-container),
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top {
-		background: var(--admin-redesign-skin-accent);
-		color: var(--wpds-color-foreground-interactive-brand-strong);
+		background: var(--admin-redesign-skin-current-bg);
+		box-shadow: var(--admin-redesign-skin-current-shadow);
+		color: var(--admin-redesign-skin-current-fg);
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top div.wp-menu-image::before {

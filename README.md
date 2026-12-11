@@ -68,7 +68,7 @@ The toolbar and the admin menu get the same design-system look as the new screen
 
 ### Color schemes
 
-The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer are the four the admin redesign designs show: Default (the dark frame), Paper (light), and the tinted Stone and Blush. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
+The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer come from the admin redesign designs: Default (the dark frame), Paper (light) and Stone (a greyer light). On the light ones the current menu item is a white pill rather than the accent. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
 
 Core's other schemes, and schemes from other plugins, are hidden while the skin is on, because their menu colors fight the frame. Anyone who had picked one sees Default, and gets their own choice back if the skin is switched off with `admin_redesign_chrome_skin`.
 

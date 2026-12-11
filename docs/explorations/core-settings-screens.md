@@ -170,7 +170,7 @@ Left out: the sub-navigation (Settings → General, Writing, …) the #63624 moc
 
 The same pass, applied to the rest of the plugin from the designs in [#53322](https://github.com/WordPress/gutenberg/issues/53322):
 
-- **Color schemes.** The skin now follows the person's admin color scheme on the toolbar, the menu, the classic canvas and the boot backdrop. Its variables moved from `:root` to `body`, where core sets the scheme's accent. The schemes on offer are the designs' four: Default, Paper, Stone and Blush. A "Color scheme" submenu in the toolbar's account menu switches between them, after the designs' "Make it yours".
+- **Color schemes.** The skin now follows the person's admin color scheme on the toolbar, the menu, the classic canvas and the boot backdrop. Its variables moved from `:root` to `body`, where core sets the scheme's accent. The schemes on offer come from the designs: Default (dark), Paper and Stone (light). On the light ones the current menu item is a raised white pill, not the accent. A "Color scheme" submenu in the toolbar's account menu switches between them, after the designs' "Make it yours".
 - **Views row on lists.** The designs make views a list's main navigation (All, My pages, statuses). They put them in a sidebar; here they sit under the title, built on the filters the list already has.
 - **Quieter tables and forms.** Column headers, the pager and every DataForm label read in sentence case instead of 11px uppercase.
 - **Admin DataViews settings** uses the same two-column sections as General.
