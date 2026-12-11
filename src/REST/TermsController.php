@@ -123,7 +123,7 @@ class TermsController implements ModuleInterface {
 						 * Not `sanitize_key()`: DataViews field ids preserve case, and lowercasing
 						 * `meta_readingTime` would stop it matching the field that owns it.
 						 */
-						'sanitize_callback' => [ FieldController::class, 'sanitize_field_id' ],
+						'sanitize_callback' => [ ListQuery::class, 'sanitize_field_id' ],
 					],
 					'order'    => [
 						'type'    => 'string',

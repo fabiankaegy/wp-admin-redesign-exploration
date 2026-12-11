@@ -461,7 +461,7 @@ class SavedFilters implements ModuleInterface {
 				continue;
 			}
 
-			$field    = FieldController::sanitize_field_id( $filter['field'] ?? '' );
+			$field    = ListQuery::sanitize_field_id( $filter['field'] ?? '' );
 			$operator = (string) ( $filter['operator'] ?? '' );
 
 			if ( '' === $field || ! in_array( $operator, self::ALLOWED_OPERATORS, true ) ) {

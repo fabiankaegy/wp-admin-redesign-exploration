@@ -38,13 +38,6 @@ class Constants {
 	public const REST_NAMESPACE = 'admin-redesign/v1';
 
 	/**
-	 * REST route for the paginated list read, relative to the namespace.
-	 *
-	 * @var string
-	 */
-	public const REST_ROUTE_LIST = 'admin-dataviews/list';
-
-	/**
 	 * REST route for the paginated term-list read, relative to the namespace.
 	 *
 	 * A route of its own rather than a `taxonomy` parameter on the post-list route: the two read
@@ -54,13 +47,6 @@ class Constants {
 	 * @var string
 	 */
 	public const REST_ROUTE_TERMS = 'admin-dataviews/terms';
-
-	/**
-	 * REST route for the inline single-field write, relative to the namespace.
-	 *
-	 * @var string
-	 */
-	public const REST_ROUTE_FIELD = 'admin-dataviews/field';
 
 	/**
 	 * REST route for per-user saved filter sets, relative to the namespace.
@@ -88,16 +74,6 @@ class Constants {
 	 * @var string
 	 */
 	public const REST_ROUTE_THEMES = 'admin-dataviews/themes';
-
-	/**
-	 * Default `restPath` for a registered list — the full path the client requests.
-	 *
-	 * A list config may override it to point the read at a different controller; the
-	 * shipped controller is the default, not a requirement.
-	 *
-	 * @var string
-	 */
-	public const DEFAULT_REST_PATH = '/' . self::REST_NAMESPACE . '/' . self::REST_ROUTE_LIST;
 
 	/**
 	 * Default `restPath` for a registered term list — the full path the client requests.

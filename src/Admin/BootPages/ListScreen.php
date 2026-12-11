@@ -298,8 +298,8 @@ class ListScreen {
 			'pageTitle'            => (string) $this->config['pageTitle'],
 			'menuTitle'            => (string) $this->config['menuTitle'],
 			'singularLabel'        => $this->get_singular_label(),
-			'restPath'             => (string) ( $this->config['restPath'] ?? Constants::DEFAULT_REST_PATH ),
-			'fieldPath'            => '/' . Constants::REST_NAMESPACE . '/' . Constants::REST_ROUTE_FIELD,
+			// Core's collection route: the rows are core records (see `REST\CoreListBridge`).
+			'restPath'             => '/wp/v2/' . self::get_rest_base( $post_type ),
 			'savedFiltersPath'     => '/' . Constants::REST_NAMESPACE . '/' . Constants::REST_ROUTE_SAVED_FILTERS,
 			// The core collection endpoint the trash action writes through.
 			'restBase'             => self::get_rest_base( $post_type ),
@@ -692,7 +692,7 @@ class ListScreen {
 	 * and sorts the whole list for any other order; `search` (date, ID, title, modified and menu
 	 * order, the orders ElasticPress sorts by) when it can, so author and meta sorts, which
 	 * ElasticPress does not translate and MySQL cannot serve at that size, are left out. The client
-	 * hides the other sorts and `REST\ListController` falls back to date for a request that asks
+	 * hides the other sorts and `REST\ListQuery` falls back to date for a request that asks
 	 * for one anyway.
 	 *
 	 * @param string $post_type Post type slug.

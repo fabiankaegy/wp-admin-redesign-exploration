@@ -149,37 +149,6 @@ class Filters {
 	public const CONFIG = 'admin_redesign_config';
 
 	/**
-	 * Handle an inline single-field write. First non-null result wins.
-	 *
-	 * The shell has already checked `edit_post` on the post before this runs. Return
-	 * `true` when the write succeeded, a `WP_Error` when it failed for a reason the editor
-	 * should see, and `null` — the incoming value — for any field this provider does not
-	 * own, so the next provider gets a turn. A field no provider claims is a 404, which is
-	 * how the client learns the field is not editable rather than silently discarding an
-	 * edit.
-	 *
-	 * ```php
-	 * add_filter(
-	 *     'admin_redesign_update_field',
-	 *     function ( $result, int $post_id, string $field, $value, string $post_type ) {
-	 *         if ( 'readingTime' !== $field ) {
-	 *             return $result;
-	 *         }
-	 *
-	 *         update_post_meta( $post_id, 'reading_time', absint( $value ) );
-	 *
-	 *         return true;
-	 *     },
-	 *     10,
-	 *     5
-	 * );
-	 * ```
-	 *
-	 * @var string
-	 */
-	public const UPDATE_FIELD = 'admin_redesign_update_field';
-
-	/**
 	 * The taxonomies a list exposes as columns and filters.
 	 *
 	 * Owned by Providers\TaxonomyProvider, which derives it from the post type's own
@@ -383,7 +352,6 @@ class Filters {
 			'ep_integrate'       => self::EP_INTEGRATE,
 			'date_sort_only'     => self::DATE_SORT_ONLY,
 			'config'             => self::CONFIG,
-			'update_field'       => self::UPDATE_FIELD,
 			'taxonomies'         => self::TAXONOMIES,
 			'meta_fields'        => self::META_FIELDS,
 			'meta_field_enabled' => self::META_FIELD_ENABLED,
