@@ -182,12 +182,29 @@ class UsersScreen extends AbstractInPlaceScreen {
 			]
 		);
 
+		self::register_password_reset_route();
+	}
+
+	/**
+	 * The password reset route, which Edit User uses too. Registered once.
+	 *
+	 * @return void
+	 */
+	public static function register_password_reset_route(): void {
+		static $registered = false;
+
+		if ( $registered ) {
+			return;
+		}
+
+		$registered = true;
+
 		register_rest_route(
 			Constants::REST_NAMESPACE,
 			'/users/(?P<id>\d+)/password-reset',
 			[
 				'methods'             => 'POST',
-				'callback'            => [ $this, 'rest_password_reset' ],
+				'callback'            => [ self::class, 'rest_password_reset' ],
 				'permission_callback' => static function ( WP_REST_Request $request ): bool {
 					return current_user_can( 'edit_user', (int) $request['id'] );
 				},
@@ -202,7 +219,7 @@ class UsersScreen extends AbstractInPlaceScreen {
 	 *
 	 * @return WP_REST_Response|WP_Error
 	 */
-	public function rest_password_reset( WP_REST_Request $request ) {
+	public static function rest_password_reset( WP_REST_Request $request ) {
 		$user = get_userdata( (int) $request['id'] );
 
 		if ( ! $user instanceof WP_User ) {

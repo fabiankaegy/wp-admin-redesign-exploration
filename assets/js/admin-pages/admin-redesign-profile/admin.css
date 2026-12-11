@@ -1,0 +1,99 @@
+/* Profile and Edit User. */
+
+.admin-redesign-profile__identity {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+	margin-block-end: var(--wpds-dimension-gap-xl, 24px);
+}
+
+.admin-redesign-profile__avatar {
+	block-size: 64px;
+	border-radius: 50%;
+	inline-size: 64px;
+	object-fit: cover;
+}
+
+.admin-redesign-profile__identity p {
+	margin: 0;
+}
+
+.admin-redesign-profile__name {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg, 15px);
+	font-weight: 500;
+}
+
+.admin-redesign-profile__login,
+.admin-redesign-profile__hint {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+}
+
+.admin-redesign-profile__notice {
+	margin-block: 0 var(--wpds-dimension-gap-lg, 16px);
+}
+
+.admin-redesign-profile__notice ul {
+	list-style: disc;
+	margin: 0 0 0 1.5em;
+}
+
+.admin-redesign-profile__account {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+	margin-block-start: var(--wpds-dimension-gap-lg, 16px);
+}
+
+.admin-redesign-profile__row {
+	display: grid;
+	gap: var(--wpds-dimension-gap-xs, 4px);
+	justify-items: start;
+}
+
+.admin-redesign-profile__row p,
+.admin-redesign-profile__account > p {
+	margin: 0;
+}
+
+.admin-redesign-profile__app-passwords {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+	justify-items: start;
+}
+
+.admin-redesign-profile__app-passwords-add {
+	display: grid;
+	gap: var(--wpds-dimension-gap-md, 12px);
+	inline-size: 100%;
+	justify-items: start;
+}
+
+.admin-redesign-profile__app-passwords-add .components-base-control {
+	inline-size: 100%;
+}
+
+.admin-redesign-profile__app-passwords-add .components-base-control__help {
+	margin-block-end: 0;
+}
+
+.admin-redesign-profile__app-passwords-list {
+	border-collapse: collapse;
+	inline-size: 100%;
+}
+
+.admin-redesign-profile__app-passwords-list :is(th, td) {
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	padding: var(--wpds-dimension-padding-sm, 8px) var(--wpds-dimension-padding-sm, 8px) var(--wpds-dimension-padding-sm, 8px) 0;
+	text-align: start;
+}
+
+.admin-redesign-profile__app-passwords-list th {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-weight: 400;
+}
+
+.admin-redesign-profile__new-password {
+	font-family: monospace;
+	inline-size: 100%;
+}

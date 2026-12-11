@@ -335,21 +335,7 @@ abstract class AbstractCoreSettingsScreen extends AbstractInPlaceScreen {
 	 * @return void
 	 */
 	protected function render_legacy_section( string $title, string $intro, string $fields ): void {
-		?>
-		<section class="admin-redesign-settings-section admin-redesign-legacy-section">
-			<div class="admin-redesign-settings-section__intro">
-				<?php if ( '' !== $title ) : ?>
-					<h2 class="admin-redesign-settings-section__title"><?php echo $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the Settings API prints titles as registered. ?></h2>
-				<?php endif; ?>
-				<?php if ( '' !== trim( $intro ) ) : ?>
-					<div class="admin-redesign-settings-section__description"><?php echo $intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own callback output. ?></div>
-				<?php endif; ?>
-			</div>
-			<div class="admin-redesign-settings-section__fields">
-				<?php echo $fields; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own field callbacks' output. ?>
-			</div>
-		</section>
-		<?php
+		LegacySection::render( $title, $intro, $fields );
 	}
 
 	/**
