@@ -39,6 +39,7 @@
 		"@wordpress/notices": "^6.3.0",
 		"@wordpress/preferences": "^5.3.0",
 		"@wordpress/route": "^0.27.0",
+		"@wordpress/theme": "^5.1.0",
 		"@wordpress/url": "^5.3.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",

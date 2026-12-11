@@ -10,6 +10,12 @@
  * - Default: core's own Modern scheme, which is the designs' dark frame.
  * - Paper: the light frame, white content on a pale grey backdrop.
  * - Stone: the greyer tint of the designs' "Make it yours" blog example.
+ * - Night and Slate: fully dark. The designs' dark variants darken the chrome; these darken
+ *   the content too, the "Make it yours" concepts' dark site taken into the admin. Night is
+ *   neutral, Slate cool. Boot screens get the dark content from the design system itself:
+ *   a `ThemeProvider` seeded with the scheme's `surface` (see `admin-shared/color-scheme.jsx`).
+ *   Classic screens have no tokens to seed, so `classic-dark.css` repaints core's common
+ *   building blocks from the `--admin-redesign-dark-*` properties printed here.
  *
  * On the light schemes the current menu item is a raised white pill with dark text rather
  * than the accent: a saturated pill on a pale menu is the loudest thing on the page.
@@ -63,9 +69,10 @@ class ColorSchemes implements ModuleInterface {
 	 *
 	 * `bg` is the one colour of the toolbar, menu and backdrop. Every accent is the design
 	 * system's blue, as in the designs. `current`, when set, replaces the accent pill of the
-	 * current menu item with that surface.
+	 * current menu item with that surface. `surface`, when set, makes the scheme fully dark:
+	 * it is the background the content frame is built from.
 	 *
-	 * @var array<string, array{bg: string, fg: string, accent: string, current?: string}>
+	 * @var array<string, array{bg: string, fg: string, accent: string, current?: string, surface?: string}>
 	 */
 	private const SCHEMES = [
 		'modern'         => [
@@ -84,6 +91,18 @@ class ColorSchemes implements ModuleInterface {
 			'fg'      => '#1e1e1e',
 			'accent'  => '#3858e9',
 			'current' => '#f7f7f6',
+		],
+		'redesign-night' => [
+			'bg'      => '#0f0f0f',
+			'fg'      => '#f0f0f0',
+			'accent'  => '#3858e9',
+			'surface' => '#1c1c1c',
+		],
+		'redesign-slate' => [
+			'bg'      => '#12161b',
+			'fg'      => '#eef1f4',
+			'accent'  => '#3858e9',
+			'surface' => '#1d232a',
 		],
 	];
 
@@ -110,6 +129,9 @@ class ColorSchemes implements ModuleInterface {
 		// After `ChromeSkin` (priority 10) has registered the stylesheet the properties ride on.
 		add_action( 'admin_enqueue_scripts', [ $this, 'add_scheme_properties' ], 20 );
 		add_action( 'wp_enqueue_scripts', [ $this, 'add_scheme_properties' ], 20 );
+
+		add_filter( 'admin_body_class', [ $this, 'add_body_class' ] );
+		add_action( 'admin_head', [ $this, 'print_dark_config' ], 1 );
 
 		// After core's account item, which it adds at 9991.
 		add_action( 'admin_bar_menu', [ $this, 'add_toolbar_switcher' ], 9992 );
@@ -178,7 +200,7 @@ class ColorSchemes implements ModuleInterface {
 			return;
 		}
 
-		$scheme  = self::SCHEMES[ self::get_current_id() ];
+		$scheme  = self::get_current();
 		$current = isset( $scheme['current'] )
 			? sprintf(
 				'--admin-redesign-skin-current-bg:%1$s;--admin-redesign-skin-current-fg:%2$s;--admin-redesign-skin-current-shadow:0 1px 2px rgb(0 0 0 / 0.08),0 0 0 1px rgb(0 0 0 / 0.04);',
@@ -186,6 +208,34 @@ class ColorSchemes implements ModuleInterface {
 				$scheme['fg']
 			)
 			: '';
+
+		/*
+		 * A fully dark scheme's surfaces for `classic-dark.css`, derived from its `surface`:
+		 * a raised step for panels, a deeper one for fields, a stroke and two text colours.
+		 */
+		if ( isset( $scheme['surface'] ) ) {
+			$surface  = $scheme['surface'];
+			$current .= sprintf(
+				'--admin-redesign-dark-surface:%1$s;--admin-redesign-dark-raised:%2$s;--admin-redesign-dark-field:%3$s;--admin-redesign-dark-stroke:%4$s;--admin-redesign-dark-text:%5$s;--admin-redesign-dark-muted:%6$s;color-scheme:dark;',
+				$surface,
+				self::mix( $surface, '#ffffff', 0.05 ),
+				self::mix( $surface, '#000000', 0.3 ),
+				self::mix( $surface, '#ffffff', 0.14 ),
+				self::mix( $surface, '#ffffff', 0.88 ),
+				self::mix( $surface, '#ffffff', 0.6 )
+			);
+
+			/*
+			 * WordPress darkens the accent on hover (`-darker-10`, `-darker-20`): link and text
+			 * buttons, wp-admin links, button hovers. On a dark surface darker reads as gone, so
+			 * here those steps go lighter instead.
+			 */
+			$current .= sprintf(
+				'--wp-admin-theme-color-darker-10:%1$s;--wp-admin-theme-color-darker-20:%2$s;',
+				self::mix( $scheme['accent'], '#ffffff', 0.25 ),
+				self::mix( $scheme['accent'], '#ffffff', 0.4 )
+			);
+		}
 
 		wp_add_inline_style(
 			ChromeSkin::TOOLBAR_HANDLE,
@@ -196,6 +246,49 @@ class ColorSchemes implements ModuleInterface {
 				$scheme['accent'],
 				$current
 			)
+		);
+	}
+
+	/**
+	 * Mark a fully dark scheme on `body`, for `classic-dark.css` and the boot frame.
+	 *
+	 * @param string $classes Space-separated body classes.
+	 *
+	 * @return string
+	 */
+	public function add_body_class( $classes ): string {
+		return isset( self::get_current()['surface'] ) ? $classes . ' admin-redesign-scheme-dark' : (string) $classes;
+	}
+
+	/**
+	 * Hand a fully dark scheme's seeds to the boot screens, as `window.adminRedesignColorScheme`,
+	 * and make the page dark before anything renders.
+	 *
+	 * Printed early in the head: boot screens mount on `DOMContentLoaded` and read it then.
+	 *
+	 * @return void
+	 */
+	public function print_dark_config(): void {
+		$scheme = self::get_current();
+
+		if ( ! isset( $scheme['surface'] ) ) {
+			return;
+		}
+
+		/*
+		 * Dark from the first paint: the browser's own canvas between page loads, and
+		 * `<html>`, which core's stylesheets leave light.
+		 */
+		echo '<meta name="color-scheme" content="dark" />' . "\n";
+		printf( '<style>html{background:%s;}</style>' . "\n", esc_html( $scheme['bg'] ) );
+
+		wp_print_inline_script_tag(
+			'window.adminRedesignColorScheme = ' . wp_json_encode(
+				[
+					'primary'    => $scheme['accent'],
+					'background' => $scheme['surface'],
+				]
+			) . ';'
 		);
 	}
 
@@ -293,6 +386,15 @@ class ColorSchemes implements ModuleInterface {
 	}
 
 	/**
+	 * The current person's scheme.
+	 *
+	 * @return array{bg: string, fg: string, accent: string, current?: string, surface?: string}
+	 */
+	private static function get_current(): array {
+		return self::SCHEMES[ self::get_current_id() ];
+	}
+
+	/**
 	 * Display name of a scheme.
 	 *
 	 * @param string $id Scheme id.
@@ -304,6 +406,8 @@ class ColorSchemes implements ModuleInterface {
 			'modern'         => _x( 'Default', 'admin color scheme', 'admin-redesign-exploration' ),
 			'redesign-paper' => _x( 'Paper', 'admin color scheme', 'admin-redesign-exploration' ),
 			'redesign-stone' => _x( 'Stone', 'admin color scheme', 'admin-redesign-exploration' ),
+			'redesign-night' => _x( 'Night', 'admin color scheme', 'admin-redesign-exploration' ),
+			'redesign-slate' => _x( 'Slate', 'admin color scheme', 'admin-redesign-exploration' ),
 		];
 
 		return $labels[ $id ] ?? $id;

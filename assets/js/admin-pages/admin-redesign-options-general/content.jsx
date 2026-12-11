@@ -21,6 +21,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { DataForm } from '@wordpress/dataviews';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import SettingsSection from '../../admin-shared/settings-section';
 import useNotices from '../../admin-shared/use-notices';
 import '@wordpress/dataviews/build-style/style.css';
@@ -682,4 +683,4 @@ const GeneralSettingsStage = () => {
 	);
 };
 
-export const stage = GeneralSettingsStage;
+export const stage = withColorScheme(GeneralSettingsStage);

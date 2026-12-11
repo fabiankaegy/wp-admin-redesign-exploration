@@ -52,7 +52,12 @@ body {
 	--admin-redesign-skin-current-shadow: none;
 	--admin-redesign-skin-menu-row: 32px;
 	--admin-redesign-skin-icon: 24px;
-	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 60%, transparent);
+	/*
+	 * Black, not a token: on a fully dark scheme the page's dark ramp reaches
+	 * `body`, where the content-foreground token is near white, and a shadow
+	 * built from it glows.
+	 */
+	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px rgb(0 0 0 / 0.45);
 
 	/* Where a menu row's label starts when the menu has icons. */
 	--admin-redesign-toolbar-menu-label-start: calc(var(--wpds-dimension-padding-sm) * 2 + var(--admin-redesign-skin-icon));

@@ -28,6 +28,7 @@ import { plus } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import { CONFIG, canEdit, getNewUrl } from './config';
 import getFields, { setCoreFields } from './fields';
@@ -556,4 +557,4 @@ const ListPage = () => {
 	);
 };
 
-export const stage = ListPage;
+export const stage = withColorScheme(ListPage);

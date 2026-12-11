@@ -41,6 +41,16 @@ body:has(.boot-layout-container),
 	background-color: var(--admin-redesign-skin-bg) !important;
 }
 
+/*
+ * A fully dark scheme's content frame, from the first paint. Boot draws its
+ * stage light (`<hash>__stage`) while a page's own module is still loading,
+ * and the page then covers it in the dark surface: without this, every page
+ * load flashes a white frame first.
+ */
+body.admin-redesign-scheme-dark .boot-layout-container :is([class$="__stage"], [class*="__stage "]) {
+	background-color: var(--admin-redesign-dark-surface) !important;
+}
+
 @media screen and (min-width: 783px) {
 
 	#adminmenumain :is(#adminmenuback, #adminmenuwrap, #adminmenu) {

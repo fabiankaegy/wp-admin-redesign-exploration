@@ -15,6 +15,41 @@
 	flex-direction: column;
 }
 
+/*
+ * In a fully dark scheme the page paints its own surface from the dark tokens
+ * (see color-scheme.jsx), instead of showing the boot stage's light one.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot {
+	background: var(--wpds-color-background-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+/*
+ * Text buttons take the accent as it is, which is too dark to read on a dark
+ * surface. The dark ramp's brand foreground is the readable step of it.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/*
+ * Plain links likewise, at the lowest weight that still beats core's `a`
+ * colour: a link styled as text (a row's title) keeps its own colour.
+ */
+body.admin-redesign-scheme-dark :where(.admin-redesign-boot a:not(.components-button)) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/*
+ * Token chips (categories, tags) carry a light grey of their own in
+ * `@wordpress/components`. Unscoped to the page, because the quick-edit
+ * drawer they sit in portals out of it.
+ */
+body.admin-redesign-scheme-dark .components-form-token-field__token :is(.components-form-token-field__token-text, .components-button.components-form-token-field__remove-token) {
+	background: color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 14%, transparent);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
 /* ── Page header ── */
 .admin-redesign-boot-header {
 	align-items: center;
@@ -36,6 +71,7 @@
 }
 
 .admin-redesign-boot-header h1 {
+	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: 500;
 	line-height: 1.2;

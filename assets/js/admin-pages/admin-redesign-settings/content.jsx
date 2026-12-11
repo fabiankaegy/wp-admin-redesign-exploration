@@ -25,6 +25,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { DataForm } from '@wordpress/dataviews';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import SettingsSection from '../../admin-shared/settings-section';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet travels with it.
@@ -313,4 +314,4 @@ const SettingsStage = () => {
 	);
 };
 
-export const stage = SettingsStage;
+export const stage = withColorScheme(SettingsStage);

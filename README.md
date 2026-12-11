@@ -68,7 +68,9 @@ The toolbar and the admin menu get the same design-system look as the new screen
 
 ### Color schemes
 
-The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer come from the admin redesign designs: Default (the dark frame), Paper (light) and Stone (a greyer light). On the light ones the current menu item is a white pill rather than the accent. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
+The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer come from the admin redesign designs: Default (the dark frame), Paper (light) and Stone (a greyer light), plus two fully dark ones, Night and Slate, where the content goes dark too. On the light ones the current menu item is a white pill rather than the accent.
+
+Night and Slate darken the DataViews screens through the design system itself, and classic screens through a dark layer over core's panels, tables, fields and notices. A plugin screen that writes its own light colors stays partly light. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
 
 Core's other schemes, and schemes from other plugins, are hidden while the skin is on, because their menu colors fight the frame. Anyone who had picked one sees Default, and gets their own choice back if the skin is switched off with `admin_redesign_chrome_skin`.
 
