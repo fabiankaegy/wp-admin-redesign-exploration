@@ -67,6 +67,20 @@ assets/js/
 │   │   ├── view-url.js       # this screen's codec, built on the shared factory
 │   │   ├── use-plugins.js    # core-data root/plugin read + resolution invalidation
 │   │   └── slots.js          # this screen's SlotFills
+│   ├── media/                # boot page "media" (replaces upload.php)
+│   │   ├── content.jsx       # exports `stage` — the library beside the details panel
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the two panels, the upload tiles, the details form
+│   │   ├── config.js         # window.adminRedesignMedia reader
+│   │   ├── fields.jsx        # core's registered attachment fields + kind, attached, taxonomies, meta
+│   │   ├── actions.jsx       # copy URL, download, edit, delete + core's registered actions
+│   │   ├── layouts.js        # grid (default, dense) + table
+│   │   ├── view-url.js       # this screen's codec: view <-> router search params
+│   │   ├── use-media.js      # one page of /wp/v2/media via core-data (view -> query)
+│   │   ├── use-uploads.jsx   # the upload queue, on @wordpress/upload-media
+│   │   ├── upload-status.jsx # the header's "Uploading 3 files…" button and its list
+│   │   ├── details-panel.jsx # the selected file: preview, URL, autosaving DataForm
+│   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
 │   └── settings/             # boot page "settings" (Settings → Admin DataViews)

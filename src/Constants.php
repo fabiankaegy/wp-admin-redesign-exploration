@@ -142,6 +142,13 @@ class Constants {
 	public const THEMES_PAGE_SLUG = 'admin-redesign-themes';
 
 	/**
+	 * Admin page slug of the media screen.
+	 *
+	 * @var string
+	 */
+	public const MEDIA_PAGE_SLUG = 'admin-redesign-media';
+
+	/**
 	 * Settings-record key for the plugins screen toggle.
 	 *
 	 * The settings record is keyed by post type for the list screens; the two screens that
@@ -158,6 +165,13 @@ class Constants {
 	 * @var string
 	 */
 	public const SCREEN_THEMES = 'themes';
+
+	/**
+	 * Settings-record key for the media screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_MEDIA = 'media';
 
 	/**
 	 * Default page size, and the ceiling the REST controller clamps `perPage` to.

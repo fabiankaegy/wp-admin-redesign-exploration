@@ -2,7 +2,7 @@
 
 # Admin Redesign Exploration
 
-An exploration of what wp-admin could feel like on the WordPress design system. It replaces the classic list screens for posts, pages, terms, plugins and themes with DataViews screens you can search and filter, and gives the classic screens, the toolbar and the admin menu a matching skin, so the whole admin reads as one surface.
+An exploration of what wp-admin could feel like on the WordPress design system. It replaces the classic list screens for posts, pages, terms, media, plugins and themes with DataViews screens you can search and filter, and gives the classic screens, the toolbar and the admin menu a matching skin, so the whole admin reads as one surface.
 
 > [!WARNING]
 > This is an exploration, not a production plugin. The goal is to see what the redesign feels like in a real WordPress install. Its PHP filters and JavaScript hook names can change at any time.
@@ -54,6 +54,7 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | --- | --- | --- |
 | Post lists | `edit.php` | Table, grid and a split view with a live preview of the selected post. Search, sort and every filter run on the server, and the URL keeps the view. |
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
+| Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Themes | `themes.php` | A grid with the active theme first. |
 
@@ -82,6 +83,14 @@ The list layout works like the Site Editor's Pages screen, beside the admin menu
 Categories, Tags and custom taxonomies open as a list of terms with the selected term's form on the right.
 
 ![The Categories screen with the term list on the left and the selected category's form on the right](docs/screenshots/categories.png)
+
+## The media library
+
+The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, and the Type filter narrows to images, audio, video, documents, spreadsheets or archives.
+
+Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed.
+
+![The Media Library as a grid of thumbnails with the selected image's details in a panel on the right](docs/screenshots/media.png)
 
 ## The plugins screen
 
@@ -148,12 +157,13 @@ The screen needs `manage_options` and shows one switch per screen, in three grou
 
 ## The way back to classic
 
-A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
+A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Media, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
 
 ```text
 /wp-admin/edit.php?classic=1
 /wp-admin/edit.php?post_type=recipe&classic=1
 /wp-admin/edit-tags.php?taxonomy=category&classic=1
+/wp-admin/upload.php?classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
 ```
@@ -304,6 +314,7 @@ Each screen has its own set of `@wordpress/hooks` filters. Each receives the cur
 | --- | --- |
 | Post lists | `adminRedesign.fields`, `.actions`, `.layouts`, `.quickEditFields`, `.quickEditForm`, `.queryArgs` |
 | Term screens | `adminRedesign.termFields`, `.termActions`, `.termsLayouts`, `.termFormFields`, `.termForm`, `.termQueryArgs` |
+| Media Library | `adminRedesign.mediaFields`, `.mediaActions`, `.mediaLayouts`, `.mediaQuery`, `.mediaDetailsForm` |
 | Plugins | `adminRedesign.pluginsFields`, `.pluginsActions`, `.pluginsLayouts` |
 | Themes | `adminRedesign.themesFields`, `.themesActions`, `.themesLayouts` |
 
@@ -340,6 +351,7 @@ The sections below go deeper than the overview above: every field, action, filte
 - [Large sites in detail](#large-sites-in-detail)
 - [Hierarchical post types](#hierarchical-post-types)
 - [The term screens](#the-term-screens)
+- [Media Library reference](#media-library-reference)
 - [Plugins screen reference](#plugins-screen-reference)
 - [Themes screen reference](#themes-screen-reference)
 - [PHP filter reference](#php-filter-reference)
@@ -804,6 +816,68 @@ Note the two the default rule skips, and why: a key with **no `label`** (registe
 a decision about the API; giving it a label is a decision that a person should read it) and a
 **protected** one (a leading underscore is WordPress's own marker for "internal", and
 `is_protected_meta( $key, 'term' )` is the function that knows it).
+
+## Media Library reference
+
+**Media → Library.** Replaces `upload.php`, and repoints the native "Library" submenu item at it.
+"Add Media File" still opens core's own upload screen. Gated by `upload_files`.
+
+Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Search, sort, pagination
+and every filter are query arguments, so totals are exact at any library size.
+
+### Fields and actions come from core
+
+WordPress 7.2 registers the attachment's fields and actions in its entity registries
+(`/wp/v2/entity-fields` and `/wp/v2/entity-actions`). The screen reads both, so the thumbnail, title,
+alt text, caption, description, file name, file type, file size, dimensions, author, dates and
+"Attached to" are core's own cells and form controls, and a field or action another plugin registers
+for attachments appears without code here. A registered field is known to the details form but not
+placed in it; `adminRedesign.mediaDetailsForm` places it.
+
+The screen adds what the registry lacks:
+
+| Field | What it is |
+| --- | --- |
+| Type | A filter over core's six groups from `get_post_mime_types()`: images, audio, video, documents, spreadsheets, archives. Always in the filter bar. |
+| Attachment | A filter: attached to a post, or unattached. |
+| One per taxonomy | A taxonomy registered on attachments with `show_ui` and `show_in_rest` becomes a column, a filter and a form control. Core registers none. |
+| One per meta key | A labelled, REST-visible `register_post_meta( 'attachment', … )` key becomes a control in the details form, by the same rules as [registered post meta](#registered-post-meta). |
+
+Sorting is offered for date, title, date modified and author, which is what the REST route can order
+by. File size, dimensions and file type have no `orderby` there.
+
+Row actions are Copy URL, Download, Edit (core's attachment screen, where the image editor is), View
+and Delete permanently, plus any registered action. Core's trash and restore actions are left out:
+attachments are only trashed where `MEDIA_TRASH` is defined, and the screen lists the library, not
+its trash.
+
+### The details panel
+
+Selecting one file shows it in a panel beside the library; the toggle in the header closes the panel,
+and the choice is remembered per user. Edits are made in core's entity store and saved 800ms after the
+last change, and at once when another file is selected. Below 820px of width the panel lies over the
+library instead of beside it.
+
+`DetailsExtras` is a slot at the end of the panel that receives the selected attachment as
+`fillProps.item`:
+
+```jsx
+import { DetailsExtrasFill } from '…/admin-pages/admin-redesign-media/slots';
+
+const Usage = () => (
+	<DetailsExtrasFill>{ ( { item } ) => <UsedIn attachmentId={ item.id } /> }</DetailsExtrasFill>
+);
+```
+
+### Uploads
+
+Files go through `@wordpress/upload-media`, the block editor's upload queue. The page asks for
+cross-origin isolation with `wp_send_document_isolation_policy_header()`, which core only sends for
+its own media screens. Where the browser honours it and
+`wp_is_client_side_media_processing_enabled()` is true, the original is scaled to the big-image
+threshold, HEIC is converted and every registered image size is generated in the browser, then
+sideloaded and finalized. Everywhere else the same files are posted to `/wp/v2/media` and the server
+does that work.
 
 ## Plugins screen reference
 

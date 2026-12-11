@@ -1,0 +1,330 @@
+/**
+ * The Media screen.
+ *
+ * Two panels on the admin frame, like the post list's split view: the library, and the selected
+ * file's details in a panel of its own. With the details closed the library is the whole screen.
+ */
+
+/* The frame shows through the gap between the panels, as it does around them. */
+/* Doubled class: the stage's own background rule is one class too, and loads later. */
+:has(> .admin-redesign-media.admin-redesign-media) {
+	background: transparent;
+}
+
+.admin-redesign-media {
+	block-size: 100%;
+	container-type: inline-size;
+}
+
+.admin-redesign-media__panels {
+	block-size: 100%;
+	box-sizing: border-box;
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm);
+	grid-template-columns: minmax(0, 1fr);
+	/* The narrow layout lays the details over the library, measured against this box. */
+	position: relative;
+}
+
+.admin-redesign-media__panels.has-details {
+	grid-template-columns: minmax(0, 1fr) clamp(320px, 28%, 400px);
+}
+
+.admin-redesign-media__library,
+.admin-redesign-media__details {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-radius: var(--wpds-border-radius-xl);
+	min-block-size: 0;
+	min-inline-size: 0;
+	overflow: hidden;
+}
+
+/* The drop zone covers the library panel, so it needs a box to be measured against. */
+.admin-redesign-media__library {
+	position: relative;
+}
+
+/*
+ * The search and filter bar stays put while the library scrolls under it. Scanning a few hundred
+ * tiles and then having to scroll back up to narrow them is the thing a library should not do.
+ */
+.admin-redesign-media .dataviews__view-actions {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	inset-block-start: 0;
+	position: sticky;
+	z-index: 2;
+}
+
+.admin-redesign-media .dataviews-filters__container {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	position: sticky;
+	z-index: 2;
+}
+
+/* --- Grid tiles ---------------------------------------------------------------------------- */
+
+/* A tight gap: the tiles are the content, and the space between them is not. */
+.admin-redesign-media .dataviews-view-grid {
+	gap: var(--wpds-dimension-gap-sm);
+}
+
+/* A tile that is still uploading: the local preview, dimmed, under its name and a progress bar. */
+.admin-redesign-media__upload {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 100%;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	inline-size: 100%;
+	justify-content: center;
+	min-block-size: 40px;
+	overflow: hidden;
+	position: relative;
+}
+
+.admin-redesign-media__upload-image {
+	block-size: 100%;
+	inline-size: 100%;
+	object-fit: cover;
+	opacity: 0.4;
+}
+
+.admin-redesign-media__upload-status {
+	align-items: stretch;
+	display: flex;
+	flex-direction: column;
+	font-size: var(--wpds-typography-font-size-sm);
+	gap: var(--wpds-dimension-gap-xs);
+	inset: auto 0 0;
+	padding: var(--wpds-dimension-padding-sm);
+	position: absolute;
+}
+
+.admin-redesign-media__upload-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-media__upload-progress {
+	inline-size: 100%;
+	min-inline-size: 0;
+}
+
+/* A failed upload is its message; the file's own icon or picture would sit under the words. */
+.admin-redesign-media__upload[data-status="error"] > :is(img, svg) {
+	display: none;
+}
+
+.admin-redesign-media__upload[data-status="error"] .admin-redesign-media__upload-status {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-error-weak);
+	inset: 0;
+	justify-content: center;
+	text-align: center;
+}
+
+/* In the table the same cell is a 32px square: room for the picture, not for words. */
+.admin-redesign-media .dataviews-view-table .admin-redesign-media__upload-status {
+	display: none;
+}
+
+/* --- Upload status in the header ------------------------------------------------------------- */
+
+.admin-redesign-media__upload-toggle {
+	font-variant-numeric: tabular-nums;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media__upload-toggle .components-spinner {
+	margin: 0;
+}
+
+.admin-redesign-media__upload-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	inline-size: 300px;
+	list-style: none;
+	margin: 0;
+	max-block-size: 320px;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-xs);
+}
+
+.admin-redesign-media__upload-list li {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	margin: 0;
+}
+
+.admin-redesign-media__upload-list .components-spinner {
+	flex: none;
+	margin: 0 4px;
+}
+
+.admin-redesign-media__upload-list-name {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__upload-list small,
+.admin-redesign-media__upload-list li[data-status="error"] > svg {
+	color: var(--wpds-color-foreground-content-error-weak);
+}
+
+/* --- Details panel ---------------------------------------------------------------------------- */
+
+.admin-redesign-media__details {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-redesign-media__details,
+.admin-redesign-media__details *,
+.admin-redesign-media__details *::before,
+.admin-redesign-media__details *::after {
+	box-sizing: border-box;
+}
+
+.admin-redesign-media__details-header {
+	align-items: center;
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__details-header h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: 1.3;
+	margin: 0;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__details-scroll {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.admin-redesign-media__details-empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+	padding: var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-xl);
+	text-align: center;
+	text-wrap: balance;
+}
+
+.admin-redesign-media__preview {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	justify-content: center;
+	min-block-size: 160px;
+}
+
+.admin-redesign-media__preview :is(img, video) {
+	display: block;
+	max-block-size: 320px;
+	max-inline-size: 100%;
+	object-fit: contain;
+}
+
+.admin-redesign-media__preview.is-file {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	padding: var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__preview-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+.admin-redesign-media__preview audio {
+	inline-size: 100%;
+}
+
+.admin-redesign-media__details-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	padding: var(--wpds-dimension-padding-xl);
+}
+
+/*
+ * The facts about the file are label-and-value rows, not controls, so they sit closer together
+ * than the fields above them and are set off from those by a rule.
+ */
+.admin-redesign-media__details-form .dataforms-layouts-regular__field:has(> .dataforms-layouts-regular__field-label--label-position-side) {
+	align-items: baseline;
+	margin-block-start: calc(-1 * var(--wpds-dimension-gap-md));
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__details-form .dataforms-layouts-regular__field:not(:has(> .dataforms-layouts-regular__field-label--label-position-side)) + .dataforms-layouts-regular__field:has(> .dataforms-layouts-regular__field-label--label-position-side) {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	margin-block-start: 0;
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-media__attached-to .components-base-control__label {
+	display: block;
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-media__details-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-media__details-footer {
+	align-items: center;
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	justify-content: space-between;
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-media__details-status {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+}
+
+/*
+ * Narrow: the panels cannot sit side by side, so the details lie over the library instead, and only
+ * while a file is selected.
+ */
+@container (max-width: 820px) {
+	.admin-redesign-media__panels.has-details {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.admin-redesign-media__details {
+		/* Over the library rather than beside it, so it needs an edge of its own. */
+		border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral);
+		box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+		inline-size: min(100%, 380px);
+		inset: 0 0 0 auto;
+		position: absolute;
+		z-index: 3;
+	}
+
+	.admin-redesign-media__details:has(.admin-redesign-media__details-empty) {
+		display: none;
+	}
+}
