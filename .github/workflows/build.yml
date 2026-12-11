@@ -19,6 +19,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The changeset check compares against the base branch.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -26,6 +29,13 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Every pull request says what it changes for the changelog: a changeset, or an empty one
+      # (`npx changeset --empty`) when nothing user-facing changed. The Version Packages pull
+      # request consumes the changesets, so it is exempt.
+      - name: Changeset
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+        run: npx changeset status --since="origin/${{ github.base_ref }}"
 
       - run: npm run build
 

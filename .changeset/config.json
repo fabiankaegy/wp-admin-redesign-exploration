@@ -1,0 +1,9 @@
+{
+	"$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+	"changelog": ["@changesets/changelog-github", { "repo": "fabiankaegy/wp-admin-redesign-exploration" }],
+	"commit": false,
+	"format": false,
+	"access": "restricted",
+	"baseBranch": "main",
+	"privatePackages": { "version": true, "tag": true }
+}
