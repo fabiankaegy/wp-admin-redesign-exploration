@@ -23,6 +23,7 @@ import { addQueryArgs, getFilename } from '@wordpress/url';
 import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
 import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
+import { useIsOpenFile } from './open-file';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -155,6 +156,21 @@ export function formatOf(item) {
 }
 
 /**
+ * Marks the tile or row of the file the details panel is showing.
+ *
+ * An empty element the stylesheet looks for (`:has([data-media-open])`), rendered by the one cell
+ * every layout draws. It subscribes for its own file only, so opening a file re-renders two of
+ * these and nothing else in the library.
+ *
+ * @param {object} props    Component props.
+ * @param {number} props.id Attachment ID.
+ * @returns {object|null} The mark, for the open file.
+ */
+function OpenMark({ id }) {
+	return useIsOpenFile(id) ? <span data-media-open="" hidden /> : null;
+}
+
+/**
  * Keep a core field's cell away from an upload row, which is not an attachment yet.
  *
  * @param {object} field A field.
@@ -279,15 +295,20 @@ export default function getFields({ coreFields = [] } = {}) {
 						return <UploadThumbnail {...props} />;
 					}
 
+					let thumbnail = <Render {...props} />;
+
 					if (type === 'video') {
-						return <VideoThumbnail item={item} />;
+						thumbnail = <VideoThumbnail item={item} />;
+					} else if (type !== 'image' && generatedPreviewUrl(item)) {
+						thumbnail = <DocumentThumbnail item={item} />;
 					}
 
-					if (type !== 'image' && generatedPreviewUrl(item)) {
-						return <DocumentThumbnail item={item} />;
-					}
-
-					return <Render {...props} />;
+					return (
+						<>
+							<OpenMark id={item.id} />
+							{thumbnail}
+						</>
+					);
 				},
 				(before, after) =>
 					before.item === after.item && before.config?.sizes === after.config?.sizes,

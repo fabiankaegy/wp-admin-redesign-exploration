@@ -888,8 +888,11 @@ its trash.
 
 ### The details panel
 
-Selecting one file shows it in a panel beside the library; the toggle in the header closes the panel,
-and the choice is remembered per user. Edits are made in core's entity store and saved 800ms after the
+Clicking a file shows it in a panel beside the library; the toggle in the header closes the panel,
+and the choice is remembered per user. Clicking is not selecting: the open file gets a ring, and a
+file's checkbox is what puts it in the selection the bulk actions act on. The open file is kept in a
+small store outside the DataViews tree, because DataViews re-renders every tile whenever its selection
+changes and a click should not wait for that. Edits are made in core's entity store and saved 800ms after the
 last change, and at once when another file is selected. Below 820px of width the panel lies over the
 library instead of beside it.
 

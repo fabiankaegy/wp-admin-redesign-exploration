@@ -121,6 +121,22 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	opacity: 1 !important;
 }
 
+/*
+ * The file the details panel is showing, marked the way DataViews marks a selected one: a ring
+ * outside the tile, a tint on the row. It is not a selection (see open-file.js), so it has no
+ * checkmark; a ticked file is one a bulk action will act on.
+ */
+.admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-view-grid__media {
+	outline: var(--wpds-border-width-sm, 2px) solid var(--wpds-color-foreground-interactive-brand);
+	outline-offset: var(--wpds-border-width-sm, 2px);
+}
+
+.admin-redesign-media .dataviews-view-table__row:has([data-media-open]) {
+	--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+
+	background-color: var(--dataviews-view-table-row-background);
+}
+
 /* --- Tiles for what is not an image ------------------------------------------------------------ */
 
 .admin-redesign-media__tile {

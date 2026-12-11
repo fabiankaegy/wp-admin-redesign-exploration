@@ -16,7 +16,6 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
-	startTransition,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -48,6 +47,7 @@ import getActions from './actions';
 import useMedia, { viewToQuery } from './use-media';
 import useScrollMemory, { readScrollMemory } from './use-scroll-memory';
 import QuickViews from './quick-views';
+import { setOpenFile } from './open-file';
 import useUploads, { UploadQueueProvider, isUpload, uploadToRow } from './use-uploads';
 import UploadStatus from './upload-status';
 import DetailsPanel from './details-panel';
@@ -287,8 +287,9 @@ const AddMediaButton = ({ onFiles, variant = 'primary' }) => (
  * The end of the list: loads the next batch as it comes near the bottom of the screen.
  *
  * An observed element rather than a scroll listener, so nothing runs while the library is being
- * scrolled except the one time the end approaches. The margin starts the request about a screen
- * early, which on a normal connection has the next batch in place before the last row is reached.
+ * scrolled except the one time the end approaches. The margin starts the request a row or two
+ * early. Not a screen early: a first batch that nearly fills the screen would then pull in a second
+ * at once, and every tile on the page is paid for again whenever DataViews re-renders.
  * The button is the same action for a keyboard, and for the case where the observer never fires.
  *
  * @param {object}   props            Component props.
@@ -313,7 +314,7 @@ const LoadMore = ({ hasMore, isLoading, onLoadMore }) => {
 					onLoadMore();
 				}
 			},
-			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 800px 0px' },
+			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 200px 0px' },
 		);
 
 		observer.observe(element);
@@ -421,8 +422,17 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	 * box. See the Themes screen for why the navigation is skipped when the encoded search has not
 	 * changed, and why it opts out of the router's view transition.
 	 */
+	// Read through refs, so the handler is the same function for the life of the screen. DataViews
+	// re-renders everything when a prop changes, and this one would otherwise change with every
+	// view and every URL update, the URL update being one this handler itself causes.
+	const viewRef = useRef(view);
+	viewRef.current = view;
+	const routerSearchRef = useRef(routerSearch);
+	routerSearchRef.current = routerSearch;
+
 	const onChangeView = useCallback(
 		(nextView) => {
+			const view = viewRef.current; // eslint-disable-line no-shadow -- the current view, at call time.
 			const resolved = typeof nextView === 'function' ? nextView(view) : nextView;
 
 			setView(resolved);
@@ -435,7 +445,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 			const nextSearch = searchFromView(resolved, fieldIds);
 
-			if (!isSameSearch(nextSearch, routerSearch)) {
+			if (!isSameSearch(nextSearch, routerSearchRef.current)) {
 				void navigate({
 					to: '/',
 					search: nextSearch,
@@ -444,7 +454,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 				});
 			}
 		},
-		[navigate, view, routerSearch, fieldIds],
+		[navigate, fieldIds],
 	);
 
 	const actions = useMemo(
@@ -490,48 +500,20 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		];
 	}, [items, uploads]);
 
-	const selected = useMemo(
-		() => items.filter((item) => selection.includes(String(item.id))),
-		[items, selection],
-	);
-
-	/*
-	 * Selecting a file by clicking it.
-	 *
-	 * DataViews re-renders every tile when the selection changes, which with a few hundred files
-	 * loaded is long enough to feel: the click appeared to register late. That render cannot be
-	 * made smaller from here, so it is taken off the click instead. The tile that was clicked is
-	 * marked selected in the DOM at once, with the class DataViews itself is about to give it, and
-	 * the state change runs as a transition: in the background, in slices, giving way to the next
-	 * click. When it lands, React writes the same class and nothing visibly changes.
-	 *
-	 * The clicked element is noted in the capture phase, because DataViews hands `onClickItem`
-	 * the row and not the event.
-	 */
-	const clickedRef = useRef(null);
-	const onRecordsClickCapture = useCallback((event) => {
-		clickedRef.current =
-			event.target.closest?.('.dataviews-view-grid__card, .dataviews-view-table__row') ?? null;
-	}, []);
-
+	// Opening a file is not a selection: see `open-file.js`. Nothing in this component reads which
+	// file is open, so a click re-renders the details panel and not the library.
 	const onClickItem = useCallback(
 		(item) => {
-			const clicked = clickedRef.current;
-
-			if (clicked) {
-				recordsRef.current
-					?.querySelectorAll(':is(.dataviews-view-grid__card, .dataviews-view-table__row).is-selected')
-					.forEach((element) => element.classList.remove('is-selected'));
-				clicked.classList.add('is-selected');
-			}
-
-			startTransition(() => setSelection([String(item.id)]));
+			setOpenFile(item.id);
 			setDetailsOpen(true);
 		},
 		[setDetailsOpen],
 	);
 
-	const onDeleted = useCallback(() => setSelection([]), []);
+	const onDeleted = useCallback(() => {
+		setOpenFile(null);
+		setSelection([]);
+	}, []);
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 	const empty = useMemo(
@@ -570,6 +552,49 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		</>
 	);
 
+	/*
+	 * The DataViews element, kept between renders while nothing it is given has changed. React
+	 * skips a subtree whose element is the same object, which is the only way to keep DataViews
+	 * from re-rendering every tile each time this component renders for a reason of its own: the
+	 * URL catching up with the view, an upload's status, the count in the header.
+	 */
+	const isFirstLoad = isLoading && !hasLoaded;
+	const records = useMemo(
+		() => (
+			<DataViews
+				data={data}
+				fields={fields}
+				view={view}
+				onChangeView={onChangeView}
+				actions={actions}
+				defaultLayouts={defaultLayouts}
+				paginationInfo={paginationInfo}
+				isLoading={isFirstLoad}
+				getItemId={getItemId}
+				selection={selection}
+				onChangeSelection={setSelection}
+				onClickItem={onClickItem}
+				isItemClickable={isAttachment}
+				config={DATAVIEWS_CONFIG}
+				empty={empty}
+				searchLabel={__('Search media', 'admin-redesign-exploration')}
+			/>
+		),
+		[
+			data,
+			fields,
+			view,
+			onChangeView,
+			actions,
+			defaultLayouts,
+			paginationInfo,
+			isFirstLoad,
+			selection,
+			onClickItem,
+			empty,
+		],
+	);
+
 	const library = (
 		<div className="admin-redesign-media__library">
 			<AdminPageLayout
@@ -592,29 +617,8 @@ const MediaStage = ({ coreFields, coreActions }) => {
 					)}
 
 					{!error && (
-						<div
-							className="admin-redesign__records"
-							ref={recordsRef}
-							onClickCapture={onRecordsClickCapture}
-						>
-							<DataViews
-								data={data}
-								fields={fields}
-								view={view}
-								onChangeView={onChangeView}
-								actions={actions}
-								defaultLayouts={defaultLayouts}
-								paginationInfo={paginationInfo}
-								isLoading={isLoading && !hasLoaded}
-								getItemId={getItemId}
-								selection={selection}
-								onChangeSelection={setSelection}
-								onClickItem={onClickItem}
-								isItemClickable={isAttachment}
-								config={DATAVIEWS_CONFIG}
-								empty={empty}
-								searchLabel={__('Search media', 'admin-redesign-exploration')}
-							/>
+						<div className="admin-redesign__records" ref={recordsRef}>
+							{records}
 							<LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={onLoadMore} />
 						</div>
 					)}
@@ -634,7 +638,8 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 	const details = (
 		<DetailsPanel
-			selected={selected}
+			items={items}
+			selectedCount={selection.length}
 			fields={fields}
 			onClose={() => setDetailsOpen(false)}
 			onRefresh={refresh}
