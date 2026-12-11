@@ -6,7 +6,7 @@
  * under each one, so a screen shows a lot of the library at once. A file that has no picture draws
  * its icon and file name inside the tile instead. The title is one click away in the view options.
  *
- * The table is for the questions a thumbnail cannot answer: how big, what dimensions, what type,
+ * The table is for the questions a thumbnail cannot answer: how big, what dimensions, what format,
  * who uploaded it and what it is attached to.
  */
 
@@ -49,12 +49,13 @@ function builtInLayouts() {
 					density: 'balanced',
 					styles: {
 						title: { minWidth: '240px' },
+						format: { width: '90px' },
 						filesize: { width: '110px' },
 						media_dimensions: { width: '130px' },
 					},
 				},
 			},
-			fields: () => ['mime_type', 'filesize', 'media_dimensions', 'attached_to', 'date'],
+			fields: () => ['format', 'filesize', 'media_dimensions', 'attached_to', 'date'],
 		},
 	};
 }

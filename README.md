@@ -86,9 +86,9 @@ Categories, Tags and custom taxonomies open as a list of terms with the selected
 
 ## The media library
 
-The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, and the Type filter narrows to images, audio, video, documents, spreadsheets or archives.
+The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached one click away beside the search, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
 
-Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed.
+Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed, with a button to cancel one in flight or retry one that failed.
 
 ![The Media Library as a grid of thumbnails with the selected image's details in a panel on the right](docs/screenshots/media.png)
 
@@ -822,8 +822,16 @@ a decision about the API; giving it a label is a decision that a person should r
 **Media → Library.** Replaces `upload.php`, and repoints the native "Library" submenu item at it.
 "Add Media File" still opens core's own upload screen. Gated by `upload_files`.
 
-Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Search, sort, pagination
-and every filter are query arguments, so totals are exact at any library size.
+Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Search, sort and every
+filter are query arguments, so totals are exact at any library size.
+
+The library loads in batches of the view's page size (48 by default) rather than pages. The next
+batch is requested when the end of the list comes within about a screen of the viewport, and a "Load
+more" button does the same from the keyboard. Each batch is its own cached request. Changing the
+search, a filter or the sort starts again from the first batch. The number of batches loaded and the
+scroll offset are kept in `sessionStorage` against the current query, and restored only on a back,
+forward or reload navigation; arriving from the menu starts at the top. Everything loaded stays in
+the DOM, so a session that scrolls through many thousands of files will grow heavy.
 
 ### Fields and actions come from core
 
@@ -838,6 +846,7 @@ The screen adds what the registry lacks:
 
 | Field | What it is |
 | --- | --- |
+| Format | A column with the file's extension in capitals (`JPG`, `PDF`), in place of the MIME type in the table's default columns. |
 | Type | A filter over core's six groups from `get_post_mime_types()`: images, audio, video, documents, spreadsheets, archives. Always in the filter bar. |
 | Attachment | A filter: attached to a post, or unattached. |
 | One per taxonomy | A taxonomy registered on attachments with `show_ui` and `show_in_rest` becomes a column, a filter and a form control. Core registers none. |
@@ -846,8 +855,19 @@ The screen adds what the registry lacks:
 Sorting is offered for date, title, date modified and author, which is what the REST route can order
 by. File size, dimensions and file type have no `orderby` there.
 
+Above the filters, All media, Mine and Unattached are quick views. Each one sets the author and
+attachment filters and leaves the rest of the view alone, so it shows in the filter bar and in the URL
+like any other filter.
+
+In the grid a video draws its first frame (`preload="metadata"`, so the file is not downloaded) and
+plays muted while hovered. A file that is not an image but has a generated preview, such as a PDF on
+a server with Imagick, draws that preview with its format as a badge. In the table, "Attached to" links
+to the post.
+
 Row actions are Copy URL, Download, Edit (core's attachment screen, where the image editor is), View
-and Delete permanently, plus any registered action. Core's trash and restore actions are left out:
+and Delete permanently, plus any registered action. Attach to a post, Detach and Add to a taxonomy
+work on a selection as well as on one file. Add to a taxonomy only adds terms; removing one is done
+on the file, in the details panel. Core's trash and restore actions are left out:
 attachments are only trashed where `MEDIA_TRASH` is defined, and the screen lists the library, not
 its trash.
 
@@ -878,6 +898,10 @@ its own media screens. Where the browser honours it and
 threshold, HEIC is converted and every registered image size is generated in the browser, then
 sideloaded and finalized. Everywhere else the same files are posted to `/wp/v2/media` and the server
 does that work.
+
+A file still uploading can be cancelled from the list under the header's upload button, and a failed
+one retried or dismissed. Pausing and resuming are not offered: the queue's actions for them are
+private.
 
 ## Plugins screen reference
 

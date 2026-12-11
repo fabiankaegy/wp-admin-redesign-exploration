@@ -76,9 +76,12 @@ assets/js/
 │   │   ├── actions.jsx       # copy URL, download, edit, delete + core's registered actions
 │   │   ├── layouts.js        # grid (default, dense) + table
 │   │   ├── view-url.js       # this screen's codec: view <-> router search params
-│   │   ├── use-media.js      # one page of /wp/v2/media via core-data (view -> query)
+│   │   ├── use-media.js      # /wp/v2/media in batches via core-data (view -> query)
 │   │   ├── use-uploads.jsx   # the upload queue, on @wordpress/upload-media
 │   │   ├── upload-status.jsx # the header's "Uploading 3 files…" button and its list
+│   │   ├── use-scroll-memory.js # batches loaded + scroll offset, restored on a return visit
+│   │   ├── quick-views.jsx   # All media / Mine / Unattached, as filter presets
+│   │   ├── bulk-modals.jsx   # attach to a post, add to a taxonomy
 │   │   ├── details-panel.jsx # the selected file: preview, URL, autosaving DataForm
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
 │   ├── themes/               # boot page "themes" (replaces themes.php)

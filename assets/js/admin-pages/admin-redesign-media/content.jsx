@@ -9,7 +9,8 @@
  * And an upload is visible from the moment it starts: files dropped anywhere on the screen get a
  * tile at the front of the grid at once, and the header says how many are still on their way.
  *
- * Search, sort, pagination and every filter run on the server and round-trip through the URL.
+ * Search, sort and every filter run on the server and round-trip through the URL. The library loads
+ * in batches as it is scrolled, and a return to the page goes back to where it was left.
  * Layout, columns, sort, page size and tile size are remembered per user.
  */
 
@@ -42,7 +43,9 @@ import usePersistedView, { PREFERENCES_SCOPE } from '../../admin-shared/use-pers
 import { CONFIG, canUpload } from './config';
 import getFields from './fields';
 import getActions from './actions';
-import useMedia from './use-media';
+import useMedia, { viewToQuery } from './use-media';
+import useScrollMemory, { readScrollMemory } from './use-scroll-memory';
+import QuickViews from './quick-views';
 import useUploads, { UploadQueueProvider, isUpload, uploadToRow } from './use-uploads';
 import UploadStatus from './upload-status';
 import DetailsPanel from './details-panel';
@@ -265,6 +268,61 @@ const AddMediaButton = ({ onFiles, variant = 'primary' }) => (
 );
 
 /**
+ * The end of the list: loads the next batch as it comes near the bottom of the screen.
+ *
+ * An observed element rather than a scroll listener, so nothing runs while the library is being
+ * scrolled except the one time the end approaches. The margin starts the request about a screen
+ * early, which on a normal connection has the next batch in place before the last row is reached.
+ * The button is the same action for a keyboard, and for the case where the observer never fires.
+ *
+ * @param {object}   props            Component props.
+ * @param {boolean}  props.hasMore    Whether there is another batch.
+ * @param {boolean}  props.isLoading  Whether one is on its way.
+ * @param {Function} props.onLoadMore Ask for the next batch.
+ * @returns {object|null} The sentinel, or nothing at the end of the library.
+ */
+const LoadMore = ({ hasMore, isLoading, onLoadMore }) => {
+	const ref = useRef(null);
+
+	useEffect(() => {
+		const element = ref.current;
+
+		if (!element || !hasMore || typeof IntersectionObserver !== 'function') {
+			return undefined;
+		}
+
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry.isIntersecting) {
+					onLoadMore();
+				}
+			},
+			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 800px 0px' },
+		);
+
+		observer.observe(element);
+
+		return () => observer.disconnect();
+	}, [hasMore, onLoadMore]);
+
+	if (!hasMore && !isLoading) {
+		return null;
+	}
+
+	return (
+		<div className="admin-redesign-media__load-more" ref={ref}>
+			{isLoading ? (
+				<Spinner />
+			) : (
+				<Button variant="tertiary" onClick={onLoadMore}>
+					{__('Load more', 'admin-redesign-exploration')}
+				</Button>
+			)}
+		</div>
+	);
+};
+
+/**
  * What the library shows when it has nothing to show.
  *
  * @param {object}   props            Component props.
@@ -306,8 +364,15 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	usePersistedView(PREFERENCE_KEY, view);
 
 	const { notifySuccess, notifyError } = useNotices();
-	const { items, paginationInfo, isLoading, hasLoaded, error, refresh } = useMedia(view);
-	const { uploads, addFiles, dismiss, clearDone } = useUploads({ onUploaded: refresh });
+	// The library loads a batch at a time as it is scrolled. A return to the page (the back
+	// button, a reload) starts with as many batches as it had, so the old position exists to go to.
+	const queryKey = useMemo(() => JSON.stringify(viewToQuery(view)), [view]);
+	const [remembered] = useState(() => readScrollMemory(queryKey));
+	const [batches, setBatches] = useState(remembered?.batches ?? 1);
+
+	const { items, totalItems, hasMore, isLoading, isLoadingMore, hasLoaded, error, refresh } =
+		useMedia(view, batches);
+	const { uploads, addFiles, dismiss, retry, clearDone } = useUploads({ onUploaded: refresh });
 
 	// Written here, read elsewhere: see `useDetailsOpen` for why the stage does not subscribe.
 	const { set: setPreference } = useDispatch(preferencesStore);
@@ -317,6 +382,13 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	);
 
 	const recordsRef = useRef(null);
+	useScrollMemory({
+		ref: recordsRef,
+		queryKey,
+		batches,
+		isSettled: !isLoading && !isLoadingMore,
+		restore: remembered?.top,
+	});
 	useGridColumns(recordsRef, view.layout?.previewSize ?? DEFAULT_PREVIEW_SIZE, view.type);
 
 	/*
@@ -330,6 +402,12 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			const resolved = typeof nextView === 'function' ? nextView(view) : nextView;
 
 			setView(resolved);
+
+			// A different search, filter or sort is a different list, read from its start.
+			if (JSON.stringify(viewToQuery(resolved)) !== JSON.stringify(viewToQuery(view))) {
+				setBatches(1);
+				recordsRef.current?.closest('.admin-redesign-boot-content')?.scrollTo({ top: 0 });
+			}
 
 			const nextSearch = searchFromView(resolved, fieldIds);
 
@@ -368,9 +446,15 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		wasLoading.current = isLoading;
 	}, [isLoading, hasDoneUploads, clearDone]);
 
-	// Uploads lead the first page whatever the sort: they are what the actor is watching for.
+	const onLoadMore = useCallback(() => setBatches((count) => count + 1), []);
+
+	// One page, as far as DataViews is concerned: the footer keeps its count and its bulk actions
+	// and has no pager to draw.
+	const paginationInfo = useMemo(() => ({ totalItems, totalPages: 1 }), [totalItems]);
+
+	// Uploads lead the list whatever the sort: they are what the actor is watching for.
 	const data = useMemo(() => {
-		if ((view.page ?? 1) > 1 || !uploads.length) {
+		if (!uploads.length) {
 			return items;
 		}
 
@@ -380,7 +464,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			...uploads.filter((upload) => !arrived.has(upload.attachmentId)).map(uploadToRow),
 			...items,
 		];
-	}, [items, uploads, view.page]);
+	}, [items, uploads]);
 
 	const selected = useMemo(
 		() => items.filter((item) => selection.includes(String(item.id))),
@@ -401,24 +485,24 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 	const subtitle = (
 		<CountSubtitle
-			isLoading={isLoading}
-			label={sprintf(
-				/* translators: 1: number of files shown, 2: total number of files. */
-				_n(
-					'Showing %1$s of %2$s file',
-					'Showing %1$s of %2$s files',
-					paginationInfo.totalItems,
-					'admin-redesign-exploration',
-				),
-				formatNumber(items.length),
-				formatNumber(paginationInfo.totalItems),
-			)}
+		isLoading={isLoading}
+		label={sprintf(
+			/* translators: 1: number of files shown, 2: total number of files. */
+			_n(
+				'Showing %1$s of %2$s file',
+				'Showing %1$s of %2$s files',
+				paginationInfo.totalItems,
+				'admin-redesign-exploration',
+			),
+			formatNumber(items.length),
+			formatNumber(paginationInfo.totalItems),
+		)}
 		/>
 	);
 
 	const actionsRegion = (
 		<>
-			<UploadStatus uploads={uploads} onDismiss={dismiss} />
+			<UploadStatus uploads={uploads} onDismiss={dismiss} onRetry={retry} />
 			{!!CONFIG.classicUrl && (
 				<Button variant="tertiary" href={CONFIG.classicUrl}>
 					{__('Classic view', 'admin-redesign-exploration')}
@@ -466,10 +550,26 @@ const MediaStage = ({ coreFields, coreActions }) => {
 								onChangeSelection={setSelection}
 								onClickItem={onClickItem}
 								isItemClickable={(item) => !isUpload(item)}
-								searchLabel={__('Search media', 'admin-redesign-exploration')}
 								config={{ perPageSizes: PER_PAGE_SIZES }}
 								empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
-							/>
+							>
+								{/* DataViews' own toolbar, laid out here so the quick views can sit in it. */}
+								<div className="dataviews__view-actions admin-redesign-media__toolbar">
+									<div className="dataviews__search admin-redesign-media__toolbar-start">
+										<DataViews.Search label={__('Search media', 'admin-redesign-exploration')} />
+										<DataViews.FiltersToggle />
+										<QuickViews view={view} onChangeView={onChangeView} />
+									</div>
+									<div className="admin-redesign-media__toolbar-end">
+										<DataViews.LayoutSwitcher />
+										<DataViews.ViewConfig />
+									</div>
+								</div>
+								<DataViews.FiltersToggled className="dataviews-filters__container" />
+								<DataViews.Layout />
+								<DataViews.Footer />
+							</DataViews>
+							<LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={onLoadMore} />
 						</div>
 					)}
 

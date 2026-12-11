@@ -5,6 +5,9 @@
  * after picking a file, and the classic screen hides both inside the attachment's details. Edit
  * opens core's own attachment screen, which is where the image editor lives.
  *
+ * Attach, detach and "add to" a taxonomy work on a whole selection, which is what selecting several
+ * files is usually for.
+ *
  * Core's registered attachment actions are added after these, so an action another plugin registers
  * shows up. Its trash and restore actions are left out: an attachment is not trashed unless the
  * site defines `MEDIA_TRASH`, and this screen lists the library, not its trash. Deleting is
@@ -15,10 +18,20 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { dispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { applyFilters } from '@wordpress/hooks';
-import { copy, download, external, pencil, trash } from '@wordpress/icons';
+import {
+	category as categoryIcon,
+	copy,
+	download,
+	external,
+	link as linkIcon,
+	linkOff,
+	pencil,
+	trash,
+} from '@wordpress/icons';
 
 import ConfirmModal from '../../admin-shared/confirm-modal';
 import { formatNumber } from '../../admin-shared/format-number';
+import { AddTermsModal, AttachModal, saveEach } from './bulk-modals';
 import { CONFIG, getEditUrl } from './config';
 import { titleOf } from './fields';
 import { isUpload } from './use-uploads';
@@ -151,6 +164,7 @@ export function getDeleteAction({ onRefresh, notifySuccess, notifyError }) {
  */
 export default function getActions({ coreActions = [], onRefresh, notifySuccess, notifyError }) {
 	const isAttachment = (item) => !isUpload(item);
+	const canChange = (item) => isAttachment(item) && item?.permissions?.update !== false;
 
 	const actions = [
 		{
@@ -230,6 +244,79 @@ export default function getActions({ coreActions = [], onRefresh, notifySuccess,
 					}),
 			});
 		});
+
+	// Organising, which is what a selection of more than one file is usually for.
+	actions.push(
+		{
+			id: 'attach',
+			label: __('Attach to a post…', 'admin-redesign-exploration'),
+			icon: linkIcon,
+			supportsBulk: true,
+			modalHeader: __('Attach to a post', 'admin-redesign-exploration'),
+			isEligible: canChange,
+			RenderModal: (props) => (
+				<AttachModal
+					{...props}
+					onRefresh={onRefresh}
+					notifySuccess={notifySuccess}
+					notifyError={notifyError}
+				/>
+			),
+		},
+		{
+			id: 'detach',
+			label: __('Detach', 'admin-redesign-exploration'),
+			icon: linkOff,
+			supportsBulk: true,
+			isEligible: (item) => canChange(item) && !!item?.post,
+			callback: (items) =>
+				saveEach({
+					items,
+					changesFor: () => ({ post: 0 }),
+					successFor: (count) =>
+						sprintf(
+							/* translators: %s: number of files. */
+							_n(
+								'%s file detached.',
+								'%s files detached.',
+								count,
+								'admin-redesign-exploration',
+							),
+							formatNumber(count),
+						),
+					notifySuccess,
+					notifyError,
+					onRefresh,
+				}),
+		},
+		...CONFIG.taxonomies
+			.filter((taxonomy) => taxonomy.canAssign)
+			.map((taxonomy) => ({
+				id: `add-to-${taxonomy.restBase}`,
+				label: sprintf(
+					/* translators: %s: taxonomy name, e.g. "Categories". */
+					__('Add to %s…', 'admin-redesign-exploration'),
+					taxonomy.label,
+				),
+				icon: categoryIcon,
+				supportsBulk: true,
+				modalHeader: sprintf(
+					/* translators: %s: taxonomy name, e.g. "Categories". */
+					__('Add to %s', 'admin-redesign-exploration'),
+					taxonomy.label,
+				),
+				isEligible: canChange,
+				RenderModal: (props) => (
+					<AddTermsModal
+						{...props}
+						taxonomy={taxonomy}
+						onRefresh={onRefresh}
+						notifySuccess={notifySuccess}
+						notifyError={notifyError}
+					/>
+				),
+			})),
+	);
 
 	actions.push(getDeleteAction({ onRefresh, notifySuccess, notifyError }));
 

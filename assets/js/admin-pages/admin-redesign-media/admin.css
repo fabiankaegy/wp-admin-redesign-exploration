@@ -113,6 +113,128 @@
 	opacity: 1 !important;
 }
 
+/* --- Tiles for what is not an image ------------------------------------------------------------ */
+
+.admin-redesign-media__tile {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	position: relative;
+}
+
+.admin-redesign-media__tile :is(video, img) {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+/* A page is read, not cropped: show all of it. */
+.admin-redesign-media__tile.is-document img {
+	object-fit: contain;
+}
+
+/* What kind of file this is, for a tile that would otherwise pass for a picture. */
+.admin-redesign-media__tile-badge {
+	align-items: center;
+	background: rgb(0 0 0 / 70%);
+	border-radius: var(--wpds-border-radius-sm);
+	color: #fff;
+	display: flex;
+	font-size: var(--wpds-typography-font-size-xs);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	inset: auto auto var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-xs);
+	letter-spacing: 0.02em;
+	line-height: 1;
+	min-block-size: 20px;
+	padding: 2px 4px;
+	position: absolute;
+}
+
+.admin-redesign-media__tile-badge svg {
+	fill: currentColor;
+}
+
+/* The table's cell is too small for a badge to say anything. */
+.admin-redesign-media .dataviews-view-table .admin-redesign-media__tile-badge {
+	display: none;
+}
+
+.admin-redesign-media__attached-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.admin-redesign-media__attached-link:focus-visible {
+	color: var(--wpds-color-foreground-interactive-brand);
+	text-decoration: underline;
+}
+
+@media (hover: hover) {
+	.admin-redesign-media__attached-link:hover {
+		color: var(--wpds-color-foreground-interactive-brand);
+		text-decoration: underline;
+	}
+}
+
+/* --- Quick views, the end of the list, bulk modals --------------------------------------------- */
+
+/* The toolbar row: search and the quick views at the start, the view options at the end. */
+.admin-redesign-media__toolbar {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: space-between;
+}
+
+.admin-redesign-media__toolbar-start {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-md);
+	min-inline-size: 0;
+}
+
+.admin-redesign-media__toolbar-end {
+	align-items: center;
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media__quick-views {
+	flex: none;
+}
+
+.admin-redesign-media__quick-views .components-toggle-group-control-option-base {
+	white-space: nowrap;
+}
+
+.admin-redesign-media__load-more {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	min-block-size: 64px;
+	padding-block-end: var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__term-list {
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+	margin: 0 0 var(--wpds-dimension-gap-lg);
+	max-block-size: 320px;
+	overflow-y: auto;
+	padding: 0;
+}
+
+.admin-redesign-media__term-list legend {
+	margin-block-end: var(--wpds-dimension-gap-md);
+	padding: 0;
+}
+
 /* A tile that is still uploading: the local preview, dimmed, under its name and a progress bar. */
 .admin-redesign-media__upload {
 	align-items: center;

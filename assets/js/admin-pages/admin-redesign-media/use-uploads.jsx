@@ -15,7 +15,7 @@
 
 import apiFetch from '@wordpress/api-fetch';
 import { createBlobURL, revokeBlobURL } from '@wordpress/blob';
-import { dispatch } from '@wordpress/data';
+import { dispatch, select } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { transformAttachment, uploadMedia } from '@wordpress/media-utils';
@@ -151,24 +151,86 @@ function errorMessage(error) {
 /**
  * The files being uploaded, and a way to add more.
  *
- * An upload is `{ id, name, type, size, previewUrl, status, error, attachmentId }`, with `status`
- * one of `uploading`, `done` or `error`. A finished upload stays in the list until the caller
- * clears it, so the screen can keep its tile up until the real row has arrived to replace it.
+ * An upload is `{ id, file, name, type, size, previewUrl, status, error, attachmentId }`, with
+ * `status` one of `uploading`, `done` or `error`. A finished upload stays in the list until the
+ * caller clears it, so the screen can keep its tile up until the real row has arrived to replace
+ * it. `dismiss` drops one, cancelling it first if it is still in flight; `retry` sends a failed one
+ * again.
  *
  * @param {object}   options            Options.
  * @param {Function} options.onUploaded Called with the attachment each time a file finishes.
- * @returns {{uploads: Array<object>, addFiles: Function, dismiss: Function, clearDone: Function}} The queue.
+ * @returns {{uploads: Array<object>, addFiles: Function, dismiss: Function, retry: Function, clearDone: Function}} The queue.
  */
 export default function useUploads({ onUploaded } = {}) {
 	const [uploads, setUploads] = useState([]);
 	const onUploadedRef = useRef(onUploaded);
 	onUploadedRef.current = onUploaded;
 
+	// How to stop each upload that is in flight, by upload id.
+	const stoppers = useRef(new Map());
+
 	const patch = useCallback((id, changes) => {
 		setUploads((current) =>
 			current.map((upload) => (upload.id === id ? { ...upload, ...changes } : upload)),
 		);
 	}, []);
+
+	const startUpload = useCallback(
+		(id, file) => {
+			const succeed = (attachment) => {
+				// The server-side path reports a placeholder first; only an ID is a result.
+				if (!attachment?.id) {
+					return;
+				}
+				stoppers.current.delete(id);
+				patch(id, { status: 'done', attachmentId: attachment.id });
+				onUploadedRef.current?.(attachment);
+			};
+			// The uploader prefixes its messages with the file name, which every place that
+			// shows one already says.
+			const fail = (error) => {
+				stoppers.current.delete(id);
+				patch(id, {
+					status: 'error',
+					error: errorMessage(error).replace(`${file.name}: `, ''),
+				});
+			};
+
+			if (isClientSideProcessing) {
+				const onSuccess = ([attachment]) => succeed(attachment);
+
+				dispatch(uploadStore).addItems({ files: [file], onSuccess, onError: fail });
+
+				// The queue hands back no id, but it keeps the callback on the item, which
+				// identifies it even after a HEIC conversion has swapped the file.
+				stoppers.current.set(id, () => {
+					const item = select(uploadStore)
+						.getItems()
+						.find((entry) => entry.onSuccess === onSuccess);
+
+					if (item) {
+						// Silent: the actor asked for this, so it is not reported as a failure.
+						dispatch(uploadStore).cancelItem(item.id, new Error('cancelled'), true);
+					}
+				});
+				return;
+			}
+
+			const controller = new AbortController();
+
+			stoppers.current.set(id, () => controller.abort());
+			uploadMedia({
+				filesList: [file],
+				maxUploadFileSize: serverSettings.maxUploadFileSize,
+				signal: controller.signal,
+				onFileChange: ([attachment]) => succeed(attachment),
+				// An aborted request rejects like any other; the upload it belonged to is
+				// already gone from the list, so there is nothing to mark.
+				onError: (error) => (controller.signal.aborted ? undefined : fail(error)),
+			});
+		},
+		[patch],
+	);
 
 	const addFiles = useCallback(
 		(fileList) => {
@@ -181,6 +243,7 @@ export default function useUploads({ onUploaded } = {}) {
 				setUploads((current) => [
 					{
 						id,
+						file,
 						name: file.name,
 						type: file.type,
 						size: file.size,
@@ -193,40 +256,10 @@ export default function useUploads({ onUploaded } = {}) {
 					...current,
 				]);
 
-				const succeed = (attachment) => {
-					// The server-side path reports a placeholder first; only an ID is a result.
-					if (!attachment?.id) {
-						return;
-					}
-					patch(id, { status: 'done', attachmentId: attachment.id });
-					onUploadedRef.current?.(attachment);
-				};
-				// The uploader prefixes its messages with the file name, which every place that
-				// shows one already says.
-				const fail = (error) =>
-					patch(id, {
-						status: 'error',
-						error: errorMessage(error).replace(`${file.name}: `, ''),
-					});
-
-				if (isClientSideProcessing) {
-					dispatch(uploadStore).addItems({
-						files: [file],
-						onSuccess: ([attachment]) => succeed(attachment),
-						onError: fail,
-					});
-					return;
-				}
-
-				uploadMedia({
-					filesList: [file],
-					maxUploadFileSize: serverSettings.maxUploadFileSize,
-					onFileChange: ([attachment]) => succeed(attachment),
-					onError: fail,
-				});
+				startUpload(id, file);
 			});
 		},
-		[patch],
+		[startUpload],
 	);
 
 	const remove = useCallback((predicate) => {
@@ -241,7 +274,35 @@ export default function useUploads({ onUploaded } = {}) {
 		});
 	}, []);
 
-	const dismiss = useCallback((id) => remove((upload) => upload.id === id), [remove]);
+	// Drop one upload from the list. If it is still in flight, that is a cancel: the request or
+	// the queue item is stopped first.
+	const dismiss = useCallback(
+		(id) => {
+			stoppers.current.get(id)?.();
+			stoppers.current.delete(id);
+			remove((upload) => upload.id === id);
+		},
+		[remove],
+	);
+
+	// Send a failed file again, in place, keeping its tile and its position in the list.
+	const uploadsRef = useRef(uploads);
+	uploadsRef.current = uploads;
+
+	const retry = useCallback(
+		(id) => {
+			const upload = uploadsRef.current.find((entry) => entry.id === id);
+
+			if (upload?.status !== 'error') {
+				return;
+			}
+
+			patch(id, { status: 'uploading', error: '' });
+			startUpload(id, upload.file);
+		},
+		[patch, startUpload],
+	);
+
 	const clearDone = useCallback(() => remove((upload) => upload.status === 'done'), [remove]);
 
 	// Leaving while a file is in flight loses it, and with client-side processing it can also
@@ -261,8 +322,8 @@ export default function useUploads({ onUploaded } = {}) {
 	}, [isUploading]);
 
 	return useMemo(
-		() => ({ uploads, addFiles, dismiss, clearDone, isUploading }),
-		[uploads, addFiles, dismiss, clearDone, isUploading],
+		() => ({ uploads, addFiles, dismiss, retry, clearDone, isUploading }),
+		[uploads, addFiles, dismiss, retry, clearDone, isUploading],
 	);
 }
 

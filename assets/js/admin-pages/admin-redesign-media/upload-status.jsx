@@ -9,17 +9,19 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Button, Dropdown, Spinner } from '@wordpress/components';
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { Icon, caution, check, closeSmall } from '@wordpress/icons';
+import { Icon, caution, check, closeSmall, rotateRight as retryIcon } from '@wordpress/icons';
 
 import { formatNumber } from '../../admin-shared/format-number';
 
 /**
  * @param {object}   props           Component props.
  * @param {Array}    props.uploads   The uploads.
- * @param {Function} props.onDismiss Called with an upload's id to drop it from the list.
+ * @param {Function} props.onDismiss Called with an upload's id to drop it from the list, which
+ * cancels it if it is still uploading.
+ * @param {Function} props.onRetry   Called with a failed upload's id to send it again.
  * @returns {object|null} The button, or nothing when there is nothing to report.
  */
-export default function UploadStatus({ uploads, onDismiss }) {
+export default function UploadStatus({ uploads, onDismiss, onRetry }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const failed = uploads.filter((upload) => upload.status === 'error');
 	const active = uploads.filter((upload) => upload.status === 'uploading');
@@ -33,7 +35,16 @@ export default function UploadStatus({ uploads, onDismiss }) {
 		seenFailures.current = failed.length;
 	}, [failed.length]);
 
-	if (!active.length && !failed.length) {
+	// With nothing left to report the button goes away; the next upload starts with its list
+	// closed rather than inheriting "open" from the last one.
+	const isIdle = !active.length && !failed.length;
+	useEffect(() => {
+		if (isIdle) {
+			setIsOpen(false);
+		}
+	}, [isIdle]);
+
+	if (isIdle) {
 		return null;
 	}
 
@@ -79,8 +90,20 @@ export default function UploadStatus({ uploads, onDismiss }) {
 							{upload.status === 'error' && (
 								<Button
 									size="small"
+									icon={retryIcon}
+									label={__('Try again', 'admin-redesign-exploration')}
+									onClick={() => onRetry(upload.id)}
+								/>
+							)}
+							{upload.status !== 'done' && (
+								<Button
+									size="small"
 									icon={closeSmall}
-									label={__('Dismiss', 'admin-redesign-exploration')}
+									label={
+										upload.status === 'uploading'
+											? __('Cancel upload', 'admin-redesign-exploration')
+											: __('Dismiss', 'admin-redesign-exploration')
+									}
 									onClick={() => onDismiss(upload.id)}
 								/>
 							)}

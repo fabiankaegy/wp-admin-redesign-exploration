@@ -1,8 +1,8 @@
 /**
- * One page of the library, read through core's own entity store.
+ * The library, read a batch at a time through core's own entity store.
  *
- * The view becomes a `/wp/v2/media` query: search, sort, pagination and every filter run on the
- * server, so the totals are exact and a library of any size costs one page per request. Because the
+ * The view becomes a `/wp/v2/media` query: search, sort and every filter run on the server, so the
+ * totals are exact and a library of any size costs one batch per request. Because the
  * records live in core-data, an edit made in the details panel shows in the grid without a re-read,
  * and a record another screen changed is already current here.
  */
@@ -45,7 +45,6 @@ export function viewToQuery(view) {
 	const query = {
 		context: 'edit',
 		_embed: 'author,wp:attached-to',
-		page: view.page ?? 1,
 		per_page: Math.min(view.perPage ?? 48, CONFIG.perPageMax),
 		orderby: SORTABLE.includes(view.sort?.field) ? view.sort.field : 'date',
 		order: view.sort?.direction ?? 'desc',
@@ -95,36 +94,87 @@ export function viewToQuery(view) {
 /**
  * The attachments for a view, with what the actor may do to each.
  *
- * While a new page loads the previous one stays on screen: a grid that empties and refills on every
- * keystroke in the search box is harder to read than one that updates in place.
+ * The library loads in batches rather than pages: `batches` says how many to show, and each is its
+ * own `/wp/v2/media` request that core-data caches, so growing the list by one costs one request
+ * and going back to a list already scrolled through costs none.
  *
- * @param {object} view DataViews view.
- * @returns {{items: Array<object>, paginationInfo: object, isLoading: boolean, hasLoaded: boolean, error: boolean, refresh: Function}} The page.
+ * While the first batch of a new query loads, the previous list stays on screen: a grid that empties
+ * and refills on every keystroke in the search box is harder to read than one that updates in
+ * place.
+ *
+ * @param {object} view    DataViews view.
+ * @param {number} batches How many batches to show.
+ * @returns {{items: Array<object>, totalItems: number, hasMore: boolean, isLoading: boolean, isLoadingMore: boolean, hasLoaded: boolean, error: boolean, refresh: Function}} The list.
  */
-export default function useMedia(view) {
+export default function useMedia(view, batches = 1) {
 	const query = useMemo(() => viewToQuery(view), [view]);
 
-	const { records, hasResolved, isResolving, status, totalItems, totalPages } = useEntityRecords(
-		'postType',
-		'attachment',
-		query,
+	// A flat list of what the selectors returned, so the hook's own shallow comparison sees an
+	// equal value while nothing has changed: one records array per batch, then the total, then
+	// whether the first batch and whether every batch has an answer yet, then whether any failed.
+	const selected = useSelect(
+		(select) => {
+			const store = select(coreStore);
+			const pages = [];
+			let failed = false;
+			let hasAll = true;
+
+			for (let page = 1; page <= batches; page += 1) {
+				const args = ['postType', 'attachment', { ...query, page }];
+
+				pages.push(store.getEntityRecords(...args));
+				failed ||= !!store.getResolutionError?.('getEntityRecords', args);
+				// Every batch, not just the last: they are separate requests and can answer
+				// out of order.
+				hasAll &&= store.hasFinishedResolution('getEntityRecords', args);
+			}
+
+			const first = ['postType', 'attachment', { ...query, page: 1 }];
+
+			return [
+				...pages,
+				store.getEntityRecordsTotalItems(...first) ?? null,
+				store.hasFinishedResolution('getEntityRecords', first),
+				hasAll,
+				failed,
+			];
+		},
+		[query, batches],
 	);
+
+	const pages = selected.slice(0, batches);
+	const [totalItems, hasFirst, hasAll, failed] = selected.slice(batches);
 
 	const shown = useRef(EMPTY);
 	const hasLoaded = useRef(false);
 
-	if (records) {
-		shown.current = records;
+	const current = useMemo(() => {
+		// Batches arrive in order; stop at the first one still on its way.
+		const records = [];
+
+		for (const page of pages) {
+			if (!page) {
+				break;
+			}
+			records.push(...page);
+		}
+
+		return records;
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `pages` is a fresh slice of `selected` every render.
+	}, [selected]);
+
+	if (hasFirst) {
+		shown.current = current;
 		hasLoaded.current = true;
 	}
 
-	const current = records ?? shown.current;
+	const records = hasFirst ? current : shown.current;
 
 	// Core's registered actions read `item.permissions` to decide whether they apply to a row.
 	// Selected as one string, so the hook returns an equal value while nothing has changed.
 	const permissionKey = useSelect(
 		(select) =>
-			current
+			records
 				.map(({ id }) =>
 					['update', 'delete']
 						.map((action) =>
@@ -139,35 +189,39 @@ export default function useMedia(view) {
 						.join(''),
 				)
 				.join(','),
-		[current],
+		[records],
 	);
 
 	const items = useMemo(() => {
 		const permissions = permissionKey.split(',');
 
-		return current.map((record, index) => ({
+		return records.map((record, index) => ({
 			...record,
 			permissions: {
 				update: permissions[index]?.[0] === '1',
 				delete: permissions[index]?.[1] === '1',
 			},
 		}));
-	}, [current, permissionKey]);
+	}, [records, permissionKey]);
 
 	const { invalidateResolutionForStoreSelector } = useDispatch(coreStore);
 
-	// Every cached page, not just this one: an upload or a delete shifts all of them.
+	// Every cached batch, not just these: an upload or a delete shifts all of them.
 	const refresh = useCallback(
 		() => invalidateResolutionForStoreSelector('getEntityRecords'),
 		[invalidateResolutionForStoreSelector],
 	);
 
+	const total = totalItems ?? 0;
+
 	return {
 		items,
-		paginationInfo: { totalItems: totalItems ?? 0, totalPages: totalPages ?? 1 },
-		isLoading: !hasResolved || isResolving,
+		totalItems: total,
+		hasMore: hasFirst && hasAll && items.length < total,
+		isLoading: !hasFirst,
+		isLoadingMore: hasFirst && !hasAll,
 		hasLoaded: hasLoaded.current,
-		error: status === 'ERROR',
+		error: failed,
 		refresh,
 	};
 }

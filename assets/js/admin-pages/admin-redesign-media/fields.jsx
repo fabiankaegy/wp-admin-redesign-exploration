@@ -7,7 +7,7 @@
  * that registry, so a field another plugin registers for attachments is a column and a form control
  * here with no code.
  *
- * What is added is what the registry does not have: a filter for the kind of file, a filter for
+ * What is added is what the registry does not have: a Format column, a filter for the kind of file, a filter for
  * attached or not, a field per taxonomy registered on attachments, and a form control per labelled
  * meta key.
  */
@@ -16,11 +16,12 @@ import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { applyFilters } from '@wordpress/hooks';
 import { BaseControl, ProgressBar } from '@wordpress/components';
-import { Icon, caution, file as fileIcon } from '@wordpress/icons';
-import { addQueryArgs } from '@wordpress/url';
+import { Icon, caution, file as fileIcon, video as videoIcon } from '@wordpress/icons';
+import { addQueryArgs, getFilename } from '@wordpress/url';
 
+import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
-import { CONFIG, KIND_ELEMENTS, getMetaEntries, kindOf } from './config';
+import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -59,6 +60,97 @@ function UploadThumbnail({ item }) {
 			</div>
 		</div>
 	);
+}
+
+/**
+ * A video's tile: its first frame, and the video itself while the pointer is over it.
+ *
+ * Core's thumbnail draws a generic icon for a video, which makes ten videos ten identical tiles.
+ * `preload="metadata"` with a time fragment gets the browser to fetch just enough to paint a frame,
+ * so a screen of videos does not download them. Hovering plays it muted, which is how a clip is
+ * told from its neighbour without opening either.
+ *
+ * @param {object} props      Component props.
+ * @param {object} props.item Attachment.
+ * @returns {object} The tile.
+ */
+function VideoThumbnail({ item }) {
+	return (
+		<span className="admin-redesign-media__tile">
+			<video
+				src={`${item.source_url}#t=0.1`}
+				muted
+				loop
+				playsInline
+				preload="metadata"
+				tabIndex={-1}
+				aria-hidden="true"
+				onMouseEnter={(event) => {
+					// Refused when the browser will not autoplay; the still frame stands.
+					event.currentTarget.play()?.catch(() => {});
+				}}
+				onMouseLeave={(event) => {
+					event.currentTarget.pause();
+					event.currentTarget.currentTime = 0.1;
+				}}
+			/>
+			<span className="admin-redesign-media__tile-badge">
+				<Icon icon={videoIcon} size={16} />
+			</span>
+		</span>
+	);
+}
+
+/**
+ * The preview image WordPress generated for a file that is not an image, such as the first page of
+ * a PDF, or an empty string when it made none.
+ *
+ * @param {object} item Attachment.
+ * @returns {string} Image URL.
+ */
+function generatedPreviewUrl(item) {
+	const sizes = item?.media_details?.sizes ?? {};
+
+	return (
+		sizes.medium?.source_url ||
+		sizes.thumbnail?.source_url ||
+		sizes.large?.source_url ||
+		sizes.full?.source_url ||
+		''
+	);
+}
+
+/**
+ * A document's tile: the page WordPress rendered for it, marked with its format so it is not taken
+ * for a picture.
+ *
+ * @param {object} props      Component props.
+ * @param {object} props.item Attachment.
+ * @returns {object} The tile.
+ */
+function DocumentThumbnail({ item }) {
+	return (
+		<span className="admin-redesign-media__tile is-document">
+			<img src={generatedPreviewUrl(item)} alt="" loading="lazy" />
+			<span className="admin-redesign-media__tile-badge">{formatOf(item)}</span>
+		</span>
+	);
+}
+
+/**
+ * A file's format as people say it: the extension of its file name, in capitals.
+ *
+ * Not the MIME type, which reads `application/vnd.openxmlformats-officedocument…` for a Word file
+ * and `image/jpeg` for what everyone calls a JPG.
+ *
+ * @param {object} item Attachment.
+ * @returns {string} Format, or an empty string for a file with no extension.
+ */
+export function formatOf(item) {
+	const name = getFilename(item?.source_url ?? '') ?? '';
+	const dot = name.lastIndexOf('.');
+
+	return dot > 0 ? name.slice(dot + 1).toUpperCase() : '';
 }
 
 /**
@@ -174,8 +266,24 @@ export default function getFields({ coreFields = [] } = {}) {
 
 			return {
 				...field,
-				render: (props) =>
-					isUpload(props.item) ? <UploadThumbnail {...props} /> : <Render {...props} />,
+				render: (props) => {
+					const { item } = props;
+					const type = String(item?.mime_type ?? '').split('/')[0];
+
+					if (isUpload(item)) {
+						return <UploadThumbnail {...props} />;
+					}
+
+					if (type === 'video') {
+						return <VideoThumbnail item={item} />;
+					}
+
+					if (type !== 'image' && generatedPreviewUrl(item)) {
+						return <DocumentThumbnail item={item} />;
+					}
+
+					return <Render {...props} />;
+				},
 			};
 		}
 
@@ -184,9 +292,25 @@ export default function getFields({ coreFields = [] } = {}) {
 		if (field.id === 'attached_to' && field.Edit) {
 			const Edit = field.Edit;
 
+			const Render = field.render;
+
 			return withoutUploads({
 				...field,
 				enableSorting: false,
+				// A link to the post, so "where is this used" is one click from the row.
+				render: (props) =>
+					props.item?.post && Render ? (
+						<a
+							className="admin-redesign-media__attached-link"
+							href={getEditUrl(props.item.post)}
+							onClick={stopRowInteraction}
+							onKeyDown={stopRowInteraction}
+						>
+							<Render {...props} />
+						</a>
+					) : (
+						!!Render && <Render {...props} />
+					),
 				Edit: (props) => (
 					<BaseControl
 						__nextHasNoMarginBottom
@@ -229,6 +353,15 @@ export default function getFields({ coreFields = [] } = {}) {
 			// anybody does in a library with both.
 			filterBy: { operators: ['isAny'], isPrimary: true },
 			getValue: ({ item }) => kindOf(item?.mime_type),
+		},
+		{
+			id: 'format',
+			type: 'text',
+			label: __('Format', 'admin-redesign-exploration'),
+			enableSorting: false,
+			filterBy: false,
+			getValue: ({ item }) => formatOf(item),
+			render: ({ item }) => (isUpload(item) ? null : formatOf(item) || '—'),
 		},
 		{
 			id: ATTACHED_FIELD,
