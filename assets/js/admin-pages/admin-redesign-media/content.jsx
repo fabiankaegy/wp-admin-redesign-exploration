@@ -139,6 +139,108 @@ function useGridColumns(ref, previewSize, layoutType) {
 }
 
 /**
+ * How long the details panel takes to leave. Matches the exit transition in `admin.css`, with a
+ * little slack: the panel is unmounted when this runs out.
+ */
+const DETAILS_EXIT_MS = 180;
+
+/**
+ * Whether the details panel is open, and a way to change that.
+ *
+ * Only the components that draw the panel and its toggle call this. The library does not, on
+ * purpose: opening the panel must not re-render a grid of images, which is what made the toggle
+ * respond late.
+ *
+ * @returns {[boolean, Function]} The state and its setter.
+ */
+function useDetailsOpen() {
+	const isOpen = useSelect(
+		(select) => select(preferencesStore).get(PREFERENCES_SCOPE, DETAILS_PREFERENCE) !== false,
+		[],
+	);
+	const { set } = useDispatch(preferencesStore);
+	const setOpen = useCallback(
+		(next) => set(PREFERENCES_SCOPE, DETAILS_PREFERENCE, next),
+		[set],
+	);
+
+	return [isOpen, setOpen];
+}
+
+/**
+ * The header button that opens and closes the details panel.
+ *
+ * @returns {object} The button.
+ */
+const DetailsToggle = () => {
+	const [isOpen, setOpen] = useDetailsOpen();
+
+	return (
+		<Button
+			icon={drawerRight}
+			label={
+				isOpen
+					? __('Hide details', 'admin-redesign-exploration')
+					: __('Show details', 'admin-redesign-exploration')
+			}
+			isPressed={isOpen}
+			onClick={() => setOpen(!isOpen)}
+		/>
+	);
+};
+
+/**
+ * The two panels: the library, and the details beside it while they are open.
+ *
+ * `library` and `details` arrive as elements the stage has already created, so a change of the
+ * open state re-renders this component and nothing inside the library.
+ *
+ * Closing keeps the details mounted for the length of their exit, marked `closing`: the library
+ * takes the full width at once and the panel leaves over it. Reopening during that time just
+ * turns it around.
+ *
+ * @param {object} props         Component props.
+ * @param {object} props.library The library panel.
+ * @param {object} props.details The details panel.
+ * @returns {object} The panels.
+ */
+const Panels = ({ library, details }) => {
+	const [isOpen] = useDetailsOpen();
+	// Stays true for the length of the exit after `isOpen` has gone false.
+	const [isMounted, setIsMounted] = useState(isOpen);
+
+	useEffect(() => {
+		if (isOpen) {
+			setIsMounted(true);
+			return undefined;
+		}
+
+		const timer = setTimeout(() => setIsMounted(false), DETAILS_EXIT_MS);
+
+		return () => clearTimeout(timer);
+	}, [isOpen]);
+
+	let state = 'closed';
+
+	if (isOpen) {
+		state = 'open';
+	} else if (isMounted) {
+		state = 'closing';
+	}
+
+	return (
+		// Two elements, because a container query cannot restyle the container it measures: the
+		// outer one is measured, the inner one is the grid that changes shape when it is narrow.
+		<div className="admin-redesign-media">
+			<div className="admin-redesign-media__panels" data-details={state}>
+				{library}
+				{state !== 'closed' && details}
+			</div>
+		</div>
+	);
+};
+
+/**
  * The "Add media" button: a file input behind a button.
  *
  * @param {object}   props          Component props.
@@ -207,10 +309,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	const { items, paginationInfo, isLoading, hasLoaded, error, refresh } = useMedia(view);
 	const { uploads, addFiles, dismiss, clearDone } = useUploads({ onUploaded: refresh });
 
-	const isDetailsOpen = useSelect(
-		(select) => select(preferencesStore).get(PREFERENCES_SCOPE, DETAILS_PREFERENCE) !== false,
-		[],
-	);
+	// Written here, read elsewhere: see `useDetailsOpen` for why the stage does not subscribe.
 	const { set: setPreference } = useDispatch(preferencesStore);
 	const setDetailsOpen = useCallback(
 		(isOpen) => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen),
@@ -327,98 +426,79 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			)}
 			<HeaderActionsSlot />
 			{canUpload() && <AddMediaButton onFiles={addFiles} />}
-			<Button
-				icon={drawerRight}
-				label={
-					isDetailsOpen
-						? __('Hide details', 'admin-redesign-exploration')
-						: __('Show details', 'admin-redesign-exploration')
-				}
-				isPressed={isDetailsOpen}
-				onClick={() => setDetailsOpen(!isDetailsOpen)}
-			/>
+			<DetailsToggle />
 		</>
 	);
 
-	return (
-		// Two elements, because a container query cannot restyle the container it measures: the
-		// outer one is measured, the inner one is the grid that changes shape when it is narrow.
-		<div className="admin-redesign-media">
-			<div
-				className={
-					isDetailsOpen
-						? 'admin-redesign-media__panels has-details'
-						: 'admin-redesign-media__panels'
-				}
+	const library = (
+		<div className="admin-redesign-media__library">
+			<AdminPageLayout
+				title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
+				subtitle={subtitle}
+				actions={actionsRegion}
+				// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
+				// would otherwise double up with it (see boot-layout.css).
+				contentClassName="admin-redesign-boot-content--flush"
 			>
-			<div className="admin-redesign-media__library">
-				<AdminPageLayout
-					title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
-					subtitle={subtitle}
-					actions={actionsRegion}
-					// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
-					// would otherwise double up with it (see boot-layout.css).
-					contentClassName="admin-redesign-boot-content--flush"
-				>
-					<div className="admin-redesign">
-						{error && (
-							<div className="admin-redesign__no-results">
-								<h2>{__('The library could not be loaded', 'admin-redesign-exploration')}</h2>
-								<Button variant="secondary" onClick={refresh}>
-									{__('Try again', 'admin-redesign-exploration')}
-								</Button>
-							</div>
-						)}
+				<div className="admin-redesign">
+					{error && (
+						<div className="admin-redesign__no-results">
+							<h2>{__('The library could not be loaded', 'admin-redesign-exploration')}</h2>
+							<Button variant="secondary" onClick={refresh}>
+								{__('Try again', 'admin-redesign-exploration')}
+							</Button>
+						</div>
+					)}
 
-						{!error && (
-							<div className="admin-redesign__records" ref={recordsRef}>
-								<DataViews
-									data={data}
-									fields={fields}
-									view={view}
-									onChangeView={onChangeView}
-									actions={actions}
-									defaultLayouts={defaultLayouts}
-									paginationInfo={paginationInfo}
-									isLoading={isLoading && !hasLoaded}
-									getItemId={(item) => String(item.id)}
-									selection={selection}
-									onChangeSelection={setSelection}
-									onClickItem={onClickItem}
-									isItemClickable={(item) => !isUpload(item)}
-									searchLabel={__('Search media', 'admin-redesign-exploration')}
-									config={{ perPageSizes: PER_PAGE_SIZES }}
-									empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
-								/>
-							</div>
-						)}
+					{!error && (
+						<div className="admin-redesign__records" ref={recordsRef}>
+							<DataViews
+								data={data}
+								fields={fields}
+								view={view}
+								onChangeView={onChangeView}
+								actions={actions}
+								defaultLayouts={defaultLayouts}
+								paginationInfo={paginationInfo}
+								isLoading={isLoading && !hasLoaded}
+								getItemId={(item) => String(item.id)}
+								selection={selection}
+								onChangeSelection={setSelection}
+								onClickItem={onClickItem}
+								isItemClickable={(item) => !isUpload(item)}
+								searchLabel={__('Search media', 'admin-redesign-exploration')}
+								config={{ perPageSizes: PER_PAGE_SIZES }}
+								empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
+							/>
+						</div>
+					)}
 
-						<PageExtrasSlot />
-					</div>
-				</AdminPageLayout>
+					<PageExtrasSlot />
+				</div>
+			</AdminPageLayout>
 
-				{canUpload() && (
-					<DropZone
-						label={__('Drop files to upload', 'admin-redesign-exploration')}
-						onFilesDrop={addFiles}
-					/>
-				)}
-			</div>
-
-			{isDetailsOpen && (
-				<DetailsPanel
-					selected={selected}
-					fields={fields}
-					onClose={() => setDetailsOpen(false)}
-					onRefresh={refresh}
-					onDeleted={onDeleted}
-					notifySuccess={notifySuccess}
-					notifyError={notifyError}
+			{canUpload() && (
+				<DropZone
+					label={__('Drop files to upload', 'admin-redesign-exploration')}
+					onFilesDrop={addFiles}
 				/>
 			)}
-			</div>
 		</div>
 	);
+
+	const details = (
+		<DetailsPanel
+			selected={selected}
+			fields={fields}
+			onClose={() => setDetailsOpen(false)}
+			onRefresh={refresh}
+			onDeleted={onDeleted}
+			notifySuccess={notifySuccess}
+			notifyError={notifyError}
+		/>
+	);
+
+	return <Panels library={library} details={details} />;
 };
 
 /**
