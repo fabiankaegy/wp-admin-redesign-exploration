@@ -40,6 +40,9 @@ import '@wordpress/dataviews/build-style/style.css';
 
 const CONFIG = window.adminRedesignCoreSettings ?? {};
 const IS_CLASSIC = CONFIG.saveMode === 'classic';
+// A screen with nothing to save (Available Tools): no REST record, no save bar.
+const IS_STATIC = CONFIG.saveMode === 'none';
+const IS_LOCAL = IS_CLASSIC || IS_STATIC;
 const FIELDS = list(CONFIG.fields);
 
 const DATAFORM_FIELDS = FIELDS.map(toDataFormField);
@@ -64,7 +67,7 @@ const SETTINGS_ERRORS = [
 
 const CoreSettingsStage = () => {
 	const { record, hasResolved, isRestDirty } = useSelect((select) => {
-		if (IS_CLASSIC) {
+		if (IS_LOCAL) {
 			return { record: null, hasResolved: true, isRestDirty: false };
 		}
 
@@ -93,7 +96,7 @@ const CoreSettingsStage = () => {
 	const onLegacyChange = useCallback(() => setIsLegacyDirty(true), []);
 
 	const formData = useMemo(() => {
-		if (IS_CLASSIC) {
+		if (IS_LOCAL) {
 			return classicValues;
 		}
 
@@ -192,7 +195,11 @@ const CoreSettingsStage = () => {
 					: CONFIG.description
 			}
 			actions={<ClassicViewLink url={CONFIG.classicUrl} />}
-			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} label={CONFIG.saveLabel} hint={CONFIG.saveHint} />}
+			footer={
+				IS_STATIC ? null : (
+					<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} label={CONFIG.saveLabel} hint={CONFIG.saveHint} />
+				)
+			}
 		>
 			<div ref={stageRef} className="admin-redesign-core-settings">
 				<AdoptedNotices legacyElementId={CONFIG.legacyElementId} />
@@ -210,7 +217,7 @@ const CoreSettingsStage = () => {
 					)}
 				/>
 				<ErrorSummary invalid={invalidControls} />
-				{hasResolved && (IS_CLASSIC || record) ? (
+				{hasResolved && (IS_LOCAL || record) ? (
 					<SchemaSections
 						sections={SECTIONS}
 						fields={DATAFORM_FIELDS}

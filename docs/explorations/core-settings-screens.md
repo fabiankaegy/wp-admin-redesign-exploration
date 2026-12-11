@@ -189,3 +189,13 @@ Two screens save differently:
 
 So the verdict for those two changes from "not worth it" to "cheap once the base exists". Neither needed anything new.
 
+
+### Beyond Settings: Users, Comments and Tools
+
+The same in-place approach now covers more of core's screens. `AbstractInPlaceScreen` holds what any of them needs: taking over on `load-{file}`, the title and menu globals, falling through on POST, `?classic=1` or a request the screen does not handle, and the config payload. The Settings base builds on it.
+
+- **Lists:** Users and Comments are DataViews over core's REST collections (`/wp/v2/users`, `/wp/v2/comments`), paged and filtered on the server, with the classic screens' views and counts. Columns and row links plugins add to the classic lists come from those lists' own filters. Plugins often add them only when `is_admin()` is true, so they're fetched through admin-ajax for the rows on screen (`use-row-extras.js`, `RowLinks`).
+- **Forms that plugins extend:** Profile, Edit User and Add User save through core's own forms and handlers, as Permalinks does. Plugin output from `show_user_profile`, `personal_options` and `user_new_form` is printed into that form and split into sections at its headings (`LegacySection::render_split()`). A save with errors comes back to the boot page through a one-minute transient, with each error under its field (DataForm `validity`) and the values kept.
+- **Tools:** Export writes its choices into core's GET form to `export.php`, so core still builds the download. Available Tools reads its sections from the Tools menu, so plugin tools appear too.
+
+Still classic: Dashboard, Updates, Add Plugin and Add Theme, Site Health, the personal data request lists, Import, and the theme and plugin file editors.

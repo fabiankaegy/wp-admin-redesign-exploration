@@ -209,6 +209,13 @@ class Constants {
 	public const SCREEN_OPTIONS_PRIVACY = 'options_privacy';
 
 	/**
+	 * Settings record key for Tools → Available Tools.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_TOOLS = 'tools';
+
+	/**
 	 * Settings record key for Tools → Export.
 	 *
 	 * @var string

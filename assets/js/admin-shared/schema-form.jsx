@@ -337,10 +337,16 @@ export const SchemaSections = ({ sections, fields, data, onChange, validity, ren
 					/>
 				)}
 				{list(section.actions).map((action) => (
-					<div key={action.form ?? action.label} className="admin-redesign-core-settings__action">
-						<Button variant="secondary" onClick={() => document.getElementById(action.form)?.submit()}>
-							{action.label}
-						</Button>
+					<div key={action.form ?? action.href ?? action.label} className="admin-redesign-core-settings__action">
+						{action.href ? (
+							<Button variant="secondary" href={action.href}>
+								{action.label}
+							</Button>
+						) : (
+							<Button variant="secondary" onClick={() => document.getElementById(action.form)?.submit()}>
+								{action.label}
+							</Button>
+						)}
 					</div>
 				))}
 				{renderExtra?.(section)}
