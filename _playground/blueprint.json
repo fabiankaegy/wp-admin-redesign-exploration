@@ -29,7 +29,7 @@
 			"step": "installPlugin",
 			"pluginData": {
 				"resource": "url",
-				"url": "https://github-proxy.com/proxy/?repo=fabiankaegy/wp-admin-redesign-exploration&branch=main"
+				"url": "https://github-proxy.com/proxy/?repo=fabiankaegy/wp-admin-redesign-exploration&branch=built"
 			}
 		}
 	]

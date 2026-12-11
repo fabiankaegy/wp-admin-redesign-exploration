@@ -1,1 +1,0 @@
-var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignList?.pageTitle||e(`All items`,`admin-redesign-exploration`)};export{t as route};

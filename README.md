@@ -11,12 +11,16 @@ An exploration of what wp-admin could feel like on the WordPress design system. 
 
 ## Installation
 
-Download the repository as a zip and upload it under Plugins → Add Plugin, or clone it into `wp-content/plugins/`. The built assets in `dist/` are committed, so there is nothing to build to try it.
+Install from the `built` branch, which has the compiled assets. A GitHub Action builds `main` on every push and commits the result there.
+
+Download [built.zip](https://github.com/fabiankaegy/wp-admin-redesign-exploration/archive/refs/heads/built.zip) and upload it under Plugins → Add Plugin, or clone the branch into `wp-content/plugins/`:
 
 ```bash
 cd wp-content/plugins
-git clone https://github.com/fabiankaegy/wp-admin-redesign-exploration.git admin-redesign-exploration
+git clone --branch built --single-branch https://github.com/fabiankaegy/wp-admin-redesign-exploration.git admin-redesign-exploration
 ```
+
+`main` holds the source only, without `dist/`; run `npm run build` to use it directly.
 
 ## Requirements
 
@@ -2545,8 +2549,12 @@ npm run wp-env start   # a local WordPress with the plugin active
 The build is Vite+ (`vp`) through `@10up/wp-vite-plugins`. See
 [`assets/js/README.md`](assets/js/README.md) for how the boot pages are wired, why one built
 list bundle serves every registered post type and one terms bundle every taxonomy, and why
-`loader.js` is generated rather than authored. Commit `dist/` with your change, so the Playground
-demo and a zip download keep working.
+`loader.js` is generated rather than authored.
+
+`dist/` is not committed. `.github/workflows/build.yml` builds every pull request, and on a push to
+`main` it runs `bin/package.sh` and commits the installable plugin to the `built` branch, which the
+Playground blueprint and the zip download use. Run `npm run build && bin/package.sh <dir>` to get
+the same package locally.
 
 The plugin has no PHP dependencies: `admin-redesign-exploration.php` registers a PSR-4 autoloader
 for `AdminRedesign\` → `src/`, and `src/Core/PluginCore.php` lists every module it boots.
