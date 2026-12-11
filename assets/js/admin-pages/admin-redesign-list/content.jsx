@@ -17,7 +17,7 @@
  */
 
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useState, useMemo, useCallback, useEffect } from '@wordpress/element';
+import { useState, useMemo, useCallback, useEffect, flushSync } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
 import { Button, Notice, SlotFillProvider, Spinner } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
@@ -97,6 +97,23 @@ const EmptyState = ({ isFiltered }) => {
 const withEditParam = (search, id) =>
 	id === undefined || id === '' ? search : { ...search, edit: Number(id) };
 
+/**
+ * Apply a state change as a view transition, where the browser has them and motion is welcome.
+ *
+ * @param {Function} update The state change. Flushed synchronously, so the transition captures
+ *                          the page before and after it.
+ */
+function transition(update) {
+	const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+	if (reduced || typeof document.startViewTransition !== 'function') {
+		update();
+		return;
+	}
+
+	document.startViewTransition(() => flushSync(update));
+}
+
 const ListStage = ({ coreActions }) => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them
@@ -134,7 +151,16 @@ const ListStage = ({ coreActions }) => {
 			 */
 			const resolved = withLevels(typeof nextView === 'function' ? nextView(view) : nextView);
 
-			setView(resolved);
+			/*
+			 * Into or out of the split view the page changes shape, so the change animates: the
+			 * frame shrinks into the list's panel and the preview slides in beside it (see
+			 * admin.css). Any other view change applies at once.
+			 */
+			if (hasSplitPreview(resolved.type) !== hasSplitPreview(view.type)) {
+				transition(() => setView(resolved));
+			} else {
+				setView(resolved);
+			}
 
 			/*
 			 * Fire-and-forget: the view state is already set, and the URL update is for
