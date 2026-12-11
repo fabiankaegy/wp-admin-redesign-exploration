@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>e(`Admin DataViews Settings`,`admin-redesign-exploration`)};export{t as route};

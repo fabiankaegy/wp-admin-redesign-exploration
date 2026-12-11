@@ -4,7 +4,7 @@
 	"login": true,
 	"preferredVersions": {
 		"php": "latest",
-		"wp": "6.9"
+		"wp": "latest"
 	},
 	"features": {
 		"networking": true

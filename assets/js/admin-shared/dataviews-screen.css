@@ -1,0 +1,171 @@
+/**
+ * The chrome every DataViews list screen in this plugin shares.
+ *
+ * Extracted from the post list's own stylesheet when the term screens
+ * needed the identical thing: the flex column that lets the records
+ * region scroll instead of the document, the two cells that behave like
+ * a link but are not one (the row's title, and the parent that filters),
+ * the empty state, the confirm modal, and the row-actions visibility
+ * override.
+ *
+ * Each page's CSS is folded into its OWN `content.css` — only one screen
+ * is ever on a page — so this file is about one definition per rule, not
+ * about bytes on the wire.
+ *
+ * What deliberately stayed behind: anything about a post. Status pills,
+ * the taxonomy cell, meta subtypes and thumbnails belong to the post
+ * list, and a term screen has no use for them.
+ *
+ * Two things to know before editing, both inherited from the list
+ * screen:
+ *
+ * 1. DataViews' own CSS is injected as an inline style element at
+ *    script-module EVALUATION time, i.e. after every classic stylesheet,
+ *    so cascade order cannot be relied on. Overrides here match or
+ *    exceed the specificity of the actual selector they are fighting,
+ *    rather than assuming they load later.
+ * 2. Responsiveness is container queries, not media queries: collapsing
+ *    the admin menu changes the width available to this region without
+ *    changing the viewport at all. The container root is
+ *    `.admin-redesign-boot-content`.
+ */
+
+/* Screen layout --------------------------------------------------------- */
+
+/* `min-height`, not `flex: 1`. The screen root's parent
+ * (`.admin-redesign-boot-content`) is a scroll container, NOT a
+ * flex container — it is `flex: 1` inside the page shell and `overflow-y:
+ * auto` in its own right — so `flex: 1` here had nothing to grow against
+ * and the screen collapsed to its content. On a short list that left the
+ * split view's divider and its form pane ending mid-page with the
+ * background showing beneath them.
+ *
+ * The parent's height IS definite (it comes from the shell's flex column),
+ * which is what makes a percentage resolve. `flex: 1` stays for the case
+ * where a future shell does make the region a flex column; the two agree.
+ */
+.admin-redesign {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 100%;
+}
+
+.admin-redesign__views {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.admin-redesign__records {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* Fields ---------------------------------------------------------------- */
+
+.admin-redesign__title {
+	font-weight: 500;
+}
+
+.admin-redesign__empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+/* The title cell opens the full editor, so it looks like the row's own
+ * label rather than a link at rest. No underline until hover/focus — a
+ * whole column of underlined titles reads as a list of links to
+ * elsewhere, which this is not.
+ */
+.admin-redesign__title-link {
+	color: inherit;
+	display: block;
+	max-inline-size: 100%;
+	overflow: hidden;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign__title-link:focus-visible {
+	color: var(--wpds-color-foreground-interactive-brand);
+	text-decoration: underline;
+}
+
+@media (hover: hover) {
+
+	.admin-redesign__title-link:hover {
+		color: var(--wpds-color-foreground-interactive-brand);
+		text-decoration: underline;
+	}
+}
+
+/* The parent cell is a filter trigger, so it looks like a link and
+ * behaves like a button.
+ */
+.admin-redesign__parent-link {
+	background: none;
+	border: 0;
+	color: var(--wpds-color-foreground-interactive-brand);
+	cursor: pointer;
+	font: inherit;
+	padding: 0;
+	text-align: start;
+	text-decoration: underline;
+}
+
+.admin-redesign__parent-link:focus-visible {
+	color: var(--wpds-color-foreground-interactive-brand-strong);
+}
+
+@media (hover: hover) {
+
+	.admin-redesign__parent-link:hover {
+		color: var(--wpds-color-foreground-interactive-brand-strong);
+	}
+}
+
+/* Empty and error states ------------------------------------------------ */
+
+/* The content region is `--flush` for DataViews' sake, so the empty state
+ * pads itself.
+ */
+.admin-redesign__no-results {
+	padding: calc(var(--wpds-dimension-padding-2xl) * 2) var(--wpds-dimension-padding-2xl);
+	text-align: center;
+}
+
+.admin-redesign__no-results h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	margin: 0 0 var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign__no-results p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0 auto var(--wpds-dimension-gap-lg);
+	max-inline-size: 480px;
+}
+
+/* Row actions ----------------------------------------------------------- */
+
+/* Deliberately empty. Core fades the row's action buttons out at rest and
+ * brings them back on `:hover`, `:focus-within` and `@media (hover: none)`,
+ * carrying the row checkbox with them so the row lights up as one thing.
+ * This file used to override that to always-visible; it no longer does.
+ * The overflow (⋮) button is exempt from the fade upstream, so every row
+ * keeps a visible affordance, and it lists every action — including the
+ * primary ones — so nothing is reachable only by hovering.
+ */
+
+/* Confirmation modals --------------------------------------------------- */
+
+.admin-redesign__confirm p {
+	margin: 0 0 var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign__confirm-actions {
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}

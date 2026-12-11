@@ -1,31 +1,43 @@
 {
-	"name": "wp-admin-redesign-exploration",
-	"version": "1.0.0",
+	"name": "admin-redesign",
+	"version": "0.2.0",
+	"private": true,
+	"type": "module",
 	"scripts": {
-		"start": "npm run watch",
-		"watch": "10up-toolkit watch --port=5015",
-		"build": "10up-toolkit build",
-		"format-js": "10up-toolkit format-js",
-		"lint-js": "10up-toolkit lint-js",
-		"lint-style": "10up-toolkit lint-style",
-		"test": "10up-toolkit test-unit-jest",
-		"clean-dist": "rm -rf ./dist",
-		"scaffold:block": "cd includes/blocks/ && wp-create-block --no-plugin --template ../../../../bin/create-block-template",
+		"start": "vp build --watch",
+		"build": "vp build",
 		"wp-env": "wp-env"
 	},
 	"engines": {
-		"node": ">=20.0.0"
+		"node": ">=22.13.0"
 	},
 	"dependencies": {
-		"@wordpress/env": "^10.16.0",
-		"10up-toolkit": "^6.4.0"
+		"@wordpress/dataviews": "^22.1.0",
+		"@wordpress/icons": "^11.0.0"
 	},
-	"10up-toolkit": {
-		"useBlockAssets": true,
-		"useScriptModules": true,
-		"entry": {
-			"admin-redesign": "./assets/css/admin-redesign.css",
-			"admin-enhancements": "./assets/js/admin-enhancements.js"
-		}
+	"devDependencies": {
+		"@10up/wp-vite-plugins": "1.0.0-alpha.7",
+		"@wordpress/api-fetch": "^8.3.0",
+		"@wordpress/block-editor": "^20.2.0",
+		"@wordpress/commands": "^2.3.0",
+		"@wordpress/components": "^45.1.0",
+		"@wordpress/compose": "^9.3.0",
+		"@wordpress/core-data": "^9.3.0",
+		"@wordpress/data": "^11.3.0",
+		"@wordpress/date": "^6.3.0",
+		"@wordpress/editor": "^16.3.0",
+		"@wordpress/element": "^10.3.0",
+		"@wordpress/env": "^11.17.0",
+		"@wordpress/hooks": "^5.3.0",
+		"@wordpress/html-entities": "^5.3.0",
+		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/notices": "^6.3.0",
+		"@wordpress/preferences": "^5.3.0",
+		"@wordpress/route": "^0.27.0",
+		"@wordpress/url": "^5.3.0",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
+		"vite-plus": "^1.8.0"
 	}
 }

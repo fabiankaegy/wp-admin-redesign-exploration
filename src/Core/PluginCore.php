@@ -1,0 +1,136 @@
+<?php
+/**
+ * PluginCore.
+ *
+ * @package AdminRedesign\Core
+ */
+
+namespace AdminRedesign\Core;
+
+use AdminRedesign\Framework\ModuleInterface;
+
+/**
+ * Boots the plugin: text domain, then every module on `init`.
+ */
+class PluginCore {
+
+	/**
+	 * Every module, by class. `init()` registers the ones whose `can_register()` is true.
+	 *
+	 * @var array<int, class-string<ModuleInterface>>
+	 */
+	private const MODULES = [
+		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
+		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\ThemesScreen::class,
+		\AdminRedesign\Admin\ChromeSkin::class,
+		\AdminRedesign\Admin\ClassicChrome::class,
+		\AdminRedesign\Admin\ClassicListNotice::class,
+		\AdminRedesign\Admin\ScreenManager::class,
+		\AdminRedesign\Admin\TermEditReturnLink::class,
+		\AdminRedesign\Admin\TermScreenManager::class,
+		\AdminRedesign\Admin\VersionBadge::class,
+		\AdminRedesign\CoreEntityFields::class,
+		\AdminRedesign\Lists::class,
+		\AdminRedesign\Providers\DateProvider::class,
+		\AdminRedesign\Providers\HierarchyProvider::class,
+		\AdminRedesign\Providers\LegacyColumnsProvider::class,
+		\AdminRedesign\Providers\MetaProvider::class,
+		\AdminRedesign\Providers\PostAttributesProvider::class,
+		\AdminRedesign\Providers\TaxonomyProvider::class,
+		\AdminRedesign\Providers\TermLegacyColumnsProvider::class,
+		\AdminRedesign\Providers\TermMetaProvider::class,
+		\AdminRedesign\Providers\TitleProvider::class,
+		\AdminRedesign\REST\FieldController::class,
+		\AdminRedesign\REST\ListController::class,
+		\AdminRedesign\REST\PluginsController::class,
+		\AdminRedesign\REST\SavedFilters::class,
+		\AdminRedesign\REST\TermsController::class,
+		\AdminRedesign\REST\ThemesController::class,
+		\AdminRedesign\TermLists::class,
+	];
+
+	/**
+	 * The registered module instances, by class.
+	 *
+	 * @var array<class-string, ModuleInterface>
+	 */
+	private static array $modules = [];
+
+	/**
+	 * Default setup routine.
+	 *
+	 * @return void
+	 */
+	public function setup(): void {
+		add_action( 'init', [ $this, 'i18n' ] );
+		add_action( 'init', [ $this, 'init' ], apply_filters( 'admin_redesign_init_priority', 8 ) );
+
+		do_action( 'admin_redesign_loaded' );
+	}
+
+	/**
+	 * Registers the text domain.
+	 *
+	 * @return void
+	 */
+	public function i18n(): void {
+		load_plugin_textdomain( 'admin-redesign-exploration', false, plugin_basename( ADMIN_REDESIGN_PATH ) . '/languages/' );
+	}
+
+	/**
+	 * Registers every module that can register, in load order.
+	 *
+	 * @return void
+	 */
+	public function init(): void {
+		if ( ! empty( self::$modules ) ) {
+			return;
+		}
+
+		do_action( 'admin_redesign_before_init' );
+
+		$modules = array_map( static fn ( string $class_name ) => new $class_name(), self::MODULES );
+
+		usort( $modules, static fn ( ModuleInterface $a, ModuleInterface $b ) => $a->load_order() <=> $b->load_order() );
+
+		foreach ( $modules as $module ) {
+			if ( $module->can_register() ) {
+				$module->register();
+				self::$modules[ get_class( $module ) ] = $module;
+			}
+		}
+
+		do_action( 'admin_redesign_init' );
+	}
+
+	/**
+	 * Activate the plugin.
+	 *
+	 * @return void
+	 */
+	public function activate(): void {
+		$this->init();
+		flush_rewrite_rules();
+	}
+
+	/**
+	 * Deactivate the plugin.
+	 *
+	 * @return void
+	 */
+	public function deactivate(): void {
+		// Do nothing.
+	}
+
+	/**
+	 * A registered module, by class name.
+	 *
+	 * @param string $class_name The class name including the namespace.
+	 *
+	 * @return ModuleInterface|false
+	 */
+	public static function get_module( string $class_name ) {
+		return self::$modules[ $class_name ] ?? false;
+	}
+}

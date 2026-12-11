@@ -1,0 +1,204 @@
+/* ── Shared chrome for the plugin's @wordpress/boot admin pages ──
+ * Imported by every boot page module so the header, content region, and save
+ * footer look identical across screens. The admin menu and toolbar are
+ * deliberately untouched: these are ordinary admin pages whose content area
+ * happens to be an application.
+ *
+ * Design tokens are WordPress 7.1's `--wpds-*` names, with no fallbacks:
+ * the plugin requires 7.1, and stylelint checks every name against the
+ * tokens core ships.
+ */
+
+.admin-redesign-boot {
+	block-size: 100%;
+	display: flex;
+	flex-direction: column;
+}
+
+/* ── Page header ── */
+.admin-redesign-boot-header {
+	align-items: center;
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-lg);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-boot-header__titles {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-lg);
+	min-inline-size: 0;
+}
+
+.admin-redesign-boot-header h1 {
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: 500;
+	line-height: 1.2;
+	margin: 0;
+	padding: 0;
+	white-space: nowrap;
+}
+
+.admin-redesign-boot-header__subtitle {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.admin-redesign-boot-header__actions {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm);
+}
+
+/* ── Content area — scrollable region and container-query root ──
+ * The container, not the viewport: collapsing the admin menu changes the width
+ * available here without changing the viewport at all, so a media query would
+ * be measuring the wrong box.
+ */
+.admin-redesign-boot-content {
+	container-type: inline-size;
+	flex: 1;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+/*
+ * Pages that embed a DataViews region already get 16–48px of
+ * horizontal/vertical chrome from DataViews itself, scaling down at narrow
+ * container widths via its own container queries. Our 24px on top of that
+ * stacks into a 40–72px gutter, so `--flush` hands chrome duties entirely to
+ * DataViews; non-DataViews content on that page pads itself.
+ */
+.admin-redesign-boot-content.admin-redesign-boot-content--flush {
+	padding: 0;
+}
+
+/* ── Section titles ── */
+.admin-redesign-boot-section-title {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-xs);
+	font-weight: 600;
+	letter-spacing: 0.5px;
+	margin: 0 0 var(--wpds-dimension-gap-md);
+	padding: 0;
+	text-transform: uppercase;
+}
+
+.admin-redesign-boot-content section + section .admin-redesign-boot-section-title {
+	margin-block-start: var(--wpds-dimension-gap-2xl);
+}
+
+/* ── Description text ── */
+.admin-redesign-boot-section-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0 0 var(--wpds-dimension-gap-xl);
+	max-inline-size: 640px;
+}
+
+/* ── Footer — save bar ── */
+.admin-redesign-boot-footer {
+	background: var(--wpds-color-background-surface-neutral);
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex-shrink: 0;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: flex-end;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-boot-footer .components-button.is-primary {
+	justify-content: center;
+	min-inline-size: 100px;
+}
+
+/* ── Modal type scale ──
+ * Modals render in a portal outside the boot mount, so they escape the app
+ * shell's own sizing and land on whatever the document provides — which on a
+ * boot page is not wp-admin's 13px rhythm. Our stylesheet loads after
+ * wp-components, so a plain single-class selector wins here, and the values are
+ * wp-admin's own.
+ */
+.components-modal__frame {
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: 1.4;
+}
+
+.components-modal__frame .components-modal__header .components-modal__header-heading {
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.components-modal__frame h1,
+.components-modal__frame h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	line-height: 1.4;
+}
+
+.components-modal__frame h3,
+.components-modal__frame h4 {
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: 1.4;
+}
+
+.components-modal__frame p,
+.components-modal__frame label,
+.components-modal__frame code,
+.components-modal__frame .components-base-control__label,
+.components-modal__frame .components-base-control__help {
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.components-modal__frame .components-base-control__help {
+	font-size: var(--wpds-typography-font-size-sm);
+}
+
+/* ── Inline notices ── */
+.admin-redesign-boot-note {
+	align-items: center;
+	border-radius: var(--wpds-border-radius-sm);
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+	margin-block-end: var(--wpds-dimension-gap-lg);
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-boot-note.is-info {
+	background: var(--wpds-color-background-surface-info-weak);
+	border: 1px solid var(--wpds-color-stroke-surface-info);
+	color: var(--wp-admin-theme-color);
+}
+
+.admin-redesign-boot-note.is-warning {
+	background: var(--wpds-color-background-surface-error-weak);
+	border: 1px solid var(--wpds-color-stroke-surface-warning);
+	color: var(--wpds-color-foreground-content-caution-weak);
+}
+
+.admin-redesign-boot-note p {
+	margin: 0;
+}
+
+/* A menu item a chrome refresh just added (`refresh-chrome.ts`) flashes once,
+ * so it is found rather than discovered later. An animation beats the admin
+ * colour scheme's background without needing its specificity.
+ */
+@media (prefers-reduced-motion: no-preference) {
+
+	li.menu-top.is-admin-redesign-new > a {
+		animation: admin-redesign-chrome-new 1.6s ease-out;
+	}
+}
+
+@keyframes admin-redesign-chrome-new {
+
+	from {
+		background: var(--wp-admin-theme-color);
+	}
+}

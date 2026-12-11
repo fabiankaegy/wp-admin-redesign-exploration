@@ -1,0 +1,179 @@
+/**
+ * The right-hand slideover, and the shell of the form inside it.
+ *
+ * Shared by every screen in this plugin that edits a record without
+ * leaving the list — the post list's quick edit and the term screens'
+ * add/edit panel. Imported by `slide-over.jsx` rather than by a page's
+ * own stylesheet, so a screen that uses the component gets the chrome
+ * with it.
+ *
+ * The class names still say `edit-panel` and `quick-edit`: they were
+ * public surface before this file existed, and renaming them would break
+ * any site that had styled the panel. The `quick-edit` block in
+ * particular is a CONTRACT between the panel and whatever form it hosts —
+ * the panel pins `__actions` as a non-scrolling footer, which only works
+ * if the form splits itself into a `__body` and an `__actions` the way
+ * `quick-edit-form.jsx` and `term-form.jsx` both do.
+ */
+
+/* Quick edit: right-hand slideover -------------------------------------- */
+
+/* A hand-rolled `<aside>` + scrim rather than a restyled `Modal`: full
+ * height, sticky header and footer with the form scrolling between them,
+ * and a `translateX(100%)` slide-in. The accessible behaviour comes from
+ * `__experimentalUseDialog` in slide-over.jsx, not from this file.
+ */
+
+.admin-redesign-edit-panel__scrim {
+	background: color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 25%, transparent);
+	inset-block-end: 0;
+	inset-block-start: var(--wp-admin--admin-bar--height);
+	inset-inline: 0;
+	position: fixed;
+	z-index: 99998;
+}
+
+.admin-redesign-edit-panel {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	box-shadow: -8px 0 24px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 8%, transparent);
+	display: flex;
+	flex-direction: column;
+	inline-size: 480px;
+	inset-block-end: 0;
+	inset-block-start: var(--wp-admin--admin-bar--height);
+	inset-inline-end: 0;
+	max-inline-size: 100%;
+	position: fixed;
+	z-index: 99999;
+
+	@media (prefers-reduced-motion: no-preference) {
+		animation: admin-redesign-edit-panel-in 220ms cubic-bezier(0.2, 0, 0, 1);
+	}
+}
+
+/* wp-admin never resets box-sizing, so a 100%-width footer with 24px
+ * padding would overflow the 480px panel by 48px and clip the primary
+ * action. Everything inside the panel is border-box.
+ */
+.admin-redesign-edit-panel,
+.admin-redesign-edit-panel *,
+.admin-redesign-edit-panel *::before,
+.admin-redesign-edit-panel *::after {
+	box-sizing: border-box;
+}
+
+/* The panel fills the width below 782px. A media query, not a container
+ * query: it lines up with the admin bar's own breakpoint. Both the panel and
+ * its scrim start beneath the bar through --wp-admin--admin-bar--height,
+ * which core already switches to the taller bar there.
+ */
+@media (max-width: 782px) {
+
+	.admin-redesign-edit-panel {
+		inline-size: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.admin-redesign-edit-panel {
+		animation: none;
+	}
+}
+
+@keyframes admin-redesign-edit-panel-in {
+
+	from {
+		transform: translateX(100%);
+	}
+
+	to {
+		transform: translateX(0);
+	}
+}
+
+.admin-redesign-edit-panel__header {
+	align-items: center;
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex-shrink: 0;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-edit-panel__header h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: 600;
+	line-height: 1.3;
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-edit-panel__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* The form splits into a scrolling body and a non-scrolling actions row
+ * precisely so this panel can pin the row as a footer.
+ */
+.admin-redesign__quick-edit {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.admin-redesign__quick-edit.is-loading {
+	align-items: center;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__quick-edit-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign__quick-edit-actions {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	flex-shrink: 0;
+	margin-block-start: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+}
+
+/* DataForm's flat (`regular`) top-level layout sets its `gap` as an inline
+ * style through `@wordpress/ui`'s Stack, reading `--wpds-dimension-gap-lg`
+ * (16px by default) — a value no stylesheet rule can outrank directly, so
+ * the rhythm is tuned through the custom property that inline value reads
+ * instead (wp-boot-admin-pages gotcha 32). One continuous form needs more
+ * air between fields than the layout's own default gives it, so each field
+ * still registers as its own control rather than a line in a list; this
+ * selector's two classes are more specific than the `:root` rule that
+ * otherwise defines the token, so it wins regardless of which stylesheet
+ * — this one or dataviews' own, injected at script-module eval time —
+ * loads last.
+ */
+.admin-redesign__quick-edit-body .dataforms-layouts__wrapper {
+	/* Scoped on purpose: DataForm spaces fields by gap-lg, and this form needs xl (see above) */
+	--wpds-dimension-gap-lg: var(--wpds-dimension-gap-xl);
+}
+
+/* Long labels and controls in a 480px panel: let text wrap rather than
+ * squeezing the input next to it.
+ */
+.admin-redesign__quick-edit-body .dataforms-layouts-regular__field-label {
+	text-wrap: pretty;
+}
