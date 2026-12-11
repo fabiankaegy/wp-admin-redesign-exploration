@@ -447,16 +447,19 @@
 	block-size: 100%;
 	box-sizing: border-box;
 	display: grid;
-	gap: var(--wpds-dimension-gap-lg);
+	/* The panels fill the frame's own box: no inset of their own, and between
+	 * them the same 8px the frame keeps from the window's edge.
+	 */
+	gap: var(--wpds-dimension-gap-sm);
 	grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
 }
 
 /* The list and the preview are panels on the frame. */
 .admin-redesign-split__list,
 .admin-redesign-split__preview {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	border-radius: var(--wpds-border-radius-lg);
+	/* The frame's own corners (core's boot stage). */
+	border-radius: var(--wpds-border-radius-xl);
 	min-block-size: 0;
 	min-inline-size: 0;
 	overflow: hidden;
@@ -522,4 +525,71 @@
  */
 :has(> .admin-redesign-boot.admin-redesign-boot--split) {
 	background: transparent;
+}
+
+/* Into and out of the split view ----------------------------------------- */
+
+/* The change is a view transition (see `transition()` in content.jsx): the
+ * page's frame and the list's panel are one element to the browser, so the
+ * frame shrinks into the panel (or grows back), and the preview panel slides
+ * in from the right edge (or back out), at the drawer's pace.
+ */
+.admin-redesign-boot:not(.admin-redesign-boot--split) {
+	background: var(--wpds-color-background-surface-neutral);
+	border-radius: var(--wpds-border-radius-xl);
+	view-transition-name: admin-redesign-list;
+}
+
+.admin-redesign-split__list {
+	view-transition-name: admin-redesign-list;
+}
+
+.admin-redesign-split__preview {
+	view-transition-name: admin-redesign-preview;
+}
+
+::view-transition-group(admin-redesign-list),
+::view-transition-group(admin-redesign-preview),
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: var(--wpds-motion-duration-lg);
+	animation-timing-function: var(--wpds-motion-easing-balanced);
+}
+
+/* The frame clips what it holds as it changes size, at its own corners. */
+::view-transition-group(admin-redesign-list) {
+	border-radius: var(--wpds-border-radius-xl);
+	overflow: clip;
+}
+
+/* Both snapshots keep their height and anchor to the top, so the list's text
+ * does not stretch while the frame changes width.
+ */
+::view-transition-old(admin-redesign-list),
+::view-transition-new(admin-redesign-list) {
+	block-size: 100%;
+	inline-size: auto;
+	object-fit: none;
+	object-position: left top;
+}
+
+::view-transition-new(admin-redesign-preview):only-child {
+	animation: admin-redesign-preview-in var(--wpds-motion-duration-lg) var(--wpds-motion-easing-balanced) both;
+}
+
+::view-transition-old(admin-redesign-preview):only-child {
+	animation: admin-redesign-preview-in var(--wpds-motion-duration-lg) var(--wpds-motion-easing-balanced) reverse both;
+}
+
+@keyframes admin-redesign-preview-in {
+
+	from {
+		opacity: 0;
+		transform: translateX(16%);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
 }
