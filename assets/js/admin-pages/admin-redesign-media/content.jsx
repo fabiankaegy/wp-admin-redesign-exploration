@@ -108,7 +108,8 @@ function useGridColumns(ref, previewSize, layoutType) {
 		const bar = new ResizeObserver(([entry]) => {
 			host.style.setProperty(
 				'--admin-redesign-media-toolbar-size',
-				`${Math.ceil(entry.borderBoxSize[0].blockSize)}px`,
+				// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
+				`${Math.floor(entry.borderBoxSize[0].blockSize)}px`,
 			);
 		});
 

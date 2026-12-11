@@ -78,13 +78,14 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	background: var(--wpds-color-background-surface-neutral-strong);
 	inset-block-start: 0;
 	position: sticky;
-	z-index: 2;
+	z-index: 3;
 }
 
+/* The filters scroll away, under the search bar and the bar of ticked files. */
 .admin-redesign-media .dataviews-filters__container {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	position: sticky;
-	z-index: 2;
+	position: relative;
+	z-index: 1;
 }
 
 /*
@@ -100,7 +101,7 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 
 .admin-redesign-media .dataviews-view-grid__bulk-actions-header {
 	inset-block-start: var(--admin-redesign-media-toolbar-size, 0px);
-	z-index: 1;
+	z-index: 2;
 }
 
 /* --- Grid tiles ---------------------------------------------------------------------------- */
