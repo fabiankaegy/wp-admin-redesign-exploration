@@ -131,4 +131,23 @@ All five Settings API screens can share one "classic sections island" and one sa
 
 ## 5. Spike
 
-General, as a boot page rendered in place on `options-general.php`, with a test plugin (`tests/fixtures/classic-settings-fixture.php`) that adds a section and a field the classic way: `add_settings_section`, `add_settings_field`, `register_setting( 'general', … )` and a sanitize callback that rejects bad input with `add_settings_error()`. See the draft PR for screenshots of the field rendering, saving and showing its error.
+General as a boot page, rendered in place on `options-general.php`: `src/Admin/BootPages/GeneralSettingsScreen.php` and `assets/js/admin-pages/admin-redesign-options-general/`. The fixture plugin `tests/fixtures/classic-settings-fixture.php` extends the screen the classic way: `add_settings_section`, `add_settings_field` in a section and in core's `default` slot, `register_setting( 'general', … )` without `show_in_rest`, a sanitize callback that rejects bad input with `add_settings_error()`, an `admin_notices` notice gated on `$pagenow`, and a script enqueued only for the `options-general.php` hook suffix.
+
+Checked in a browser on WordPress 7.2:
+
+- The fixture's section and fields render under "More settings", and its script binds to them: its live character counter keeps working after the element moves into the page.
+- Its `$pagenow`-gated notice shows at the top of the page.
+- A two-character sender name together with a tagline change: the tagline saves over REST, `options.php` rejects the sender name, and its `add_settings_error()` message shows as a notice after the redirect. Every core General option is unchanged in the database, so narrowing the allowlist works.
+- A valid sender name plus the `default`-slot checkbox: both save, and core options stay untouched.
+- Default role and a `UTC+5.5` timezone save over REST without a reload. `timezone_string` becomes empty and `gmt_offset` 5.5, as `options.php` would store them.
+- `users_can_register` round-trips as a boolean, and a REST write of `new_admin_email` leaves `admin_email` alone and starts core's confirmation flow.
+- `options-general.php?classic=1` is the untouched classic screen, fixture fields included.
+
+Rough edges found along the way:
+
+- `common.js` moves every admin notice under the first `.wrap h1`, which on a boot page is the hidden no-JavaScript fallback. The page prints a `wp-header-end` marker before the mount, and marks the fallback's own notice `inline`, so the right notices get adopted.
+- The boot router drops `settings-updated=true` from the address bar. Harmless, since the notices are already in the document.
+- If a plugin adds fields to the screen but never calls `register_setting()`, so its own `admin_init` handler saves them, the narrowed allowlist is empty and `options.php` reports "Settings save failed." The plugin's own handler still runs. Writing, Reading and the rest would need a no-op fallback option for this.
+- Not built: Site Icon (core's media control for it is a private API), installing a new language on save, and validation of custom date and time formats.
+
+Next, if we take this further: move the island, the allowlist filter and notice adoption into a shared base the other four Settings API screens reuse, then do Writing (Classic Editor is the best real-world test).

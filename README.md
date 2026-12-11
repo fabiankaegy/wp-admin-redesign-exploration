@@ -56,6 +56,7 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Themes | `themes.php` | A grid with the active theme first. |
+| General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
 
 The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
