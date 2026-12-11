@@ -128,6 +128,25 @@
 }
 
 /*
+ * ── DataForm labels in the designs' voice ──
+ * DataForm's controls come from three packages, and each labels a field the
+ * old way: 11px uppercase. Sentence case at body size, as in the admin
+ * redesign designs, reads as a label rather than a heading. Unscoped, so it
+ * also reaches forms in drawers portalled out of the page; the toggle's label
+ * is already body text and is left alone. (0,2,1) beats the labels' single
+ * hashed class; the select's label (an InputControl label) carries a
+ * heavier rule of its own, hence the repeated class.
+ */
+.dataforms-layouts__wrapper :is(label, legend):not(.components-toggle-control__label),
+.dataforms-layouts__wrapper .components-input-control__label.components-input-control__label.components-input-control__label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	text-transform: none;
+}
+
+/*
  * ── DataViews tables in the designs' voice ──
  * The admin redesign lists (Gutenberg #53322) head their columns in quiet
  * sentence case, not DataViews' 11px bold uppercase, and write the pager as

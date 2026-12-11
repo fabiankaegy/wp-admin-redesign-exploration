@@ -21,6 +21,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { DataForm } from '@wordpress/dataviews';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import SettingsSection from '../../admin-shared/settings-section';
 import useNotices from '../../admin-shared/use-notices';
 import '@wordpress/dataviews/build-style/style.css';
 import './admin.css';
@@ -157,28 +158,6 @@ const SECTIONS = [
 		],
 	},
 ].filter(Boolean);
-
-/**
- * One section of the pattern: intro column, fields column.
- *
- * @param {object} props             Component props.
- * @param {string} props.id          Section id, for the heading's id.
- * @param {string} props.title       Section title.
- * @param {object} props.description Section description.
- * @param {object} props.children    The fields.
- * @returns {object} The section.
- */
-const SettingsSection = ({ id, title, description, children }) => (
-	<section className="admin-redesign-settings-section" aria-labelledby={`section-${id}`}>
-		<div className="admin-redesign-settings-section__intro">
-			<h2 id={`section-${id}`} className="admin-redesign-settings-section__title">
-				{title}
-			</h2>
-			{description && <p className="admin-redesign-settings-section__description">{description}</p>}
-		</div>
-		<div className="admin-redesign-settings-section__fields">{children}</div>
-	</section>
-);
 
 /**
  * The fields. Built per render because a few descriptions show live values: the local time
@@ -671,7 +650,7 @@ const GeneralSettingsStage = () => {
 				<AdoptedNotices />
 				<ErrorSummary invalid={invalidControls} />
 				{hasResolved && record ? (
-					<div className="admin-redesign-general-settings__sections">
+					<div className="admin-redesign-settings-sections">
 						{SECTIONS.map((section) => (
 						<SettingsSection
 							key={section.id}
