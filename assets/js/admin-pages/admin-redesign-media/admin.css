@@ -77,9 +77,25 @@
 
 /* --- Grid tiles ---------------------------------------------------------------------------- */
 
-/* A tight gap: the tiles are the content, and the space between them is not. */
-.admin-redesign-media .dataviews-view-grid {
+/*
+ * The grid is laid out here, from a column count written to a variable in the same frame the
+ * library's width changes (`useGridColumns` in content.jsx). DataViews lays each row out as its own
+ * grid, from a count that reaches it a few frames late. Flattening its rows into one grid means the
+ * tiles are always the right size for the width, whichever rows they happen to be grouped in.
+ * Scoped to when the variable is set, so without it DataViews' own layout stands.
+ *
+ * A tight gap: the tiles are the content, and the space between them is not.
+ */
+.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid {
+	display: grid;
 	gap: var(--wpds-dimension-gap-sm);
+	grid-template-columns: repeat(var(--admin-redesign-media-columns), minmax(0, 1fr));
+	/* DataViews eases this, and it changes with the width: a layout animation on every resize. */
+	transition: none;
+}
+
+.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid__row {
+	display: contents;
 }
 
 /*
@@ -331,65 +347,31 @@
 }
 
 /*
- * Opening and closing the details. The library's panel changes width and the details slide in or
- * out beside it. The library's old and new pictures are pinned to the top left at their own size
- * and cross-fade, so the tiles are never stretched to the width the panel is passing through.
+ * Opening the details. Only the panel moves, and only by transform and opacity, so nothing is laid
+ * out or painted again while it does: the library takes its new width in one step (see the grid
+ * rules above for why that step is clean) and the panel slides the last few pixels into the space.
+ * A transition from a starting style rather than a keyframe, so closing mid-slide is not a restart.
+ * Closing is immediate. The actor is already looking at the library they asked to have back.
  */
-.is-admin-redesign-media-panels .admin-redesign-media__library {
-	view-transition-name: admin-redesign-media-library;
-}
+.admin-redesign-media__details {
+	transition:
+		opacity 200ms ease-out,
+		translate 220ms cubic-bezier(0.32, 0.72, 0, 1);
 
-.is-admin-redesign-media-panels .admin-redesign-media__details {
-	view-transition-name: admin-redesign-media-details;
-}
-
-:root.is-admin-redesign-media-panels::view-transition-group(admin-redesign-media-library),
-:root.is-admin-redesign-media-panels::view-transition-old(root),
-:root.is-admin-redesign-media-panels::view-transition-new(root) {
-	animation-duration: var(--wpds-motion-duration-lg);
-	animation-timing-function: var(--wpds-motion-easing-balanced);
-}
-
-:root.is-admin-redesign-media-panels::view-transition-group(admin-redesign-media-library) {
-	border-radius: var(--wpds-border-radius-xl);
-	overflow: clip;
-}
-
-/*
- * The cross-fade starts a moment late and holds its first frame until then. The grid recounts its
- * columns about three frames after its width changes; until it has, the incoming picture shows the
- * old number of columns stretched or squeezed into the new width, and that must not be seen.
- */
-:root.is-admin-redesign-media-panels::view-transition-old(admin-redesign-media-library),
-:root.is-admin-redesign-media-panels::view-transition-new(admin-redesign-media-library) {
-	animation-delay: 100ms;
-	animation-duration: var(--wpds-motion-duration-md);
-	animation-fill-mode: both;
-	block-size: 100%;
-	inline-size: auto;
-	object-fit: none;
-	object-position: left top;
-}
-
-:root.is-admin-redesign-media-panels::view-transition-new(admin-redesign-media-details):only-child {
-	animation: admin-redesign-media-details-in var(--wpds-motion-duration-lg) cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-:root.is-admin-redesign-media-panels::view-transition-old(admin-redesign-media-details):only-child {
-	animation: admin-redesign-media-details-out var(--wpds-motion-duration-md) ease-in both;
-}
-
-@keyframes admin-redesign-media-details-in {
-	from {
+	@starting-style {
 		opacity: 0;
-		transform: translateX(16%);
+		translate: 24px 0;
 	}
 }
 
-@keyframes admin-redesign-media-details-out {
-	to {
-		opacity: 0;
-		transform: translateX(8%);
+/* The fade still says "this appeared"; the movement is what is taken out. */
+@media (prefers-reduced-motion: reduce) {
+	.admin-redesign-media__details {
+		transition: opacity 150ms ease-out;
+
+		@starting-style {
+			translate: none;
+		}
 	}
 }
 

@@ -15,7 +15,6 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
-	flushSync,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -64,33 +63,79 @@ import './admin.css';
 const DETAILS_PREFERENCE = `${PREFERENCE_KEY}-details`;
 
 /**
- * Open or close the details panel as a view transition, where the browser has them and motion is
- * welcome.
- *
- * Without one the change happens in two steps the eye can see. The library changes width at once,
- * but the grid counts its columns from a width it measures after layout, so for a few frames the
- * old number of columns is stretched or squeezed into the new width before the tiles jump to their
- * real size. The transition cross-fades from the old layout to the new one instead, and the new one
- * is held back until that recount has happened (see `admin.css`). It cannot simply be waited for
- * here: a browser runs no frames, and so no measurements, while a transition is being prepared.
- *
- * @param {Function} update The state change.
+ * The tile size the grid uses when the view does not name one, and the gap its own arithmetic
+ * assumes between tiles. Both are DataViews' constants, repeated here because the column count
+ * below has to come out the same as the one DataViews computes.
  */
-function transitionPanels(update) {
-	const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const DEFAULT_PREVIEW_SIZE = 230;
+const ASSUMED_GAP = 32;
 
-	if (reduced || typeof document.startViewTransition !== 'function') {
-		update();
-		return;
-	}
+/**
+ * Keep the grid's column count in a CSS variable, updated in the same frame its width changes.
+ *
+ * DataViews counts columns from a width it stores in React state, so its count arrives a few
+ * frames after the layout it belongs to. In between, the old number of columns is stretched or
+ * squeezed into the new width and then jumps. That is what made opening the details panel, and
+ * resizing the window, look broken.
+ *
+ * A ResizeObserver callback runs after layout and before paint, and a style it writes is laid out
+ * in that same frame. So this does the same sum DataViews does, on the same element, and writes
+ * the answer straight to the DOM. `admin.css` lays the tiles out from the variable, and the count
+ * DataViews reaches a moment later is the same number, so nothing moves when it lands.
+ *
+ * @param {object} ref         Ref to an element that contains the grid.
+ * @param {number} previewSize The view's tile size.
+ * @param {string} layoutType  The view's layout, so the grid is found again after a switch.
+ */
+function useGridColumns(ref, previewSize, layoutType) {
+	useEffect(() => {
+		const host = ref.current;
 
-	// The class scopes the transition's names and timing (admin.css) to this one transition.
-	const root = document.documentElement;
-	root.classList.add('is-admin-redesign-media-panels');
+		if (!host || typeof ResizeObserver !== 'function') {
+			return undefined;
+		}
 
-	document
-		.startViewTransition(() => flushSync(update))
-		.finished.finally(() => root.classList.remove('is-admin-redesign-media-panels'));
+		let observed = null;
+
+		const sizes = new ResizeObserver(([entry]) => {
+			const width = Math.floor(entry.borderBoxSize[0].inlineSize);
+			const columns = Math.max(
+				1,
+				Math.floor((width + ASSUMED_GAP) / (previewSize + ASSUMED_GAP)),
+			);
+
+			host.style.setProperty('--admin-redesign-media-columns', String(columns));
+		});
+
+		// The grid element is DataViews' to create and replace (loading, empty, a layout
+		// switch), so it is looked for again whenever the tree under the host changes.
+		const attach = () => {
+			const grid = host.querySelector('.dataviews-view-grid');
+
+			if (grid === observed) {
+				return;
+			}
+
+			sizes.disconnect();
+			observed = grid;
+
+			if (grid) {
+				sizes.observe(grid, { box: 'border-box' });
+			} else {
+				host.style.removeProperty('--admin-redesign-media-columns');
+			}
+		};
+
+		const tree = new MutationObserver(attach);
+
+		tree.observe(host, { childList: true, subtree: true });
+		attach();
+
+		return () => {
+			tree.disconnect();
+			sizes.disconnect();
+		};
+	}, [ref, previewSize, layoutType]);
 }
 
 /**
@@ -168,15 +213,12 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	);
 	const { set: setPreference } = useDispatch(preferencesStore);
 	const setDetailsOpen = useCallback(
-		(isOpen) => {
-			if (isOpen === isDetailsOpen) {
-				return;
-			}
-
-			transitionPanels(() => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen));
-		},
-		[setPreference, isDetailsOpen],
+		(isOpen) => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen),
+		[setPreference],
 	);
+
+	const recordsRef = useRef(null);
+	useGridColumns(recordsRef, view.layout?.previewSize ?? DEFAULT_PREVIEW_SIZE, view.type);
 
 	/*
 	 * The view is the single source of truth, so every change goes to state AND to the URL.
@@ -329,7 +371,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 						)}
 
 						{!error && (
-							<div className="admin-redesign__records">
+							<div className="admin-redesign__records" ref={recordsRef}>
 								<DataViews
 									data={data}
 									fields={fields}
