@@ -66,6 +66,7 @@ const SORTS_BY_LIMIT = {
 	all: [
 		...SEARCH_SORTS,
 		'author',
+		'slug',
 		...getMetaEntries()
 			.filter((entry) => entry.sortable)
 			.map((entry) => entry.fieldId),
@@ -235,7 +236,7 @@ function getFilterableFields() {
 
 	if (CONFIG.supportsComments) {
 		fields.push({
-			field: 'commentStatus',
+			field: 'comment_status',
 			allowed: getCommentStatusElements().map((element) => element.value),
 			excludable: false,
 		});

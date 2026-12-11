@@ -75,7 +75,10 @@ export function normalizeMetaEntries(raw) {
  * @param {string} fieldId Meta field id.
  * @returns {string|number|boolean} Stored value.
  */
-export const metaValue = (item, fieldId) => item?.meta?.[fieldId] ?? '';
+export const metaValue = (item, fieldId) =>
+	// A post row is a core record, whose own `meta` is keyed by meta key; the list's values keyed
+	// by field id come with its extras. A term row carries them as `meta` directly.
+	(item?.admin_redesign?.meta ?? item?.meta)?.[fieldId] ?? '';
 
 /**
  * A meta field's resolved attachment for one row, or null.

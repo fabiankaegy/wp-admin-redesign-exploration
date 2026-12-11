@@ -93,7 +93,7 @@ function builtInLayouts() {
 			// view-config menu's "Show media" toggle has something to turn on.
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
+				mediaField: 'featured_media',
 				showMedia: false,
 				layout: {
 					density: 'balanced',
@@ -120,7 +120,7 @@ function builtInLayouts() {
 			livePreviews: true,
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
+				mediaField: 'featured_media',
 				showMedia: true,
 				layout: {
 					// Badge fields must ALSO appear in `fields` — the grid partitions the
@@ -147,7 +147,7 @@ function builtInLayouts() {
 			 */
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
+				mediaField: 'featured_media',
 				descriptionField: 'author',
 				showMedia: true,
 				layout: {

@@ -423,3 +423,10 @@
 		min-inline-size: 260px;
 	}
 }
+
+/* While the post type's registered fields and actions load. */
+.admin-redesign-loading {
+	display: flex;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+}

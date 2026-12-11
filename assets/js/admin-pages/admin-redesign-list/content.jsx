@@ -19,7 +19,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState, useMemo, useCallback, useEffect } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
-import { Button, SlotFillProvider } from '@wordpress/components';
+import { Button, Notice, SlotFillProvider, Spinner } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 // @wordpress/route is a core-provided script module resolved at runtime via WP's
 // import map (left as a bare ESM import by the module pass, never bundled), so it
@@ -29,11 +29,12 @@ import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { isSameSearch } from '../../admin-shared/is-same-search';
-import { CONFIG, canEdit, getMetaEntries, getNewUrl } from './config';
-import getFields from './fields';
+import { CONFIG, canEdit, getNewUrl } from './config';
+import getFields, { setCoreFields } from './fields';
 import getActions from './actions';
 import usePosts from './use-posts';
 import useNotices from '../../admin-shared/use-notices';
+import useEntityConfig from '../../admin-shared/entity-config';
 import useUpdateField from './use-update-field';
 import SavedFilters from './saved-filters/shelf';
 import ClassicViewCommand from './commands';
@@ -96,7 +97,7 @@ const EmptyState = ({ isFiltered }) => {
 const withEditParam = (search, id) =>
 	id === undefined || id === '' ? search : { ...search, edit: Number(id) };
 
-const ListStage = () => {
+const ListStage = ({ coreActions }) => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them
 	// without declaring a per-route schema.
@@ -112,12 +113,11 @@ const ListStage = () => {
 	usePersistedView(PREFERENCE_KEY, view);
 
 	const { notifySuccess, notifyError } = useNotices();
-	const { items, paginationInfo, totalExact, isLoading, error, refresh, replaceItem } =
-		usePosts(view);
+	const { items, paginationInfo, isLoading, error, refresh } = usePosts(view);
 
-	// The endpoint hands back the reshaped row, so the cell settles on what was stored
-	// rather than on what was typed. `notifySuccess`/`notifyError` come from the hook itself.
-	const { updateField } = useUpdateField({ onSuccess: replaceItem });
+	// Writes through core-data, which puts the saved record in the row: the cell settles on what
+	// was stored rather than on what was typed.
+	const { updateField } = useUpdateField();
 
 	/*
 	 * The view is the single source of truth for the query, so every change goes to state
@@ -241,40 +241,18 @@ const ListStage = () => {
 	}, [editId, isLoading, editing, closeQuickEdit]);
 
 	/*
-	 * A saved row is replaced in place rather than triggering a page re-read: the actor is looking
-	 * at the row they just changed, and a refresh would also throw away their scroll position.
-	 * The endpoint's own row shape is what `replaceItem` wants, and core's response is not it, so
-	 * the two fields the panel can change that the list shows get mapped across.
+	 * Quick edit saves through core-data, which already put the saved record in the row. The page
+	 * is still re-read: the status or the date may have moved the row out of the view entirely.
 	 */
 	const onQuickEditSaved = useCallback(
 		(saved, message) => {
-			if (saved?.id) {
-				replaceItem({
-					id: saved.id,
-					title: {
-						raw: saved.title?.raw ?? '',
-						rendered: saved.title?.rendered ?? saved.title?.raw ?? '',
-					},
-					status: saved.status,
-					date: saved.date,
-					// Core keys its `meta` object by the key the meta is EXPOSED under; the row keys
-					// its own by field id. Same values, two vocabularies, so the map is not optional.
-					meta: Object.fromEntries(
-						getMetaEntries().map((entry) => [
-							entry.fieldId,
-							saved.meta?.[entry.restKey] ?? '',
-						]),
-					),
-				});
-			}
-
 			closeQuickEdit();
 			notifySuccess(message);
 			// The status or the date may have moved the row out of the current view entirely, and
 			// only a re-read knows that.
 			refresh();
 		},
-		[replaceItem, notifySuccess, refresh, closeQuickEdit],
+		[notifySuccess, refresh, closeQuickEdit],
 	);
 
 	const fields = useMemo(
@@ -283,8 +261,9 @@ const ListStage = () => {
 	);
 
 	const actions = useMemo(
-		() => getActions({ onRefresh: refresh, notifySuccess, notifyError, onQuickEdit }),
-		[refresh, notifySuccess, notifyError, onQuickEdit],
+		() =>
+			getActions({ coreActions, onRefresh: refresh, notifySuccess, notifyError, onQuickEdit }),
+		[coreActions, refresh, notifySuccess, notifyError, onQuickEdit],
 	);
 
 	// The registry runs through a JS filter, so it is resolved once per mount rather than at
@@ -335,20 +314,6 @@ const ListStage = () => {
 		<span aria-live="polite">
 			{isLoading && __('Loading…', 'admin-redesign-exploration')}
 			{!isLoading &&
-				!totalExact &&
-				sprintf(
-					/* translators: 1: number of items shown, 2: number of items up to and including this page. */
-					_n(
-						'Showing %1$d of more than %2$d item',
-						'Showing %1$d of more than %2$d items',
-						paginationInfo.totalItems - 1,
-						'admin-redesign-exploration',
-					),
-					items.length,
-					paginationInfo.totalItems - 1,
-				)}
-			{!isLoading &&
-				totalExact &&
 				sprintf(
 					/* translators: 1: number of items shown, 2: total number of items. */
 					_n(
@@ -472,10 +437,34 @@ const ListStage = () => {
  *
  * @returns {object} The page.
  */
-const ListPage = () => (
-	<SlotFillProvider>
-		<ListStage />
-	</SlotFillProvider>
-);
+const ListPage = () => {
+	// The post type's registered fields and actions. Everything that reads field ids (the URL
+	// codec, the view configuration) needs the fields, so the list renders once they are in.
+	const { fields, actions, isLoading, error } = useEntityConfig('postType', CONFIG.postType);
+
+	if (isLoading) {
+		return (
+			<div className="admin-redesign-loading">
+				<Spinner />
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<Notice status="error" isDismissible={false}>
+				{error}
+			</Notice>
+		);
+	}
+
+	setCoreFields(fields);
+
+	return (
+		<SlotFillProvider>
+			<ListStage coreActions={actions} />
+		</SlotFillProvider>
+	);
+};
 
 export const stage = ListPage;

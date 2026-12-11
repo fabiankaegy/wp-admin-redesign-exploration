@@ -1,59 +1,48 @@
 /**
- * Inline single-field writes.
+ * Inline edits from the list's cells: the title, and registered meta.
  *
- * One POST per edit, against the plugin's field endpoint. The response carries the reshaped
- * row, so the caller settles the cell on the server's value rather than on what was typed —
- * a sanitized title comes back sanitized, and the cell shows what was actually stored.
- *
- * A rejected write is reported and re-thrown: the caller has to know, because the optimistic
- * value on screen is now a lie that has to be rolled back.
+ * Writes through core's route (see `save-row.js`): the title as `title`, a meta field as `meta`
+ * under the key it is exposed by, so core applies the key's own `sanitize_callback` and
+ * `auth_callback`.
  */
 
 import { useCallback, useState } from '@wordpress/element';
-import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 
-import { CONFIG } from './config';
+import { getMetaEntries } from './config';
+import useSaveRow from './save-row';
 import useNotices from '../../admin-shared/use-notices';
 
-/**
- * Field writer.
- *
- * @param {object}   [options]             Options.
- * @param {Function} [options.onSuccess]   Called with the reshaped row after a write lands.
- * @returns {{updateField: Function, isSaving: boolean}} Writer and its in-flight flag.
- */
-export default function useUpdateField({ onSuccess } = {}) {
+export default function useUpdateField() {
 	const [isSaving, setIsSaving] = useState(false);
 	const { notifySuccess, notifyError } = useNotices();
+	const saveRow = useSaveRow();
 
 	const updateField = useCallback(
 		async (postId, field, value) => {
+			const meta = getMetaEntries().find((entry) => entry.fieldId === field);
+			const changes = meta ? { meta: { [meta.restKey]: value } } : { [field]: value };
+
 			setIsSaving(true);
 
 			try {
-				const result = await apiFetch({
-					path: CONFIG.fieldPath,
-					method: 'POST',
-					data: { postId, field, value },
-				});
-
-				if (result?.row) {
-					onSuccess?.(result.row);
-				}
+				const saved = await saveRow({ id: postId, ...changes });
 
 				notifySuccess(__('Saved.', 'admin-redesign-exploration'));
 
-				return result;
+				return saved;
 			} catch (failure) {
-				notifyError(failure?.message || __('That change could not be saved.', 'admin-redesign-exploration'));
+				notifyError(
+					failure?.message ||
+						__('That change could not be saved.', 'admin-redesign-exploration'),
+				);
 
 				throw failure;
 			} finally {
 				setIsSaving(false);
 			}
 		},
-		[onSuccess, notifySuccess, notifyError],
+		[saveRow, notifySuccess, notifyError],
 	);
 
 	return { updateField, isSaving };

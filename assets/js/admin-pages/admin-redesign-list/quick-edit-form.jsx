@@ -56,6 +56,7 @@ import { canEditMeta } from '../../admin-shared/meta-fields';
 import { getViewConfig } from './layouts';
 import { metaControl, metaDraftValue } from '../../admin-shared/meta-form';
 import { renderedTitle } from './fields';
+import useSaveRow from './save-row';
 
 /**
  * Taxonomies this form offers a control for: the ones whose whole term list is already in the
@@ -450,6 +451,7 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 	const [loaded, setLoaded] = useState(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [failure, setFailure] = useState('');
+	const saveRow = useSaveRow();
 
 	const taxonomyIds = useMemo(() => editableTaxonomies().map((entry) => entry.restBase), []);
 
@@ -596,7 +598,7 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 			setIsSaving(true);
 			setFailure('');
 
-			apiFetch({ path: itemPath(item.id), method: 'POST', data })
+			saveRow({ id: item.id, ...data })
 				.then((saved) => {
 					onSaved(
 						saved,
@@ -627,6 +629,7 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 			onCancel,
 			onError,
 			onSaved,
+			saveRow,
 		],
 	);
 
