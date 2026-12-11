@@ -28,9 +28,11 @@ import { plus } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
+import ViewsNav from '../../admin-shared/views-nav';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import useNotices from '../../admin-shared/use-notices';
-import { CONFIG, canInstall, refreshConfig } from './config';
+import { CONFIG, STATUS_ELEMENTS, canInstall, refreshConfig } from './config';
 import { CHROME_REFRESHED_EVENT } from '../../admin-shared/refresh-chrome';
 import getFields from './fields';
 import getActions from './actions';
@@ -208,10 +210,27 @@ const PluginsStage = () => {
 		</>
 	);
 
+	/*
+	 * All, then one view per status, counted from the plugins already loaded: the whole list is
+	 * in memory, so the numbers are exact for anyone who can see the screen.
+	 */
+	const views = [
+		{ id: 'all', label: __('All', 'admin-redesign-exploration'), filters: [] },
+		...STATUS_ELEMENTS.map((status) => ({
+			id: `status-${status.value}`,
+			label: status.label,
+			count: isLoading ? undefined : plugins.filter((plugin) => plugin.status === status.value).length,
+			filters: [{ field: 'status', operator: 'isAny', value: [status.value] }],
+		})).filter((entry) => entry.count !== 0),
+	];
+
 	return (
 		<AdminPageLayout
 			title={CONFIG.pageTitle || __('Plugins', 'admin-redesign-exploration')}
 			subtitle={subtitle}
+			navigation={
+				<ViewsNav views={views} ownFields={['status']} view={view} onChangeView={onChangeView} />
+			}
 			actions={actionsRegion}
 			// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding would
 			// otherwise double up with it (see boot-layout.css).
@@ -269,4 +288,4 @@ const PluginsPage = () => (
 	</SlotFillProvider>
 );
 
-export const stage = PluginsPage;
+export const stage = withColorScheme(PluginsPage);

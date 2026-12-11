@@ -1,0 +1,35 @@
+/* Tools → Export Personal Data and Erase Personal Data. */
+
+.admin-redesign-privacy__status {
+	display: grid;
+	gap: 2px;
+}
+
+.admin-redesign-privacy__time,
+.admin-redesign-privacy__waiting,
+.admin-redesign-privacy__progress {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+}
+
+.admin-redesign-privacy__progress {
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-privacy__result {
+	margin: var(--wpds-dimension-padding-lg, 16px) var(--wpds-dimension-padding-2xl, 24px) 0;
+}
+
+.admin-redesign-privacy__result p {
+	margin: 0;
+}
+
+.admin-redesign-privacy__result ul {
+	list-style: disc;
+	margin: var(--wpds-dimension-gap-xs, 4px) 0 0 1.5em;
+}
+
+.admin-redesign-privacy__add {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+}

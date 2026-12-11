@@ -1,0 +1,163 @@
+/* Dashboard → Updates. */
+
+.admin-redesign-updates p {
+	margin: 0;
+}
+
+.admin-redesign-updates__core,
+.admin-redesign-updates__offer,
+.admin-redesign-updates__auto,
+.admin-redesign-updates__hidden,
+.admin-redesign-updates__form {
+	display: grid;
+	gap: var(--wpds-dimension-gap-md, 12px);
+}
+
+.admin-redesign-updates__core {
+	gap: var(--wpds-dimension-gap-lg, 16px);
+}
+
+.admin-redesign-updates__status {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-md, 12px);
+}
+
+.admin-redesign-updates__headline {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg, 15px);
+	font-weight: 500;
+}
+
+.admin-redesign-updates__offer-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-updates__hint,
+.admin-redesign-updates__meta {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+	line-height: var(--wpds-typography-line-height-sm, 1.4);
+}
+
+.admin-redesign-updates__hidden {
+	justify-items: start;
+}
+
+.admin-redesign-updates__auto {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	justify-items: start;
+	padding-block-start: var(--wpds-dimension-padding-lg, 16px);
+}
+
+.admin-redesign-updates__subheading {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md, 13px);
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+	margin: 0;
+}
+
+.admin-redesign-updates__toolbar {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md, 12px);
+	justify-content: space-between;
+}
+
+.admin-redesign-updates__toolbar .components-base-control__field,
+.admin-redesign-updates__item .components-base-control__field {
+	margin: 0;
+}
+
+.admin-redesign-updates__list {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	border-radius: var(--wpds-border-radius-lg, 8px);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-updates__item {
+	align-items: flex-start;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md, 12px);
+	margin: 0;
+	padding: var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-lg, 16px);
+}
+
+.admin-redesign-updates__item + .admin-redesign-updates__item {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+}
+
+.admin-redesign-updates__item > .components-checkbox-control {
+	padding-block-start: 10px;
+}
+
+.admin-redesign-updates__icon {
+	block-size: 40px;
+	border-radius: var(--wpds-border-radius-sm, 2px);
+	flex: none;
+	inline-size: 40px;
+	object-fit: cover;
+}
+
+.admin-redesign-updates__icon.is-theme {
+	block-size: 48px;
+	inline-size: 64px;
+}
+
+.admin-redesign-updates__icon.is-placeholder {
+	align-items: center;
+	background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
+	display: flex;
+	justify-content: center;
+}
+
+.admin-redesign-updates__icon.is-placeholder svg {
+	fill: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+.admin-redesign-updates__details {
+	display: grid;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.admin-redesign-updates__name {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-updates__versions {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-updates__blocked {
+	color: var(--wpds-color-foreground-content-error, #cc1818);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+}
+
+.admin-redesign-updates__up-to-date {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral);
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-updates__up-to-date svg {
+	fill: var(--wpds-color-foreground-content-success, currentColor);
+	flex: none;
+}
+
+/* Core gives every h2 on this screen a 4em top margin. */
+.update-core-php .admin-redesign-settings-section__title {
+	margin-block-start: 0;
+}

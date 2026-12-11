@@ -1,0 +1,212 @@
+/**
+ * Shared styles of the core Settings screens (General, Writing, Reading, …).
+ *
+ * Page chrome comes from assets/js/admin-shared/boot-layout.css. The body
+ * follows the admin-redesign settings pattern (Gutenberg #63624): sections in
+ * two columns on a 12-column grid, title and description in the first four,
+ * fields in the other eight, a rule between sections, and one column once the
+ * content region is too narrow for two.
+ *
+ * Two kinds of section share the page: the form's own (React, one DataForm
+ * each) and the ones PHP prints around each plugin's Settings API section.
+ * Both use the same `admin-redesign-settings-section` markup, so one set of
+ * rules lays out both.
+ */
+
+.admin-redesign-core-settings {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	max-inline-size: 1080px;
+}
+
+/* ── Notices ──
+ * Classic admin notices (a plugin's, or a settings error after a save) and the
+ * error summary, reshaped for the page: the card radius, a tinted surface per
+ * tone, and the coloured edge kept as a stroke instead of a 4px bar.
+ */
+.admin-redesign-core-settings__notices {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-core-settings__notices:empty {
+	display: none;
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice {
+	background: var(--wpds-color-background-surface-info-weak);
+	border: 1px solid var(--wpds-color-stroke-surface-info);
+	border-radius: var(--wpds-border-radius-lg);
+	box-shadow: none;
+	color: var(--wpds-color-foreground-content-neutral);
+	margin: 0;
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice p {
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+	padding: 0;
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice.is-dismissible {
+	padding-inline-end: 40px;
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-error {
+	background: var(--wpds-color-background-surface-error-weak);
+	border-color: var(--wpds-color-stroke-surface-error);
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-warning {
+	background: var(--wpds-color-background-surface-warning-weak);
+	border-color: var(--wpds-color-stroke-surface-warning);
+}
+
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-success {
+	background: var(--wpds-color-background-surface-success-weak);
+	border-color: var(--wpds-color-stroke-surface-success);
+}
+
+.admin-redesign-core-settings__notices .notice-dismiss {
+	inset-block-start: 50%;
+	transform: translateY(-50%);
+}
+
+.admin-redesign-core-settings__summary .components-button.is-link {
+	font-size: inherit;
+	vertical-align: baseline;
+}
+
+/*
+ * ── Plugin fields ──
+ * `form-table` is a two-column table built for a full-width screen; in the
+ * fields column it becomes what DataForm draws: the label above its control,
+ * fields 16px apart. Only layout and the input surface change; the plugin's
+ * markup, names and ids are untouched.
+ */
+.admin-redesign-legacy-section .form-table,
+.admin-redesign-legacy-section .form-table tbody,
+.admin-redesign-legacy-section .form-table tr,
+.admin-redesign-legacy-section .form-table th,
+.admin-redesign-legacy-section .form-table td {
+	display: block;
+	inline-size: auto;
+	padding: 0;
+}
+
+.admin-redesign-legacy-section .form-table {
+	margin: 0;
+}
+
+.admin-redesign-legacy-section .form-table tbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+.admin-redesign-legacy-section .form-table th {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-legacy-section .form-table td {
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.admin-redesign-legacy-section .form-table td .description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	margin-block: var(--wpds-dimension-gap-sm) 0;
+}
+
+.admin-redesign-legacy-section .form-table td :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], select, textarea) {
+	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: none;
+	font-size: var(--wpds-typography-font-size-md);
+	inline-size: 100%;
+	max-inline-size: 100%;
+	min-block-size: 40px;
+	padding-inline: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-legacy-section .form-table td :is(input, select, textarea):focus {
+	border-color: var(--wpds-color-stroke-focus);
+	box-shadow: 0 0 0 1px var(--wpds-color-stroke-focus);
+	outline: none;
+}
+
+/*
+ * A text input followed by inline text (a counter, a unit) keeps them on one
+ * line: the input shrinks instead of pushing the text under it. Anything else
+ * in the cell (help text, an error) takes its own line.
+ */
+.admin-redesign-legacy-section .form-table td:has(> input + span) {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-legacy-section .form-table td:has(> input + span) > input {
+	flex: 1;
+}
+
+.admin-redesign-legacy-section .form-table td:has(> input + span) > :is(p, div, p.description) {
+	flex-basis: 100%;
+	margin: 0;
+}
+
+/* ── Inline errors ──
+ * The message sits under the control and before its help text, as in the
+ * #63624 validation mock, with the control's stroke turned to error.
+ */
+/* Matches the input rule's specificity and comes after it, so it wins. */
+.admin-redesign-legacy-section .form-table td :is(input, select, textarea)[aria-invalid="true"] {
+	border-color: var(--wpds-color-stroke-interactive-error);
+	box-shadow: 0 0 0 1px var(--wpds-color-stroke-interactive-error);
+}
+
+.admin-redesign-field-error {
+	align-items: flex-start;
+	/* The `-weak` error foreground is core's #cc1818; the default one is near black. */
+	color: var(--wpds-color-foreground-content-error-weak);
+	display: flex;
+	font-size: var(--wpds-typography-font-size-sm);
+	gap: var(--wpds-dimension-gap-xs);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: var(--wpds-dimension-gap-sm) 0 0;
+}
+
+/* The error icon: a circled exclamation mark, drawn in the text colour. */
+.admin-redesign-field-error::before {
+	background-color: currentcolor;
+	content: "";
+	flex: none;
+	block-size: 20px;
+	inline-size: 20px;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.75a7.25 7.25 0 1 0 0 14.5 7.25 7.25 0 0 0 0-14.5ZM3.25 12a8.75 8.75 0 1 1 17.5 0 8.75 8.75 0 0 1-17.5 0ZM12 8.25a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 6.25a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ── Save bar ── */
+.admin-redesign-core-settings__status {
+	align-self: center;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin-inline-end: auto;
+}
+
+/* A section's action, under its fields (Privacy: create the policy page). */
+.admin-redesign-core-settings__action {
+	margin-top: var(--wpds-dimension-gap-lg, 16px);
+}
+
+/* A section that is only a link (Available Tools): the button lines up with the title. */
+.admin-redesign-core-settings__action:first-child {
+	margin-top: 0;
+}

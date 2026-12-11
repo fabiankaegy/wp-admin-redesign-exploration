@@ -308,6 +308,9 @@ class ListScreen {
 			'hideDefaultNewButton' => ! empty( $this->config['hideDefaultNewButton'] ),
 			'statuses'             => self::get_status_elements(),
 			'authors'              => self::get_author_elements( $post_type ),
+			// The views row above the list: whose "Mine" it is, and how many rows each status holds.
+			'currentUserId'        => (string) get_current_user_id(),
+			'statusCounts'         => self::get_status_counts( $post_type ),
 			// Filled in by Providers\TaxonomyProvider through the config filter.
 			'taxonomies'           => [],
 			// Filled in by Providers\LegacyColumnsProvider through the config filter.
@@ -640,6 +643,31 @@ class ListScreen {
 		}
 
 		return $elements;
+	}
+
+	/**
+	 * Rows per status, for the counts in the views row.
+	 *
+	 * Core's cached counts cover every author's rows, so they are only sent to someone who sees
+	 * every row; anyone else gets the views without numbers rather than numbers the list would
+	 * not match.
+	 *
+	 * @param string $post_type Post type slug.
+	 *
+	 * @return array<string, int> Status => rows. Empty when the counts would mislead.
+	 */
+	public static function get_status_counts( string $post_type ): array {
+		if ( ! self::can_see_every_row( $post_type ) ) {
+			return [];
+		}
+
+		$counts = [];
+
+		foreach ( array_column( self::get_status_elements(), 'value' ) as $status ) {
+			$counts[ (string) $status ] = self::count_rows( $post_type, [ (string) $status ] );
+		}
+
+		return $counts;
 	}
 
 	/**

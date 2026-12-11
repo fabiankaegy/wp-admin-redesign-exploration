@@ -1,0 +1,6 @@
+{
+	"title": "Profile",
+	"capability": "read",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

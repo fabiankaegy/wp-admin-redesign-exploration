@@ -25,17 +25,39 @@
 
 /* stylelint-disable selector-max-id -- core's toolbar CSS is `#wpadminbar` ID selectors; only IDs beat them */
 
-:root {
+/*
+ * The skin's colours. `ColorSchemes` overrides `-bg`, `-fg` and `-accent` with the
+ * person's admin colour scheme; everything else is derived from those three, so a light
+ * scheme (dark text on a pale menu) works without rules of its own.
+ *
+ * On `body`, not `:root`: core sets `--wp-admin-theme-color` per `body.admin-color-*`, and a
+ * property declared on `:root` would resolve it there, before the scheme's value applies.
+ */
+body {
 	--admin-redesign-skin-bg: var(--wpds-color-foreground-content-neutral);
 	--admin-redesign-skin-fg: var(--wpds-color-foreground-interactive-neutral-strong);
 	--admin-redesign-skin-fg-muted: color-mix(in sRGB, var(--admin-redesign-skin-fg) 70%, transparent);
-	--admin-redesign-skin-hover: var(--wpds-color-background-interactive-neutral-strong);
+	--admin-redesign-skin-hover: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
 	--admin-redesign-skin-divider: color-mix(in sRGB, var(--admin-redesign-skin-fg) 12%, transparent);
 	--admin-redesign-skin-badge: color-mix(in sRGB, var(--admin-redesign-skin-fg) 16%, transparent);
 	--admin-redesign-skin-accent: var(--wp-admin-theme-color);
+
+	/*
+	 * The current menu item and a pressed toolbar toggle. An accent pill by
+	 * default; a light scheme raises a white one instead, because a saturated
+	 * pill on a pale menu is the loudest thing on the page.
+	 */
+	--admin-redesign-skin-current-bg: var(--admin-redesign-skin-accent);
+	--admin-redesign-skin-current-fg: var(--wpds-color-foreground-interactive-brand-strong);
+	--admin-redesign-skin-current-shadow: none;
 	--admin-redesign-skin-menu-row: 32px;
 	--admin-redesign-skin-icon: 24px;
-	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 60%, transparent);
+	/*
+	 * Black, not a token: on a fully dark scheme the page's dark ramp reaches
+	 * `body`, where the content-foreground token is near white, and a shadow
+	 * built from it glows.
+	 */
+	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px rgb(0 0 0 / 0.45);
 
 	/* Where a menu row's label starts when the menu has icons. */
 	--admin-redesign-toolbar-menu-label-start: calc(var(--wpds-dimension-padding-sm) * 2 + var(--admin-redesign-skin-icon));
@@ -615,9 +637,9 @@
 		--admin-redesign-toolbar-bg: var(--admin-redesign-skin-bg);
 		--admin-redesign-toolbar-hover-bg: var(--admin-redesign-skin-hover);
 		--admin-redesign-toolbar-pressed-node-bg: transparent;
-		--admin-redesign-toolbar-pressed-fg: var(--wpds-color-foreground-interactive-brand-strong);
+		--admin-redesign-toolbar-pressed-fg: var(--admin-redesign-skin-current-fg);
 		--admin-redesign-toolbar-pressed-line: transparent;
-		--admin-redesign-toolbar-pressed-bg: var(--admin-redesign-skin-accent);
+		--admin-redesign-toolbar-pressed-bg: var(--admin-redesign-skin-current-bg);
 	}
 
 	/* Later than, and as specific as, the hover surface: it stays on hover. */
@@ -661,3 +683,29 @@
 		}
 	}
 }
+
+/*
+ * ── The colour scheme switcher in the account menu ──
+ * Each scheme's backdrop with its accent in the corner, like the profile
+ * screen's swatches but one dot; the current scheme gets a check.
+ */
+#wpadminbar .admin-redesign-scheme-swatch {
+	background: linear-gradient(135deg, var(--swatch-bg) 55%, var(--swatch-accent) 55%);
+	block-size: 14px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px color-mix(in sRGB, var(--admin-redesign-skin-fg) 25%, transparent);
+	display: inline-block;
+	inline-size: 14px;
+	margin-inline-end: var(--wpds-dimension-gap-sm);
+	vertical-align: -2px;
+}
+
+#wpadminbar > #wp-toolbar .admin-redesign-scheme-current > .ab-item::after {
+	color: currentcolor;
+	content: "\2713";
+	font: inherit;
+	margin-inline-start: auto;
+	opacity: 1;
+	padding-inline-start: var(--wpds-dimension-gap-md);
+}
+
