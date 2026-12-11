@@ -59,7 +59,16 @@ const WRITE_DEBOUNCE_MS = 500;
  * `filters` are deliberately absent: they describe one look AT the data rather than a preference
  * about it, and they already round-trip through the URL.
  */
-const PERSISTED_KEYS = ['type', 'fields', 'sort', 'perPage', 'showMedia', 'showLevels', 'layout'];
+const PERSISTED_KEYS = [
+	'type',
+	'fields',
+	'sort',
+	'perPage',
+	'showMedia',
+	'showTitle',
+	'showLevels',
+	'layout',
+];
 
 /**
  * Whether core's persistence layer is installed.
@@ -146,6 +155,10 @@ export function prunePersistedView(stored, known) {
 		view.showMedia = stored.showMedia;
 	}
 
+	if (typeof stored.showTitle === 'boolean') {
+		view.showTitle = stored.showTitle;
+	}
+
 	if (typeof stored.showLevels === 'boolean') {
 		view.showLevels = stored.showLevels;
 	}
@@ -174,6 +187,11 @@ export function prunePersistedView(stored, known) {
 
 		if (['compact', 'balanced', 'comfortable'].includes(stored.layout.density)) {
 			layout.density = stored.layout.density;
+		}
+
+		// The grid's tile size. Any positive number: the grid clamps it to what fits.
+		if (Number.isFinite(stored.layout.previewSize) && stored.layout.previewSize > 0) {
+			layout.previewSize = stored.layout.previewSize;
 		}
 
 		if (Array.isArray(stored.layout.badgeFields)) {

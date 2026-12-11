@@ -1,0 +1,550 @@
+/**
+ * The Media screen.
+ *
+ * Two panels on the admin frame, like the post list's split view: the library, and the selected
+ * file's details in a panel of its own. With the details closed the library is the whole screen.
+ */
+
+/* The frame shows through the gap between the panels, as it does around them. */
+/* Doubled class: the stage's own background rule is one class too, and loads later. */
+:has(> .admin-redesign-media.admin-redesign-media) {
+	background: transparent;
+}
+
+.admin-redesign-media {
+	block-size: 100%;
+	container-type: inline-size;
+}
+
+.admin-redesign-media__panels {
+	block-size: 100%;
+	box-sizing: border-box;
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm);
+	grid-template-columns: minmax(0, 1fr);
+	/* One row, exactly as tall as the screen: a long details form scrolls inside its panel
+	   rather than stretching the row past the bottom of the page. */
+	grid-template-rows: minmax(0, 1fr);
+	/* The narrow layout lays the details over the library, measured against this box. */
+	position: relative;
+}
+
+/*
+ * Each scrolling region is the containing block for what is inside it. Form controls and DataViews
+ * hide labels with absolutely positioned elements; without this they are positioned against the
+ * panels instead, escape the region's clipping, and make the whole screen scrollable by as far as
+ * the form is long.
+ */
+.admin-redesign-media .admin-redesign-boot-content,
+.admin-redesign-media__details-scroll {
+	position: relative;
+}
+
+.admin-redesign-media__panels {
+	--admin-redesign-media-details-size: clamp(320px, 28%, 400px);
+}
+
+.admin-redesign-media__panels[data-details="open"] {
+	grid-template-columns: minmax(0, 1fr) var(--admin-redesign-media-details-size);
+}
+
+.admin-redesign-media__library,
+.admin-redesign-media__details {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-radius: var(--wpds-border-radius-xl);
+	min-block-size: 0;
+	min-inline-size: 0;
+	overflow: hidden;
+}
+
+/* The drop zone covers the library panel, so it needs a box to be measured against. */
+.admin-redesign-media__library {
+	position: relative;
+}
+
+/*
+ * The search and filter bar stays put while the library scrolls under it. Scanning a few hundred
+ * tiles and then having to scroll back up to narrow them is the thing a library should not do.
+ */
+.admin-redesign-media .dataviews__view-actions {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	inset-block-start: 0;
+	position: sticky;
+	z-index: 2;
+}
+
+.admin-redesign-media .dataviews-filters__container {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	position: sticky;
+	z-index: 2;
+}
+
+/* --- Grid tiles ---------------------------------------------------------------------------- */
+
+/*
+ * The grid is laid out here, from a column count written to a variable in the same frame the
+ * library's width changes (`useGridColumns` in content.jsx). DataViews lays each row out as its own
+ * grid, from a count that reaches it a few frames late. Flattening its rows into one grid means the
+ * tiles are always the right size for the width, whichever rows they happen to be grouped in.
+ * Scoped to when the variable is set, so without it DataViews' own layout stands.
+ *
+ * A tight gap: the tiles are the content, and the space between them is not.
+ */
+.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid {
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm);
+	grid-template-columns: repeat(var(--admin-redesign-media-columns), minmax(0, 1fr));
+	/* DataViews eases this, and it changes with the width: a layout animation on every resize. */
+	transition: none;
+}
+
+.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid__row {
+	display: contents;
+}
+
+/*
+ * Core's thumbnail fades an image in from transparent once it has loaded, and it misses the load of
+ * an image the browser already had. The grid re-creates its tiles whenever the number of columns
+ * changes (a resize, the details panel opening), so after any of those most of the library stayed
+ * transparent. A thumbnail is always visible here; the fade is not worth a blank library.
+ */
+.admin-redesign-media :is(.dataviews-view-grid__media, .dataviews-column-primary__media) img {
+	animation: none !important;
+	opacity: 1 !important;
+}
+
+/* --- Tiles for what is not an image ------------------------------------------------------------ */
+
+.admin-redesign-media__tile {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	position: relative;
+}
+
+.admin-redesign-media__tile :is(video, img) {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+/* A page is read, not cropped: show all of it. */
+.admin-redesign-media__tile.is-document img {
+	object-fit: contain;
+}
+
+/* What kind of file this is, for a tile that would otherwise pass for a picture. */
+.admin-redesign-media__tile-badge {
+	align-items: center;
+	background: rgb(0 0 0 / 70%);
+	border-radius: var(--wpds-border-radius-sm);
+	color: #fff;
+	display: flex;
+	font-size: var(--wpds-typography-font-size-xs);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	inset: auto auto var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-xs);
+	letter-spacing: 0.02em;
+	line-height: 1;
+	min-block-size: 20px;
+	padding: 2px 4px;
+	position: absolute;
+}
+
+.admin-redesign-media__tile-badge svg {
+	fill: currentColor;
+}
+
+/* The table's cell is too small for a badge to say anything. */
+.admin-redesign-media .dataviews-view-table .admin-redesign-media__tile-badge {
+	display: none;
+}
+
+.admin-redesign-media__attached-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.admin-redesign-media__attached-link:focus-visible {
+	color: var(--wpds-color-foreground-interactive-brand);
+	text-decoration: underline;
+}
+
+@media (hover: hover) {
+	.admin-redesign-media__attached-link:hover {
+		color: var(--wpds-color-foreground-interactive-brand);
+		text-decoration: underline;
+	}
+}
+
+/* --- Quick views, the end of the list, bulk modals --------------------------------------------- */
+
+/* The toolbar row: search and the quick views at the start, the view options at the end. */
+.admin-redesign-media__toolbar {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: space-between;
+}
+
+.admin-redesign-media__toolbar-start {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-md);
+	min-inline-size: 0;
+}
+
+.admin-redesign-media__toolbar-end {
+	align-items: center;
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media__quick-views {
+	flex: none;
+}
+
+.admin-redesign-media__quick-views .components-toggle-group-control-option-base {
+	white-space: nowrap;
+}
+
+.admin-redesign-media__load-more {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	min-block-size: 64px;
+	padding-block-end: var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__term-list {
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+	margin: 0 0 var(--wpds-dimension-gap-lg);
+	max-block-size: 320px;
+	overflow-y: auto;
+	padding: 0;
+}
+
+.admin-redesign-media__term-list legend {
+	margin-block-end: var(--wpds-dimension-gap-md);
+	padding: 0;
+}
+
+/* A tile that is still uploading: the local preview, dimmed, under its name and a progress bar. */
+.admin-redesign-media__upload {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 100%;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	inline-size: 100%;
+	justify-content: center;
+	min-block-size: 40px;
+	overflow: hidden;
+	position: relative;
+}
+
+.admin-redesign-media__upload-image {
+	block-size: 100%;
+	inline-size: 100%;
+	object-fit: cover;
+	opacity: 0.4;
+}
+
+.admin-redesign-media__upload-status {
+	align-items: stretch;
+	display: flex;
+	flex-direction: column;
+	font-size: var(--wpds-typography-font-size-sm);
+	gap: var(--wpds-dimension-gap-xs);
+	inset: auto 0 0;
+	padding: var(--wpds-dimension-padding-sm);
+	position: absolute;
+}
+
+.admin-redesign-media__upload-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-media__upload-progress {
+	inline-size: 100%;
+	min-inline-size: 0;
+}
+
+/* A failed upload is its message; the file's own icon or picture would sit under the words. */
+.admin-redesign-media__upload[data-status="error"] > :is(img, svg) {
+	display: none;
+}
+
+.admin-redesign-media__upload[data-status="error"] .admin-redesign-media__upload-status {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-error-weak);
+	inset: 0;
+	justify-content: center;
+	text-align: center;
+}
+
+/* In the table the same cell is a 32px square: room for the picture, not for words. */
+.admin-redesign-media .dataviews-view-table .admin-redesign-media__upload-status {
+	display: none;
+}
+
+/* --- Upload status in the header ------------------------------------------------------------- */
+
+.admin-redesign-media__upload-toggle {
+	font-variant-numeric: tabular-nums;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media__upload-toggle .components-spinner {
+	margin: 0;
+}
+
+.admin-redesign-media__upload-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	inline-size: 300px;
+	list-style: none;
+	margin: 0;
+	max-block-size: 320px;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-xs);
+}
+
+.admin-redesign-media__upload-list li {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	margin: 0;
+}
+
+.admin-redesign-media__upload-list .components-spinner {
+	flex: none;
+	margin: 0 4px;
+}
+
+.admin-redesign-media__upload-list-name {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__upload-list small,
+.admin-redesign-media__upload-list li[data-status="error"] > svg {
+	color: var(--wpds-color-foreground-content-error-weak);
+}
+
+/* --- Details panel ---------------------------------------------------------------------------- */
+
+.admin-redesign-media__details {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-redesign-media__details,
+.admin-redesign-media__details *,
+.admin-redesign-media__details *::before,
+.admin-redesign-media__details *::after {
+	box-sizing: border-box;
+}
+
+.admin-redesign-media__details-header {
+	align-items: center;
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-md);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__details-header h2 {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: 1.3;
+	margin: 0;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__details-scroll {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.admin-redesign-media__details-empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+	padding: var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-xl);
+	text-align: center;
+	text-wrap: balance;
+}
+
+.admin-redesign-media__preview {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	justify-content: center;
+	min-block-size: 160px;
+}
+
+.admin-redesign-media__preview :is(img, video) {
+	display: block;
+	max-block-size: 320px;
+	max-inline-size: 100%;
+	object-fit: contain;
+}
+
+.admin-redesign-media__preview.is-file {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	padding: var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-media__preview-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+.admin-redesign-media__preview audio {
+	inline-size: 100%;
+}
+
+.admin-redesign-media__details-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	padding: var(--wpds-dimension-padding-xl);
+}
+
+/*
+ * The facts about the file are label-and-value rows, not controls, so they sit closer together
+ * than the fields above them and are set off from those by a rule.
+ */
+.admin-redesign-media__details-form .dataforms-layouts-regular__field:has(> .dataforms-layouts-regular__field-label--label-position-side) {
+	align-items: baseline;
+	margin-block-start: calc(-1 * var(--wpds-dimension-gap-md));
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-media__details-form .dataforms-layouts-regular__field:not(:has(> .dataforms-layouts-regular__field-label--label-position-side)) + .dataforms-layouts-regular__field:has(> .dataforms-layouts-regular__field-label--label-position-side) {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	margin-block-start: 0;
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-media__attached-to .components-base-control__label {
+	display: block;
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-media__details-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-media__details-footer {
+	align-items: center;
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	justify-content: space-between;
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-media__details-status {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+}
+
+/*
+ * Opening and closing the details. Only the panel moves, and only by transform and opacity, which
+ * the compositor animates without the page being laid out or painted again; work the library does
+ * in the meantime (regrouping its rows for the new width) cannot make the motion stutter. The
+ * library takes its new width in one step. See the grid rules above for why that step is clean.
+ *
+ * Transitions rather than keyframes, so opening and closing can each interrupt the other. Opening
+ * runs from a starting style. Closing lifts the panel out of the layout, so the library has the
+ * full width at once, and lets it leave over the library: shorter and with less travel than it
+ * arrived, since the actor is already looking at what they asked to have back.
+ */
+.admin-redesign-media__details {
+	transition:
+		opacity 200ms ease-out,
+		transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+	will-change: transform, opacity;
+
+	@starting-style {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+}
+
+.admin-redesign-media__panels[data-details="closing"] .admin-redesign-media__details {
+	inline-size: var(--admin-redesign-media-details-size);
+	inset: 0 0 0 auto;
+	opacity: 0;
+	pointer-events: none;
+	position: absolute;
+	transform: translateX(12px);
+	transition-duration: 150ms;
+	transition-timing-function: ease-out;
+}
+
+/* The fade still says "this appeared" and "this left"; the movement is what is taken out. */
+@media (prefers-reduced-motion: reduce) {
+	.admin-redesign-media__details {
+		transition: opacity 150ms ease-out;
+
+		@starting-style {
+			transform: none;
+		}
+	}
+
+	.admin-redesign-media__panels[data-details="closing"] .admin-redesign-media__details {
+		transform: none;
+	}
+}
+
+/*
+ * Narrow: the panels cannot sit side by side, so the details lie over the library instead, and only
+ * while a file is selected.
+ */
+@container (max-width: 820px) {
+	.admin-redesign-media__panels {
+		--admin-redesign-media-details-size: min(100%, 380px);
+	}
+
+	.admin-redesign-media__panels[data-details="open"] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.admin-redesign-media__details {
+		/* Over the library rather than beside it, so it needs an edge of its own. */
+		border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral);
+		box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+		inline-size: var(--admin-redesign-media-details-size);
+		inset: 0 0 0 auto;
+		position: absolute;
+		z-index: 3;
+	}
+
+	.admin-redesign-media__details:has(.admin-redesign-media__details-empty) {
+		display: none;
+	}
+}
