@@ -22,7 +22,21 @@
 	display: grid;
 	gap: var(--wpds-dimension-gap-sm);
 	grid-template-columns: minmax(0, 1fr);
+	/* One row, exactly as tall as the screen: a long details form scrolls inside its panel
+	   rather than stretching the row past the bottom of the page. */
+	grid-template-rows: minmax(0, 1fr);
 	/* The narrow layout lays the details over the library, measured against this box. */
+	position: relative;
+}
+
+/*
+ * Each scrolling region is the containing block for what is inside it. Form controls and DataViews
+ * hide labels with absolutely positioned elements; without this they are positioned against the
+ * panels instead, escape the region's clipping, and make the whole screen scrollable by as far as
+ * the form is long.
+ */
+.admin-redesign-media .admin-redesign-boot-content,
+.admin-redesign-media__details-scroll {
 	position: relative;
 }
 
@@ -66,6 +80,17 @@
 /* A tight gap: the tiles are the content, and the space between them is not. */
 .admin-redesign-media .dataviews-view-grid {
 	gap: var(--wpds-dimension-gap-sm);
+}
+
+/*
+ * Core's thumbnail fades an image in from transparent once it has loaded, and it misses the load of
+ * an image the browser already had. The grid re-creates its tiles whenever the number of columns
+ * changes (a resize, the details panel opening), so after any of those most of the library stayed
+ * transparent. A thumbnail is always visible here; the fade is not worth a blank library.
+ */
+.admin-redesign-media :is(.dataviews-view-grid__media, .dataviews-column-primary__media) img {
+	animation: none !important;
+	opacity: 1 !important;
 }
 
 /* A tile that is still uploading: the local preview, dimmed, under its name and a progress bar. */
