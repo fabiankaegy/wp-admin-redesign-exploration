@@ -58,13 +58,19 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Themes | `themes.php` | A grid with the active theme first. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
 
-The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
+Post lists and the Plugins screen have a row of views under the title: All, Mine and one per status, with counts. A view is just the status or author filter, so it combines with search and the other filters. The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
 ## A toolbar and menu that match the screens
 
 The toolbar and the admin menu get the same design-system look as the new screens: rounded items lit on hover, one box for every icon, an accent pill for the current menu item and one pill style for counts. Nothing changes size, and classic screens such as the Dashboard sit in the same rounded frame.
 
 ![The classic Dashboard inside the rounded frame, with the restyled toolbar and admin menu](docs/screenshots/dashboard.png)
+
+### Color schemes
+
+The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer are the four the admin redesign designs show: Default (the dark frame), Paper (light), and the tinted Stone and Blush. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
+
+Core's other schemes, and schemes from other plugins, are hidden while the skin is on, because their menu colors fight the frame. Anyone who had picked one sees Default, and gets their own choice back if the skin is switched off with `admin_redesign_chrome_skin`.
 
 ## Post lists
 

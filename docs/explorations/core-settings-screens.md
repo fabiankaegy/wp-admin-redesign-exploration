@@ -166,4 +166,13 @@ Also changed: sentence-case labels instead of DataForm's 11px uppercase, a page 
 
 Left out: the sub-navigation (Settings → General, Writing, …) the #63624 mocks show in a sidebar. It would replace core's own menu, which this exploration must not change. A row of tabs in the page header is the version that fits, once more than one settings screen is a boot page.
 
+### Across the other screens
+
+The same pass, applied to the rest of the plugin from the designs in [#53322](https://github.com/WordPress/gutenberg/issues/53322):
+
+- **Color schemes.** The skin now follows the person's admin color scheme on the toolbar, the menu, the classic canvas and the boot backdrop. Its variables moved from `:root` to `body`, where core sets the scheme's accent. The schemes on offer are the designs' four: Default, Paper, Stone and Blush. A "Color scheme" submenu in the toolbar's account menu switches between them, after the designs' "Make it yours".
+- **Views row on lists.** The designs make views a list's main navigation (All, My pages, statuses). They put them in a sidebar; here they sit under the title, built on the filters the list already has.
+- **Quieter tables and forms.** Column headers, the pager and every DataForm label read in sentence case instead of 11px uppercase.
+- **Admin DataViews settings** uses the same two-column sections as General.
+
 Next, if we take this further: move the island, the allowlist filter and notice adoption into a shared base the other four Settings API screens reuse, then do Writing (Classic Editor is the best real-world test).
