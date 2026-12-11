@@ -16,6 +16,7 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
+	startTransition,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -364,6 +365,14 @@ const EmptyState = ({ isFiltered, onFiles }) => (
 	</div>
 );
 
+/*
+ * Props DataViews is given on every render. Kept at module scope so they are the same values each
+ * time: a click on a tile re-renders the library, and anything that looks new makes that cost more.
+ */
+const getItemId = (item) => String(item.id);
+const isAttachment = (item) => !isUpload(item);
+const DATAVIEWS_CONFIG = { perPageSizes: PER_PAGE_SIZES };
+
 const MediaStage = ({ coreFields, coreActions }) => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them without
@@ -486,9 +495,37 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		[items, selection],
 	);
 
+	/*
+	 * Selecting a file by clicking it.
+	 *
+	 * DataViews re-renders every tile when the selection changes, which with a few hundred files
+	 * loaded is long enough to feel: the click appeared to register late. That render cannot be
+	 * made smaller from here, so it is taken off the click instead. The tile that was clicked is
+	 * marked selected in the DOM at once, with the class DataViews itself is about to give it, and
+	 * the state change runs as a transition: in the background, in slices, giving way to the next
+	 * click. When it lands, React writes the same class and nothing visibly changes.
+	 *
+	 * The clicked element is noted in the capture phase, because DataViews hands `onClickItem`
+	 * the row and not the event.
+	 */
+	const clickedRef = useRef(null);
+	const onRecordsClickCapture = useCallback((event) => {
+		clickedRef.current =
+			event.target.closest?.('.dataviews-view-grid__card, .dataviews-view-table__row') ?? null;
+	}, []);
+
 	const onClickItem = useCallback(
 		(item) => {
-			setSelection([String(item.id)]);
+			const clicked = clickedRef.current;
+
+			if (clicked) {
+				recordsRef.current
+					?.querySelectorAll(':is(.dataviews-view-grid__card, .dataviews-view-table__row).is-selected')
+					.forEach((element) => element.classList.remove('is-selected'));
+				clicked.classList.add('is-selected');
+			}
+
+			startTransition(() => setSelection([String(item.id)]));
 			setDetailsOpen(true);
 		},
 		[setDetailsOpen],
@@ -497,6 +534,10 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	const onDeleted = useCallback(() => setSelection([]), []);
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
+	const empty = useMemo(
+		() => <EmptyState isFiltered={isFiltered} onFiles={addFiles} />,
+		[isFiltered, addFiles],
+	);
 
 	const subtitle = (
 		<CountSubtitle
@@ -551,7 +592,11 @@ const MediaStage = ({ coreFields, coreActions }) => {
 					)}
 
 					{!error && (
-						<div className="admin-redesign__records" ref={recordsRef}>
+						<div
+							className="admin-redesign__records"
+							ref={recordsRef}
+							onClickCapture={onRecordsClickCapture}
+						>
 							<DataViews
 								data={data}
 								fields={fields}
@@ -561,13 +606,13 @@ const MediaStage = ({ coreFields, coreActions }) => {
 								defaultLayouts={defaultLayouts}
 								paginationInfo={paginationInfo}
 								isLoading={isLoading && !hasLoaded}
-								getItemId={(item) => String(item.id)}
+								getItemId={getItemId}
 								selection={selection}
 								onChangeSelection={setSelection}
 								onClickItem={onClickItem}
-								isItemClickable={(item) => !isUpload(item)}
-								config={{ perPageSizes: PER_PAGE_SIZES }}
-								empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
+								isItemClickable={isAttachment}
+								config={DATAVIEWS_CONFIG}
+								empty={empty}
 								searchLabel={__('Search media', 'admin-redesign-exploration')}
 							/>
 							<LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={onLoadMore} />

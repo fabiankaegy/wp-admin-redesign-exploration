@@ -20,7 +20,15 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	memo,
+	useCallback,
+	useDeferredValue,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { Icon, closeSmall, copy, download, external, file as fileIcon, pencil } from '@wordpress/icons';
 import { getFilename } from '@wordpress/url';
@@ -151,7 +159,8 @@ function buildForm(fields) {
  * One attachment's details.
  *
  * Keyed by attachment ID where it is rendered, so selecting another file unmounts this one and its
- * cleanup saves what was still pending.
+ * cleanup saves what was still pending. Memoized, so it is not rendered again for a selection it is
+ * not showing yet.
  *
  * @param {object}   props               Component props.
  * @param {object}   props.item          The attachment, as the list has it.
@@ -162,7 +171,14 @@ function buildForm(fields) {
  * @param {Function} props.notifyError   Error snackbar dispatcher.
  * @returns {object} The details.
  */
-function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyError }) {
+const Details = memo(function Details({
+	item,
+	fields,
+	onRefresh,
+	onDeleted,
+	notifySuccess,
+	notifyError,
+}) {
 	const registry = useRegistry();
 	const { editEntityRecord, saveEditedEntityRecord } = useDispatch(coreStore);
 	const [status, setStatus] = useState('idle');
@@ -324,7 +340,7 @@ function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyErro
 			)}
 		</>
 	);
-}
+});
 
 /**
  * The panel beside the library.
@@ -339,7 +355,15 @@ function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyErro
  * @param {Function} props.notifyError   Error snackbar dispatcher.
  * @returns {object} The panel.
  */
-export default function DetailsPanel({ selected, fields, onClose, ...rest }) {
+export default function DetailsPanel({ selected: latest, fields, onClose, ...rest }) {
+	/*
+	 * The panel follows the selection a beat behind it, on purpose. Selecting a tile has to mark
+	 * the tile at once; building this panel's form is the expensive half of that click, and done
+	 * in the same pass it held the tile's own response back. Deferred, the tile is painted first
+	 * and the form is rendered right after, and a second click in the meantime simply replaces
+	 * the first.
+	 */
+	const selected = useDeferredValue(latest);
 	const [item] = selected;
 	const isSingle = selected.length === 1;
 

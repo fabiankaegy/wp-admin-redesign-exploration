@@ -14,6 +14,7 @@
 
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import { memo } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { BaseControl, ProgressBar } from '@wordpress/components';
 import { Icon, caution, file as fileIcon, video as videoIcon } from '@wordpress/icons';
@@ -264,9 +265,13 @@ export default function getFields({ coreFields = [] } = {}) {
 		if (field.id === 'media_thumbnail') {
 			const Render = field.render;
 
-			return {
-				...field,
-				render: (props) => {
+			/*
+			 * Memoized on the row and the size it is drawn at. DataViews re-renders every tile
+			 * when the selection changes, and the thumbnail is most of what a tile is: without
+			 * this, selecting one file re-rendered every image in the library.
+			 */
+			const Thumbnail = memo(
+				function Thumbnail(props) {
 					const { item } = props;
 					const type = String(item?.mime_type ?? '').split('/')[0];
 
@@ -284,7 +289,11 @@ export default function getFields({ coreFields = [] } = {}) {
 
 					return <Render {...props} />;
 				},
-			};
+				(before, after) =>
+					before.item === after.item && before.config?.sizes === after.config?.sizes,
+			);
+
+			return { ...field, render: Thumbnail };
 		}
 
 		// Core's control for this one draws no label of its own; in a form of labelled fields it
