@@ -49,6 +49,22 @@
 	font-size: var(--wpds-typography-font-size-md);
 }
 
+/* With a description, the titles block stacks: the sentence sits under the
+ * title. (A 100% flex basis can't force the wrap: the 75ch cap clamps it.)
+ */
+.admin-redesign-boot-header__titles:has(> .admin-redesign-boot-header__description) {
+	align-items: flex-start;
+	flex: 1;
+	flex-direction: column;
+}
+
+.admin-redesign-boot-header__description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+	max-inline-size: 75ch;
+}
+
 .admin-redesign-boot-header__actions {
 	align-items: center;
 	display: flex;

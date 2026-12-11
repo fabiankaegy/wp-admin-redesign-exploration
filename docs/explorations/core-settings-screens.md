@@ -135,9 +135,9 @@ General as a boot page, rendered in place on `options-general.php`: `src/Admin/B
 
 Checked in a browser on WordPress 7.2:
 
-- The fixture's section and fields render under "More settings", and its script binds to them: its live character counter keeps working after the element moves into the page.
+- The fixture's section and fields render as sections of the page, and its script binds to them: its live character counter keeps working after the element moves into the page.
 - Its `$pagenow`-gated notice shows at the top of the page.
-- A two-character sender name together with a tagline change: the tagline saves over REST, `options.php` rejects the sender name, and its `add_settings_error()` message shows as a notice after the redirect. Every core General option is unchanged in the database, so narrowing the allowlist works.
+- A two-character sender name together with a tagline change: the tagline saves over REST, `options.php` rejects the sender name, and its `add_settings_error()` message shows under that field after the redirect. Every core General option is unchanged in the database, so narrowing the allowlist works.
 - A valid sender name plus the `default`-slot checkbox: both save, and core options stay untouched.
 - Default role and a `UTC+5.5` timezone save over REST without a reload. `timezone_string` becomes empty and `gmt_offset` 5.5, as `options.php` would store them.
 - `users_can_register` round-trips as a boolean, and a REST write of `new_admin_email` leaves `admin_email` alone and starts core's confirmation flow.
@@ -149,5 +149,21 @@ Rough edges found along the way:
 - The boot router drops `settings-updated=true` from the address bar. Harmless, since the notices are already in the document.
 - If a plugin adds fields to the screen but never calls `register_setting()`, so its own `admin_init` handler saves them, the narrowed allowlist is empty and `options.php` reports "Settings save failed." The plugin's own handler still runs. Writing, Reading and the rest would need a no-op fallback option for this.
 - Not built: Site Icon (core's media control for it is a private API), installing a new language on save, and validation of custom date and time formats.
+
+## 6. Design
+
+The page follows the settings pattern from the admin redesign tracking issue ([#53322](https://github.com/WordPress/gutenberg/issues/53322)), specified in [#63624](https://github.com/WordPress/gutenberg/issues/63624). It stays a `wp-admin` mode boot page: core's admin menu and frame are untouched, and nothing uses the full-screen boot layout.
+
+Taken from #63624:
+
+- **Sections in two columns** on a 12-column grid: the title and a sentence on what the section is for in the first four columns, the fields in the other eight, a rule between sections, one column once the content region is under 720px. A Settings API section already has this shape (a title, a callback that introduces it, fields), so plugin sections use the same layout with no plugin work. A callback that prints controls instead of an introduction goes into the fields column.
+- **Fields that belong together sit side by side**: language and week start, date and time format.
+- **Documentation links in descriptions**, using the articles core's own General screen links to.
+- **Inline errors**: an `add_settings_error()` that names a setting goes under that field's control, above its help text, with the control's stroke in the error color and `aria-invalid` / `aria-describedby` set. A summary at the top says how many settings weren't saved and jumps to the first. Errors that name no field stay notices.
+- **Save in a sticky footer**, last in the tab order, as jasmussen and James Koster argued in #63624. It says when there are unsaved changes.
+
+Also changed: sentence-case labels instead of DataForm's 11px uppercase, a page description under the title, a toggle with a description for registration, a searchable timezone that shows the local time there, date and time formats shown as previews, a live preview for a custom format, and plugin notices restyled to the page.
+
+Left out: the sub-navigation (Settings → General, Writing, …) the #63624 mocks show in a sidebar. It would replace core's own menu, which this exploration must not change. A row of tabs in the page header is the version that fits, once more than one settings screen is a boot page.
 
 Next, if we take this further: move the island, the allowlist filter and notice adoption into a shared base the other four Settings API screens reuse, then do Writing (Classic Editor is the best real-world test).

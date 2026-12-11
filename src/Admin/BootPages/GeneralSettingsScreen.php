@@ -301,11 +301,15 @@ class GeneralSettingsScreen implements ModuleInterface {
 	}
 
 	/**
-	 * Print what other plugins added to this screen, as the classic screen prints it.
+	 * Print what other plugins added to this screen, in the page's own section layout.
 	 *
-	 * Fields in core's `default` section sit inside the core table on the classic screen; here
-	 * they get a table of their own, above the plugin-added sections. Hidden until the app moves
-	 * the element into its card.
+	 * A Settings API section already is what the admin-redesign settings pattern calls a
+	 * section: a title, a description (its callback), and fields. So each one is printed as a
+	 * two-column section like the form's own: title and description on the left, the fields
+	 * on the right. Fields in core's `default` slot, which the classic screen puts inside its
+	 * own table, get a section of their own first. Otherwise the output is what
+	 * `do_settings_sections()` prints, `before_section` / `after_section` wrappers included,
+	 * and it all stays one `<form>` posted to `options.php`. Hidden until the app moves it in.
 	 *
 	 * @return void
 	 */
@@ -314,20 +318,103 @@ class GeneralSettingsScreen implements ModuleInterface {
 			return;
 		}
 
-		global $wp_settings_fields;
+		global $wp_settings_sections, $wp_settings_fields;
+
+		$page = self::OPTION_PAGE;
 		?>
 		<div id="<?php echo esc_attr( self::LEGACY_ELEMENT_ID ); ?>" class="admin-redesign-legacy-settings" hidden>
 			<form method="post" action="options.php" novalidate="novalidate">
-				<?php settings_fields( self::OPTION_PAGE ); ?>
+				<?php settings_fields( $page ); ?>
 				<input type="hidden" name="<?php echo esc_attr( self::LEGACY_MARKER ); ?>" value="1" />
-				<?php if ( ! empty( $wp_settings_fields[ self::OPTION_PAGE ]['default'] ) ) : ?>
+				<?php
+				if ( ! empty( $wp_settings_fields[ $page ]['default'] ) ) {
+					ob_start();
+					?>
 					<table class="form-table" role="presentation">
-						<?php do_settings_fields( self::OPTION_PAGE, 'default' ); ?>
+						<?php do_settings_fields( $page, 'default' ); ?>
 					</table>
-				<?php endif; ?>
-				<?php do_settings_sections( self::OPTION_PAGE ); ?>
+					<?php
+					$this->render_legacy_section(
+						__( 'More settings', 'admin-redesign-exploration' ),
+						'<p>' . esc_html__( 'Added to this screen by your plugins.', 'admin-redesign-exploration' ) . '</p>',
+						(string) ob_get_clean()
+					);
+				}
+
+				foreach ( (array) ( $wp_settings_sections[ $page ] ?? [] ) as $section ) {
+					if ( ! empty( $section['before_section'] ) ) {
+						if ( ! empty( $section['section_class'] ) ) {
+							echo wp_kses_post( sprintf( $section['before_section'], esc_attr( $section['section_class'] ) ) );
+						} else {
+							echo wp_kses_post( $section['before_section'] );
+						}
+					}
+
+					ob_start();
+					if ( $section['callback'] ) {
+						call_user_func( $section['callback'], $section );
+					}
+					$intro = (string) ob_get_clean();
+
+					ob_start();
+					if ( isset( $wp_settings_fields[ $page ][ $section['id'] ] ) ) {
+						?>
+						<table class="form-table" role="presentation">
+							<?php do_settings_fields( $page, $section['id'] ); ?>
+						</table>
+						<?php
+					}
+					$fields = (string) ob_get_clean();
+
+					/*
+					 * A section callback is meant to print an introduction, but some print
+					 * controls too (a whole table of radios is common on Permalinks). Those
+					 * belong with the fields, not in the description column.
+					 */
+					if ( preg_match( '/<(input|select|textarea|table|button)\b/i', $intro ) ) {
+						$fields = $intro . $fields;
+						$intro  = '';
+					}
+
+					$this->render_legacy_section( (string) $section['title'], $intro, $fields );
+
+					if ( ! empty( $section['after_section'] ) ) {
+						echo wp_kses_post( $section['after_section'] );
+					}
+				}
+				?>
 			</form>
 		</div>
+		<?php
+	}
+
+	/**
+	 * One plugin section: title and introduction on the left, fields on the right.
+	 *
+	 * Both are the plugin's own output, printed as the classic screen prints it: the Settings
+	 * API echoes section titles and callback output unescaped, and so does this.
+	 *
+	 * @param string $title  Section title, as the plugin registered it (may contain markup).
+	 * @param string $intro  Printed output of the section callback, when it is only text.
+	 * @param string $fields Printed fields.
+	 *
+	 * @return void
+	 */
+	private function render_legacy_section( string $title, string $intro, string $fields ): void {
+		?>
+		<section class="admin-redesign-settings-section admin-redesign-legacy-section">
+			<div class="admin-redesign-settings-section__intro">
+				<?php if ( '' !== $title ) : ?>
+					<h2 class="admin-redesign-settings-section__title"><?php echo $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the Settings API prints titles as registered. ?></h2>
+				<?php endif; ?>
+				<?php if ( '' !== trim( $intro ) ) : ?>
+					<div class="admin-redesign-settings-section__description"><?php echo $intro; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own callback output. ?></div>
+				<?php endif; ?>
+			</div>
+			<div class="admin-redesign-settings-section__fields">
+				<?php echo $fields; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own field callbacks' output. ?>
+			</div>
+		</section>
 		<?php
 	}
 
@@ -415,6 +502,7 @@ class GeneralSettingsScreen implements ModuleInterface {
 				'home' => defined( 'WP_HOME' ),
 			],
 			'pendingAdminEmail' => ( '' !== $pending_email && $pending_email !== $admin_email ) ? $pending_email : '',
+			'settingsErrors'    => self::get_settings_error_payload(),
 			'roles'             => self::get_role_elements(),
 			'languages'         => self::get_language_elements(),
 			'timezones'         => self::get_timezone_elements(),
@@ -422,6 +510,31 @@ class GeneralSettingsScreen implements ModuleInterface {
 			'timeFormats'       => self::get_format_elements( 'time_formats', [ __( 'g:i a' ), 'g:i A', 'H:i' ] ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's own default format.
 			'weekdays'          => self::get_weekday_elements(),
 		];
+	}
+
+	/**
+	 * The errors `options.php` collected on the last save, so the app can put each one under
+	 * the field it is about.
+	 *
+	 * `get_settings_errors()` also merges them into the global list, so core's own
+	 * `settings_errors()` call later in the page still prints them as notices; the app removes
+	 * the ones it shows inline.
+	 *
+	 * @return array<int, array{setting: string, code: string, message: string, type: string}>
+	 */
+	private static function get_settings_error_payload(): array {
+		$errors = [];
+
+		foreach ( get_settings_errors() as $error ) {
+			$errors[] = [
+				'setting' => (string) ( $error['setting'] ?? '' ),
+				'code'    => (string) ( $error['code'] ?? '' ),
+				'message' => wp_strip_all_tags( (string) ( $error['message'] ?? '' ) ),
+				'type'    => (string) ( $error['type'] ?? 'error' ),
+			];
+		}
+
+		return $errors;
 	}
 
 	/**
