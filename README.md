@@ -11,12 +11,16 @@ An exploration of what wp-admin could feel like on the WordPress design system. 
 
 ## Installation
 
-Download the repository as a zip and upload it under Plugins → Add Plugin, or clone it into `wp-content/plugins/`. The built assets in `dist/` are committed, so there is nothing to build to try it.
+Install from the `built` branch, which has the compiled assets. A GitHub Action builds `main` on every push and commits the result there.
+
+Download [built.zip](https://github.com/fabiankaegy/wp-admin-redesign-exploration/archive/refs/heads/built.zip) and upload it under Plugins → Add Plugin, or clone the branch into `wp-content/plugins/`:
 
 ```bash
 cd wp-content/plugins
-git clone https://github.com/fabiankaegy/wp-admin-redesign-exploration.git admin-redesign-exploration
+git clone --branch built --single-branch https://github.com/fabiankaegy/wp-admin-redesign-exploration.git admin-redesign-exploration
 ```
+
+`main` holds the source only, without `dist/`; run `npm run build` to use it directly.
 
 ## Requirements
 
@@ -591,7 +595,7 @@ made.
 
 The **table layout** is the other half, for when the question is about the whole taxonomy rather
 than one term: which of these has no posts, which slug is wrong, sort by count. A full-width table
-has nowhere to put a form, so there the row's **Edit** action opens the same form in a slideover
+has nowhere to put a form, so there the row's **Edit** action opens the same form in a drawer
 instead. One form component, two surfaces.
 
 ### Which taxonomies get a screen
@@ -1727,8 +1731,20 @@ Add, remove or reorder them with
 
 ## Quick edit
 
-A right-hand slideover, opened by the `quick-edit` action or by clicking a row's title. It edits
-the fields worth changing without opening the editor, and nothing else.
+A drawer from the right (`@wordpress/ui`'s `Drawer`), opened by the `quick-edit` action or by
+clicking a row's title. It edits the fields worth changing without opening the editor, and nothing
+else.
+
+![Quick edit open in the drawer over the Posts list](docs/screenshots/quick-edit.png)
+
+**The open row lives in the URL** as the router's `edit` search param
+(`edit.php?page=admin-redesign-post&p=/?edit=53`), so quick edit can be linked to, survives a
+reload, and the Back button closes it. Both navigations pass `viewTransition: false`, because
+boot's router otherwise cross-fades the whole page under the drawer's own slide. A linked `edit`
+for a row that isn't on the current page of results is dropped from the URL.
+
+Edits stay in the drawer until Save. Cancel, Escape, the backdrop and a swipe all close it and
+discard them; leaving the page with unsaved edits asks first. Enter in a text field saves.
 
 The draft is re-read from `GET /wp/v2/{restBase}/{id}?context=edit` on open, not taken from the
 list row — the row has a rendered title and no slug, and it was fetched at some earlier point, so
@@ -1792,7 +1808,7 @@ Every control is rendered **inline** — a card-grouped stack of `regular` field
 them, the same shape as a profile form. The panel never uses DataForm's `panel`
 layout, which renders each field as a button that opens a popover: that is the right trade in the
 editor sidebar, where space is scarce and most fields are rarely touched, and the wrong one in a
-slideover somebody opened specifically to change two things.
+drawer somebody opened specifically to change two things.
 
 That matters because DataForm layouts are **inherited**: an entry with no `layout` of its own takes
 the form's. WordPress 7.1's
@@ -2032,7 +2048,7 @@ The term screens, same contracts with their own names:
 | `adminRedesign.termQueryArgs` | `( args, { view, taxonomy, restPath } ) => args` |
 
 `termFormFields` and `termForm` shape the one form both surfaces render — the split layout's pane and
-the table layout's slideover — so a field added there appears in both. `item` is the row being
+the table layout's drawer — so a field added there appears in both. `item` is the row being
 edited, or `null` on a create.
 
 The Plugins and Themes screens, same contracts with their own names:
@@ -2545,8 +2561,12 @@ npm run wp-env start   # a local WordPress with the plugin active
 The build is Vite+ (`vp`) through `@10up/wp-vite-plugins`. See
 [`assets/js/README.md`](assets/js/README.md) for how the boot pages are wired, why one built
 list bundle serves every registered post type and one terms bundle every taxonomy, and why
-`loader.js` is generated rather than authored. Commit `dist/` with your change, so the Playground
-demo and a zip download keep working.
+`loader.js` is generated rather than authored.
+
+`dist/` is not committed. `.github/workflows/build.yml` builds every pull request, and on a push to
+`main` it runs `bin/package.sh` and commits the installable plugin to the `built` branch, which the
+Playground blueprint and the zip download use. Run `npm run build && bin/package.sh <dir>` to get
+the same package locally.
 
 The plugin has no PHP dependencies: `admin-redesign-exploration.php` registers a PSR-4 autoloader
 for `AdminRedesign\` → `src/`, and `src/Core/PluginCore.php` lists every module it boots.

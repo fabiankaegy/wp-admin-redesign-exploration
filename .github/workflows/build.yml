@@ -1,0 +1,60 @@
+name: Build
+
+# Pull requests: build, to catch a broken build before merge.
+# main: build, then commit the installable plugin to the `built` branch.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Push to the built branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/built"
+
+          # Start from the branch's history when it exists, so every build is a normal commit on top.
+          if git ls-remote --exit-code --heads origin built >/dev/null; then
+            git fetch --depth=1 origin built
+            git worktree add "$out" FETCH_HEAD
+          else
+            git worktree add --detach "$out"
+            git -C "$out" checkout --orphan built
+            git -C "$out" rm -rfq .
+          fi
+
+          bin/package.sh "$out"
+
+          cd "$out"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Built plugin unchanged."
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Build ${GITHUB_SHA::7}" -m "From ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          git push origin HEAD:refs/heads/built
