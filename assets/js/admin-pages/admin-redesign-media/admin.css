@@ -621,3 +621,11 @@ body.admin-redesign-scheme-dark .admin-redesign-media__details .components-butto
 		display: none;
 	}
 }
+
+/*
+ * The two boxes that are not inputs themselves (the token field, the "Attached to" search) take
+ * the fill the design system gives a text input, so every field in the panel is the same box.
+ */
+.admin-redesign-media__details :is(.components-combobox-control__suggestions-container, .components-form-token-field__input-container) {
+	background: var(--wpds-color-background-interactive-neutral);
+}
