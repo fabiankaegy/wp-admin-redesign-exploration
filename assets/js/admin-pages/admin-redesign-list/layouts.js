@@ -99,6 +99,7 @@ function builtInLayouts() {
 					density: 'balanced',
 					styles: {
 						title: { minWidth: '260px' },
+						author: { align: 'start' },
 						status: { width: '110px' },
 						date: { width: '130px' },
 						id: { width: '80px', align: 'end' },

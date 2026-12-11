@@ -506,16 +506,18 @@ export default function getFields({
 			elements: STATUS_ELEMENTS,
 			filterBy: { operators: ['isAny', 'isNone'], isPrimary: true },
 		},
-		// "Mine" first, and excluding as well as including.
+		// "Mine" first, and excluding as well as including. Typed `text`: core types it `integer`
+		// (the user ID), which right-aligns a column of names.
 		author: AUTHOR_ELEMENTS.length
 			? {
+					type: 'text',
 					// String values, as the URL carries them; the server reads them as ids. Core's
 					// own `getElements` loads the users with numeric ids, which would not match.
 					elements: AUTHOR_ELEMENTS,
 					getElements: undefined,
 					filterBy: { operators: ['isAny', 'isNone'], isPrimary: true },
 				}
-			: {},
+			: { type: 'text' },
 		...(CONFIG.supportsSticky
 			? {
 					sticky: {

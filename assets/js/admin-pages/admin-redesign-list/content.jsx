@@ -308,6 +308,19 @@ const ListStage = ({ coreActions }) => {
 		setSelection([String(items[0].id)]);
 	}, [isSplitPreview, isLoading, items, selectedItem]);
 
+	/*
+	 * A layout that shows a field as each row's description line (the list's author) does not
+	 * show it again among the fields. The visible fields carry over when the layout changes, so a
+	 * table with an Author column would otherwise give the list the author twice.
+	 */
+	const shownView = useMemo(
+		() =>
+			view.descriptionField && view.fields?.includes(view.descriptionField)
+				? { ...view, fields: view.fields.filter((id) => id !== view.descriptionField) }
+				: view,
+		[view],
+	);
+
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
@@ -379,7 +392,7 @@ const ListStage = ({ coreActions }) => {
 							<DataViews
 								data={items}
 								fields={fields}
-								view={view}
+								view={shownView}
 								onChangeView={onChangeView}
 								actions={actions}
 								defaultLayouts={defaultLayouts}
