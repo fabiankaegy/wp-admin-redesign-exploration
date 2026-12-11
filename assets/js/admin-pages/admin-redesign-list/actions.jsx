@@ -1,136 +1,26 @@
 /**
- * DataViews actions for a post list.
+ * DataViews actions for a post list: what the list adds to the actions registered for the post type.
  *
- * What the classic list offers on a row, and then some: open it in the editor, edit its fields
- * without leaving the screen, look at it, copy its link, duplicate it, throw it away — and, once
- * it is in the trash, put it back or destroy it.
- *
- * Every write is capability-gated twice: once here, so an actor is never offered a button that
- * would 403, and once by the endpoint, which is the check that actually matters. Every write
- * refreshes the current page and reports its outcome in a snackbar.
- *
- * Bulk writes go through `performBulk`, which uses `allSettled` so a mid-batch failure never
- * discards the writes that already landed, and summarizes the outcome in one notice per outcome
- * rather than one per item.
+ * The actions on a record (view, revisions, rename, trash, restore, delete) are core's, from the
+ * entity actions registry, along with any other plugin's (see `admin-shared/entity-config.js`).
+ * The list adds what only a list screen has: quick edit in the drawer, opening the editor, copying
+ * the link and duplicating.
  */
 
-import { __, _n, sprintf } from '@wordpress/i18n';
-import { Button, Flex, FlexItem } from '@wordpress/components';
-import { useState } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 // `pencil`, not `edit`: @wordpress/icons has no `edit` export.
 import {
-	backup as restoreIcon,
 	copy as duplicateIcon,
-	external,
 	link as linkIcon,
 	page as pageIcon,
 	pencil as editIcon,
-	trash as trashIcon,
 } from '@wordpress/icons';
 
-import { CONFIG, canDelete, canEdit, collectionPath, getEditUrl, itemPath } from './config';
-import { publicUrl, renderedTitle } from './fields';
-
-/**
- * Run one write per row, tolerating partial failure.
- *
- * @param {Array}    items   Rows.
- * @param {Function} perform Called as `(item)`; returns a promise.
- * @returns {Promise<{succeeded: number, failed: number}>} Outcome counts.
- */
-async function performBulk(items, perform) {
-	const results = await Promise.allSettled(items.map((item) => perform(item)));
-	const failed = results.filter((result) => result.status === 'rejected').length;
-
-	return { succeeded: results.length - failed, failed };
-}
-
-/**
- * Confirm-then-write modal for the destructive actions.
- *
- * Generic over the write and over its wording, because "move to trash" and "delete permanently"
- * differ in exactly those two things and in nothing else — the confirm, the busy state, the
- * partial-failure handling and the refresh are the same problem twice.
- *
- * @param {object}   props                     Props supplied by DataViews, plus ours.
- * @param {Array}    props.items               Rows to act on.
- * @param {Function} props.closeModal          Close the modal.
- * @param {Function} [props.onActionPerformed] Tell DataViews the action finished.
- * @param {Function} props.onRefresh           Re-read the current page.
- * @param {Function} props.notifySuccess       Success snackbar dispatcher.
- * @param {Function} props.notifyError         Error snackbar dispatcher.
- * @param {Function} props.prompt              Called as `(items)`; the question to ask.
- * @param {string}   [props.note]              A sentence of consequence, under the question.
- * @param {string}   props.confirmLabel        Label for the confirming button.
- * @param {Function} props.perform             Called as `(item)`; returns a promise.
- * @param {Function} props.successMessage      Called as `(count, items)`.
- * @param {Function} props.failureMessage      Called as `(count)`.
- * @returns {object} The modal body.
- */
-function ConfirmModal({
-	items,
-	closeModal,
-	onActionPerformed,
-	onRefresh,
-	notifySuccess,
-	notifyError,
-	prompt,
-	note,
-	confirmLabel,
-	perform,
-	successMessage,
-	failureMessage,
-}) {
-	const [isBusy, setIsBusy] = useState(false);
-
-	const onConfirm = async () => {
-		setIsBusy(true);
-
-		const { succeeded, failed } = await performBulk(items, perform);
-
-		if (succeeded) {
-			notifySuccess(successMessage(succeeded, items));
-		}
-
-		if (failed) {
-			notifyError(failureMessage(failed));
-		}
-
-		setIsBusy(false);
-		onRefresh?.();
-		onActionPerformed?.(items);
-		closeModal?.();
-	};
-
-	return (
-		<div className="admin-redesign__confirm">
-			<p>{prompt(items)}</p>
-			{!!note && <p>{note}</p>}
-
-			<Flex className="admin-redesign__confirm-actions" justify="flex-end">
-				<FlexItem>
-					<Button variant="tertiary" onClick={closeModal} disabled={isBusy}>
-						{__('Cancel', 'admin-redesign-exploration')}
-					</Button>
-				</FlexItem>
-				<FlexItem>
-					<Button
-						variant="primary"
-						isDestructive
-						onClick={onConfirm}
-						isBusy={isBusy}
-						disabled={isBusy}
-					>
-						{confirmLabel}
-					</Button>
-				</FlexItem>
-			</Flex>
-		</div>
-	);
-}
+import { CONFIG, canEdit, collectionPath, getEditUrl, itemPath } from './config';
+import { renderedTitle } from './fields';
 
 /**
  * Duplicate one row as a draft.
@@ -176,10 +66,17 @@ async function duplicateItem(item) {
  * @param {Function} [props.onQuickEdit]  Open the quick-edit panel on a row.
  * @returns {Array} DataViews actions.
  */
-export default function getActions({ onRefresh, notifySuccess, notifyError, onQuickEdit }) {
+export default function getActions({
+	coreActions = [],
+	onRefresh,
+	notifySuccess,
+	notifyError,
+	onQuickEdit,
+}) {
 	// Row-level rather than post-type-level: `get_edit_post_link()` returns an empty string when
 	// the actor cannot edit THAT post, so its presence is the per-row permission signal.
-	const canEditItem = (item) => canEdit() && !!item?.editUrl;
+	// Not in the trash: a trashed row is restored or deleted, not edited, as in the classic list.
+	const canEditItem = (item) => canEdit() && !!item?.editUrl && 'trash' !== item?.status;
 
 	const actions = [
 		{
@@ -202,24 +99,6 @@ export default function getActions({ onRefresh, notifySuccess, notifyError, onQu
 				if (item?.editUrl) {
 					window.location.assign(item.editUrl);
 				}
-			},
-		},
-		{
-			id: 'view',
-			label: __('View', 'admin-redesign-exploration'),
-			icon: external,
-			// Primary, like the terms screen's "View archive": looking at the thing is the
-			// commonest reason to leave this screen, and behind the overflow menu it was two
-			// clicks and a hunt for what the classic list gave you on hover.
-			isPrimary: true,
-			supportsBulk: false,
-			// A published row goes to its permalink; anything unpublished goes to its preview
-			// link, which is what makes viewing a draft possible rather than a 404. A trashed
-			// row still has a preview link, and it leads to a 404 — so it is excluded rather
-			// than offered as a button that cannot work.
-			isEligible: (item) => 'trash' !== item?.status && !!publicUrl(item),
-			callback: ([item]) => {
-				window.open(publicUrl(item), '_blank', 'noopener,noreferrer');
 			},
 		},
 		{
@@ -279,212 +158,54 @@ export default function getActions({ onRefresh, notifySuccess, notifyError, onQu
 				}
 			},
 		},
-		{
-			id: 'restore',
-			label: __('Restore', 'admin-redesign-exploration'),
-			icon: restoreIcon,
-			supportsBulk: true,
-			isEligible: (item) => canEdit() && 'trash' === item?.status,
-			callback: async (items) => {
-				// Draft, not the status it had before being trashed: WordPress does not record
-				// that, and untrashing straight back to `publish` would republish a page someone
-				// deliberately took down.
-				const { succeeded, failed } = await performBulk(items, (item) =>
-					apiFetch({
-						path: itemPath(item.id),
-						method: 'POST',
-						data: { status: 'draft' },
-					}),
-				);
-
-				if (succeeded) {
-					notifySuccess(
-						succeeded === 1
-							? sprintf(
-									/* translators: %s: item title. */
-									__('Restored “%s” as a draft.', 'admin-redesign-exploration'),
-									renderedTitle(items[0]),
-								)
-							: sprintf(
-									/* translators: %d: number of items restored. */
-									_n(
-										'Restored %d item as a draft.',
-										'Restored %d items as drafts.',
-										succeeded,
-										'admin-redesign-exploration',
-									),
-									succeeded,
-								),
-					);
-				}
-
-				if (failed) {
-					notifyError(
-						sprintf(
-							/* translators: %d: number of items that could not be restored. */
-							_n(
-								'%d item could not be restored.',
-								'%d items could not be restored.',
-								failed,
-								'admin-redesign-exploration',
-							),
-							failed,
-						),
-					);
-				}
-
-				onRefresh?.();
-			},
-		},
-		{
-			id: 'trash',
-			label: __('Move to trash', 'admin-redesign-exploration'),
-			icon: trashIcon,
-			supportsBulk: true,
-			isEligible: (item) => canDelete() && !!item?.id && 'trash' !== item?.status,
-			modalHeader: __('Move to trash', 'admin-redesign-exploration'),
-			RenderModal: (props) => (
-				<ConfirmModal
-					{...props}
-					onRefresh={onRefresh}
-					notifySuccess={notifySuccess}
-					notifyError={notifyError}
-					prompt={(items) =>
-						items.length === 1
-							? sprintf(
-									/* translators: %s: item title. */
-									__('Move “%s” to the trash?', 'admin-redesign-exploration'),
-									renderedTitle(items[0]),
-								)
-							: sprintf(
-									/* translators: %d: number of items. */
-									_n(
-										'Move %d item to the trash?',
-										'Move %d items to the trash?',
-										items.length,
-										'admin-redesign-exploration',
-									),
-									items.length,
-								)
-					}
-					note={__(
-						'You can restore items from the trash until it is emptied.',
-						'admin-redesign-exploration',
-					)}
-					confirmLabel={__('Move to trash', 'admin-redesign-exploration')}
-					// Trash, not delete: `force: true` would bypass the trash entirely.
-					perform={(item) =>
-						apiFetch({
-							path: itemPath(item.id),
-							method: 'DELETE',
-							data: { force: false },
-						})
-					}
-					successMessage={(count, items) =>
-						count === 1
-							? sprintf(
-									/* translators: %s: item title. */
-									__('Moved “%s” to the trash.', 'admin-redesign-exploration'),
-									renderedTitle(items[0]),
-								)
-							: sprintf(
-									/* translators: %d: number of items moved to the trash. */
-									_n(
-										'Moved %d item to the trash.',
-										'Moved %d items to the trash.',
-										count,
-										'admin-redesign-exploration',
-									),
-									count,
-								)
-					}
-					failureMessage={(count) =>
-						sprintf(
-							/* translators: %d: number of items that could not be trashed. */
-							_n(
-								'%d item could not be moved to the trash.',
-								'%d items could not be moved to the trash.',
-								count,
-								'admin-redesign-exploration',
-							),
-							count,
-						)
-					}
-				/>
-			),
-		},
-		{
-			id: 'delete-permanently',
-			label: __('Delete permanently', 'admin-redesign-exploration'),
-			icon: trashIcon,
-			supportsBulk: true,
-			// Only from the trash. Permanent deletion is the one operation on this screen that
-			// cannot be undone, so it is reachable only from the place things go to be reviewed
-			// before they are gone.
-			isEligible: (item) => canDelete() && 'trash' === item?.status,
-			modalHeader: __('Delete permanently', 'admin-redesign-exploration'),
-			RenderModal: (props) => (
-				<ConfirmModal
-					{...props}
-					onRefresh={onRefresh}
-					notifySuccess={notifySuccess}
-					notifyError={notifyError}
-					prompt={(items) =>
-						items.length === 1
-							? sprintf(
-									/* translators: %s: item title. */
-									__('Permanently delete “%s”?', 'admin-redesign-exploration'),
-									renderedTitle(items[0]),
-								)
-							: sprintf(
-									/* translators: %d: number of items. */
-									_n(
-										'Permanently delete %d item?',
-										'Permanently delete %d items?',
-										items.length,
-										'admin-redesign-exploration',
-									),
-									items.length,
-								)
-					}
-					note={__('This cannot be undone.', 'admin-redesign-exploration')}
-					confirmLabel={__('Delete permanently', 'admin-redesign-exploration')}
-					perform={(item) =>
-						apiFetch({
-							path: itemPath(item.id),
-							method: 'DELETE',
-							data: { force: true },
-						})
-					}
-					successMessage={(count, items) =>
-						count === 1
-							? sprintf(
-									/* translators: %s: item title. */
-									__('Deleted “%s”.', 'admin-redesign-exploration'),
-									renderedTitle(items[0]),
-								)
-							: sprintf(
-									/* translators: %d: number of items deleted. */
-									_n('Deleted %d item.', 'Deleted %d items.', count, 'admin-redesign-exploration'),
-									count,
-								)
-					}
-					failureMessage={(count) =>
-						sprintf(
-							/* translators: %d: number of items that could not be deleted. */
-							_n(
-								'%d item could not be deleted.',
-								'%d items could not be deleted.',
-								count,
-								'admin-redesign-exploration',
-							),
-							count,
-						)
-					}
-				/>
-			),
-		},
 	];
+
+	/*
+	 * The actions registered for the post type: core's (view, revisions, rename, trash, restore,
+	 * delete…) and any other plugin's. Each is wrapped so the list re-reads its page once the
+	 * action has run, the way core's own lists wrap them; core-data already updated or dropped the
+	 * row, but a move to the trash also changes the counts and can pull the next row in.
+	 */
+	const registered = coreActions
+		.filter((action) => !action.context || action.context === 'list')
+		// Two row buttons, not four: Quick edit and Edit stay on the row, and View and Trash go to
+		// its menu with the rest. Restore stays a button, since it is the trash's one move.
+		.map((action) =>
+			['view-post', 'move-to-trash'].includes(action.id) ? { ...action, isPrimary: false } : action,
+		)
+		.map((action) => {
+			const done = (items, inner) => {
+				inner?.(items);
+				onRefresh?.();
+			};
+
+			if (action.RenderModal) {
+				const RenderModal = action.RenderModal;
+
+				return {
+					...action,
+					RenderModal: (props) => (
+						<RenderModal
+							{...props}
+							onActionPerformed={(items) => done(items, props.onActionPerformed)}
+						/>
+					),
+				};
+			}
+
+			const callback = action.callback;
+
+			return {
+				...action,
+				callback: (items, args) =>
+					callback(items, {
+						...args,
+						onActionPerformed: (performed) => done(performed, args?.onActionPerformed),
+					}),
+			};
+		});
+
+	actions.push(...registered);
 
 	/**
 	 * The list's DataViews actions.

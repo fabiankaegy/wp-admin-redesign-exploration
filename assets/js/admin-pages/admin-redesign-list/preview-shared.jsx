@@ -14,7 +14,16 @@ import { CONFIG } from './config';
  * `ListScreen::get_preview_settings()` trims the payload down to. `isPreviewMode` is core's own
  * flag for "this editor is not for editing", which is what makes the render skip editor chrome.
  */
-export const PREVIEW_SETTINGS = { ...CONFIG.previewSettings, isPreviewMode: true };
+export const PREVIEW_SETTINGS = {
+	...CONFIG.previewSettings,
+	isPreviewMode: true,
+	styles: [
+		...(CONFIG.previewSettings?.styles ?? []),
+		// An empty Page List says so in the editor ("Cannot retrieve Pages."); on the site it
+		// renders nothing, and a preview should look like the site.
+		{ css: '.wp-block-page-list > .components-notice { display: none; }' },
+	],
+};
 
 /**
  * A centered placeholder, for every "there is nothing to draw" case.

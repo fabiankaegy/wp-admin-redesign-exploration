@@ -31,7 +31,7 @@ use WP_REST_Request;
  * silently stops filtering shows the editor the whole list while the chip still says otherwise.
  *
  * This class also plans the TREE: `plan()` turns a page request into the ordered, indented run of
- * rows the classic pages table showed, and `ListController` renders that plan instead of a flat
+ * rows the classic pages table showed, and `REST\CoreListBridge` renders that plan instead of a flat
  * query. The shape is core's own (`WP_Posts_List_Table::_display_rows_hierarchical()`): read every
  * matching row as `id => parent`, assemble the tree in PHP, flatten it depth-first, and slice the
  * requested page out of the flattened run. Pagination therefore counts ROWS, not top-level items,

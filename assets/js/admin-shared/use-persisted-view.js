@@ -231,8 +231,13 @@ export default function usePersistedView(key, view) {
 	// does not rewrite what it just read.
 	const writtenRef = useRef(null);
 
+	/*
+	 * What the screen opened as counts as written. Only a change the actor makes is stored: storing
+	 * the opening view would freeze today's defaults as everyone's preference, and a better default
+	 * later would never reach them.
+	 */
 	if (writtenRef.current === null) {
-		writtenRef.current = JSON.stringify(persistableFrom(readPersistedView(key) ?? {}));
+		writtenRef.current = JSON.stringify(persistableFrom(readPersistedView(key) ?? view ?? {}));
 	}
 
 	useEffect(() => {

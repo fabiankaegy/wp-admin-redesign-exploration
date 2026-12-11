@@ -15,14 +15,14 @@ use WP_REST_Request;
 /**
  * EnterpriseSearch.
  *
- * `ListController` hooks `route()` onto `Filters::QUERY_ARGS` at `PRIORITY`, after the providers,
+ * `CoreListBridge` hooks `route()` onto `Filters::QUERY_ARGS` at `PRIORITY`, after the providers,
  * so it sees the finished arguments. It sets `ep_integrate` on a search, a taxonomy filter, a meta
  * filter or a non-date sort, the queries that read every matching row in MySQL, when ElasticPress
  * can answer them correctly. `Filters::EP_INTEGRATE` has the last word.
  *
  * Nothing here depends on ElasticPress being installed: without it `can_serve()` is false, and an
  * `ep_integrate` a site forces on anyway is an argument core ignores. When ElasticPress is active
- * but the request fails, it hands the query back to MySQL, which `ListController` keeps cheap with
+ * but the request fails, it hands the query back to MySQL, which keeps it cheap with
  * `no_found_rows`.
  *
  * @package AdminRedesign\REST
@@ -197,7 +197,7 @@ final class EnterpriseSearch {
 	 * @return bool
 	 */
 	public static function translates( array $query_args, string $post_type ): bool {
-		$untranslated = array_diff( array_keys( $query_args ), ListController::SHELL_KEYS, self::TRANSLATED_KEYS );
+		$untranslated = array_diff( array_keys( $query_args ), ListQuery::SHELL_KEYS, self::TRANSLATED_KEYS );
 
 		if ( ! empty( $untranslated ) || ! in_array( $query_args['orderby'] ?? 'date', self::TRANSLATED_ORDERS, true ) ) {
 			return false;

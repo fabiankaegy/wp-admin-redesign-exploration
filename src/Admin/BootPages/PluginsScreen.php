@@ -6,7 +6,7 @@
  * anything, so it is its own module: there is exactly one plugins screen on a site, and it owns
  * its menu item, its redirect and its config payload directly.
  *
- * Deliberately NOT built on `ListRegistry`/`ListController`: those are WP_Query-shaped, and a
+ * Deliberately NOT built on `ListRegistry`/`ListQuery`: those are WP_Query-shaped, and a
  * plugin is not a post. Reads come from core's own `/wp/v2/plugins` through `@wordpress/core-data`
  * (which exposes it as the `root`/`plugin` entity), and so do activation, deactivation and
  * deletion. The one thing core's REST API cannot do — update a plugin to a new version — is this

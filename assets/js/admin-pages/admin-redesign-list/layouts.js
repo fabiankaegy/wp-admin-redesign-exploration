@@ -31,7 +31,7 @@
 
 import { applyFilters } from '@wordpress/hooks';
 
-import { CONFIG } from './config';
+import { CONFIG, getTaxonomyEntries } from './config';
 import getFields from './fields';
 import { LIVE_PREVIEW_FIELD_ID } from './card-preview';
 
@@ -50,7 +50,16 @@ export const DEFAULT_LAYOUT_TYPE = 'table';
  * @returns {string[]} Field ids.
  */
 function tableFields() {
-	const fields = ['status', 'author', 'date'];
+	// Who wrote it, where it is filed, where it stands, when. Tags are one click away in the view
+	// options; as a default column they are mostly dashes, and the table runs out of width.
+	const fields = [
+		'author',
+		...getTaxonomyEntries()
+			.filter((entry) => entry.fieldId === 'category')
+			.map((entry) => entry.fieldId),
+		'status',
+		'date',
+	];
 
 	if (CONFIG.hierarchical) {
 		fields.push('parent');
@@ -93,12 +102,13 @@ function builtInLayouts() {
 			// view-config menu's "Show media" toggle has something to turn on.
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
+				mediaField: 'featured_media',
 				showMedia: false,
 				layout: {
 					density: 'balanced',
 					styles: {
 						title: { minWidth: '260px' },
+						author: { align: 'start' },
 						status: { width: '110px' },
 						date: { width: '130px' },
 						id: { width: '80px', align: 'end' },
@@ -120,7 +130,7 @@ function builtInLayouts() {
 			livePreviews: true,
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
+				mediaField: 'featured_media',
 				showMedia: true,
 				layout: {
 					// Badge fields must ALSO appear in `fields` — the grid partitions the
@@ -138,23 +148,17 @@ function builtInLayouts() {
 			 * plugin's own layout can opt into (or out of) the preview pane.
 			 */
 			splitPreview: true,
-			/*
-			 * The description line is the author, not the date: the list layout renders
-			 * `descriptionField` verbatim and does NOT exclude it from `fields`, so a field used
-			 * as the description must stay out of the default column list or it renders twice.
-			 * Between the two candidates the author reads as a description ("Jane Doe" under a
-			 * headline) while the date belongs with status as a metadata column.
-			 */
+			// The Site Editor's rows: the thumbnail, the title, and author and status under it.
 			view: {
 				titleField: 'title',
-				mediaField: 'featuredImage',
-				descriptionField: 'author',
+				mediaField: 'featured_media',
+				descriptionField: undefined,
 				showMedia: true,
 				layout: {
 					density: 'balanced',
 				},
 			},
-			fields: () => ['status', 'date'],
+			fields: () => ['author', 'status'],
 		},
 	};
 }
@@ -318,10 +322,29 @@ export function getViewConfig() {
 	const known = getRegisteredFieldIds();
 	const layouts = raw.default_layouts;
 
+	const defaultView = sanitizeConfigView(raw.default_view, known);
+
+	/*
+	 * Core gives every post type the same two columns (`author`, `status`), which leaves the table
+	 * without the date and the terms the classic list shows. The table's own columns come first,
+	 * and any other column the configuration names is kept after them.
+	 */
+	// Whenever the list opens as the table, which includes a config that asked for `list` (above).
+	if (Array.isArray(defaultView.fields) && raw.default_view?.type !== 'grid') {
+		const columns = tableFields();
+		defaultView.fields = [
+			...columns,
+			...defaultView.fields.filter((id) => !columns.includes(id)),
+		];
+	}
+
 	return {
-		defaultView: sanitizeConfigView(raw.default_view, known),
+		defaultView,
 		resting: {
-			type: raw.default_view?.type,
+			// Not `list`: in core's config that is the Site Editor's page list, and here it would
+			// open the split view, which is a place to preview one item rather than a way to scan
+			// the set. The table stays the resting layout.
+			type: raw.default_view?.type === 'list' ? undefined : raw.default_view?.type,
 			perPage: raw.default_view?.perPage,
 			sort: raw.default_view?.sort,
 		},

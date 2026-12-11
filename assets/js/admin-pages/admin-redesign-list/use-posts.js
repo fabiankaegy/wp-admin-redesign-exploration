@@ -1,51 +1,50 @@
 /**
- * Data hook: load one page of the list, translating the DataViews view into request
- * parameters.
+ * Data hook: one page of the list, as core records through core-data.
  *
- * Search, sorting, pagination and every filter are server-side, and every response carries
- * `X-WP-Total` / `X-WP-TotalPages`. The full list is never fetched at any page size.
+ * The list reads core's own collection route (`/wp/v2/<rest_base>`), so its rows are the records
+ * core's entity fields render and core's entity actions act on, and a write through core-data
+ * (an action, quick edit, an inline edit) updates the row in place. What core's route cannot
+ * express travels in one `admin_redesign` param in the list's own vocabulary, which the server
+ * turns into the query (`REST\CoreListBridge`). Search, sort, pagination and every filter stay
+ * server-side, and the full list is never fetched at any page size.
  *
- * The server does not count every match on a large filtered list. It then sends
- * `X-Admin-Redesign-Total-Exact: false`, the total is a lower bound (the rows up to this page plus one),
- * and the page count reaches one past the current page, so DataViews offers "next" until the
- * last page.
- *
- * In-flight requests are aborted when the view changes: a fast typist in the search box
- * would otherwise race several responses, and the one that renders last is not necessarily
- * the one that matches what they typed.
+ * Each row is the core record with the list's extras (`admin_redesign`: term names, meta display
+ * values, legacy cells, the row's depth in the tree, its edit and preview links) added under the
+ * keys the record does not already have, plus the `permissions` core's actions check.
  */
 
-import { useState, useEffect, useMemo, useRef, useCallback } from '@wordpress/element';
-import apiFetch from '@wordpress/api-fetch';
-import { addQueryArgs } from '@wordpress/url';
+import { useMemo, useRef, useCallback } from '@wordpress/element';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { applyFilters } from '@wordpress/hooks';
 
 import { CONFIG } from './config';
 import { SORTABLE, isHierarchyView } from './view-url';
 
 /**
- * Request params the endpoint reads as arrays rather than as comma lists.
+ * Params the server reads as arrays rather than as comma lists.
  *
- * The server declares these two as arrays, so joining them would make `publish,draft` one status
- * named "publish,draft".
+ * @type {string[]}
  */
 const ARRAY_PARAMS = ['status', 'statusExclude', 'author', 'authorExclude'];
 
 /**
- * Translate a view into the list endpoint's query args.
+ * Core field ids whose filter param in the list's vocabulary has another name.
  *
- * Every filter whose field is not one the shell owns is passed through under its own name,
- * because that is exactly the contract the query-args PHP filter reads: a provider that
- * added a `readingTime` filter field receives a `readingTime` request param.
+ * @type {Object<string, string>}
+ */
+const PARAM_BY_FIELD = {
+	comment_status: 'commentStatus',
+};
+
+/**
+ * Translate a DataViews view into the list's request vocabulary.
  *
- * @param {object} view Current DataViews view.
- * @returns {object} Query args.
+ * @param {object} view DataViews view.
+ * @returns {object} Request params.
  */
 export function viewToQueryArgs(view) {
 	const args = {
-		postType: CONFIG.postType,
-		page: view.page ?? 1,
-		perPage: Math.min(view.perPage ?? CONFIG.perPageDefault, CONFIG.perPageMax),
 		orderby: SORTABLE.includes(view.sort?.field) ? view.sort.field : 'date',
 		order: view.sort?.direction ?? 'desc',
 	};
@@ -63,137 +62,134 @@ export function viewToQueryArgs(view) {
 			return;
 		}
 
-		/*
-		 * The operator is part of the param NAME rather than a param of its own: the endpoint
-		 * maps `author` onto `author__in` and `authorExclude` onto `author__not_in`, so there is
-		 * no operator left over for it to receive and silently ignore. Only the fields whose
-		 * `filterBy` declares `isNone` ever produce the second form — see fields.jsx.
-		 */
-		const param = filter.operator === 'isNone' ? `${filter.field}Exclude` : filter.field;
+		// Core's `date` field filters by range.
+		if (filter.field === 'date' && ['before', 'after'].includes(filter.operator)) {
+			args[filter.operator === 'before' ? 'dateBefore' : 'dateAfter'] = values[0];
+			return;
+		}
+
+		// An excluding filter is the same field with `Exclude` on the end: one convention for
+		// every field that supports it, rather than a parallel param per field.
+		const name = PARAM_BY_FIELD[filter.field] ?? filter.field;
+		const param = filter.operator === 'isNone' ? `${name}Exclude` : name;
 
 		if (ARRAY_PARAMS.includes(param)) {
 			args[param] = values;
 			return;
 		}
 
-		// Everything else is a scalar or a comma list; the server splits it.
 		args[param] = values.length === 1 ? values[0] : values.join(',');
 	});
 
-	/*
-	 * Ask for the tree. The endpoint decides whether it can honour it and says so by putting a
-	 * `level` on each row; a `1` here is a request, not an instruction.
-	 */
+	// The hierarchy view needs the server to assemble the tree; the param is how it asks.
 	if (isHierarchyView(view)) {
 		args.hierarchy = 1;
 	}
 
 	/**
-	 * The query args sent to the list endpoint.
+	 * Filters the list's request params before they go to the server.
 	 *
-	 * The client-side twin of the PHP query-args filter: use it when a filter's request
-	 * shape cannot be derived from the view alone.
-	 *
-	 * @param {object} args    Query args.
-	 * @param {object} context `{ view, postType, restPath }`.
+	 * @param {object} args    Request params, in the list's vocabulary.
+	 * @param {object} context `{ view, postType }`.
 	 */
 	return applyFilters('adminRedesign.queryArgs', args, {
 		view,
 		postType: CONFIG.postType,
-		restPath: CONFIG.restPath,
 	});
 }
 
 /**
- * Load the current page of the list.
+ * The core-data query for a view.
  *
- * @param {object} view Current DataViews view.
- * @returns {{items: Array, paginationInfo: {totalItems: number, totalPages: number},
- * totalExact: boolean, isLoading: boolean, error: string, refresh: Function,
- * replaceItem: Function}} Query state.
+ * @param {object} view DataViews view.
+ * @returns {object} Query.
  */
+export function viewToRecordsQuery(view) {
+	return {
+		context: 'edit',
+		// Core's author and featured image fields render from the embedded records.
+		_embed: 'author,wp:featuredmedia',
+		page: view.page ?? 1,
+		per_page: Math.min(view.perPage ?? CONFIG.perPageDefault, CONFIG.perPageMax),
+		admin_redesign: viewToQueryArgs(view),
+	};
+}
+
+/**
+ * A core record as a row: the record, plus the extras it does not already carry.
+ *
+ * @param {object} record      Core record.
+ * @param {object} permissions `{ update, delete }`.
+ * @returns {object} Row.
+ */
+export function toRow(record, permissions) {
+	const extras = record?.admin_redesign ?? {};
+	const row = { ...record, permissions };
+
+	Object.keys(extras).forEach((key) => {
+		if (!(key in record)) {
+			row[key] = extras[key];
+		}
+	});
+
+	return row;
+}
+
+const EMPTY = [];
+
 export default function usePosts(view) {
-	const [items, setItems] = useState([]);
-	const [paginationInfo, setPaginationInfo] = useState({ totalItems: 0, totalPages: 1 });
-	const [totalExact, setTotalExact] = useState(true);
-	const [isLoading, setIsLoading] = useState(true);
-	const [error, setError] = useState('');
-	const [version, setVersion] = useState(0);
-
-	const abortRef = useRef(null);
-
-	const refresh = useCallback(() => setVersion((value) => value + 1), []);
+	const query = useMemo(() => viewToRecordsQuery(view), [view]);
+	const { records, hasResolved, isResolving, status, totalItems, totalPages } = useEntityRecords(
+		'postType',
+		CONFIG.postType,
+		query,
+	);
 
 	/*
-	 * Optimistic replacement after an inline write: the endpoint hands back the reshaped
-	 * row, so the cell settles on the server's value without re-reading the page. A refresh
-	 * would also work and would also throw away the actor's scroll position.
+	 * The last page stays on screen while the next one loads: an empty table between two pages
+	 * reads as "no results" for the length of a request.
 	 */
-	const replaceItem = useCallback((row) => {
-		if (!row?.id) {
-			return;
-		}
+	const shown = useRef(EMPTY);
+	if (records) {
+		shown.current = records;
+	}
+	const current = records ?? shown.current;
 
-		setItems((current) =>
-			current.map((item) =>
-				String(item.id) === String(row.id) ? { ...item, ...row } : item,
-			),
-		);
-	}, []);
+	// Core-data seeds these from each record's `targetHints`, so they cost no request.
+	const permissions = useSelect(
+		(select) =>
+			current.map(({ id }) => ({
+				update: !!select(coreStore).canUser('update', {
+					kind: 'postType',
+					name: CONFIG.postType,
+					id,
+				}),
+				delete: !!select(coreStore).canUser('delete', {
+					kind: 'postType',
+					name: CONFIG.postType,
+					id,
+				}),
+			})),
+		[current],
+	);
 
-	const queryArgs = useMemo(() => viewToQueryArgs(view), [view]);
-	// Keyed on the serialized args, not the view: toggling a column's visibility or
-	// switching layout changes the view without changing the query, and must not refetch.
-	const queryKey = JSON.stringify(queryArgs);
+	const items = useMemo(
+		() => current.map((record, index) => toRow(record, permissions[index])),
+		[current, permissions],
+	);
 
-	useEffect(() => {
-		if (abortRef.current) {
-			abortRef.current.abort();
-		}
+	const { invalidateResolution } = useDispatch(coreStore);
 
-		const controller = new AbortController();
-		abortRef.current = controller;
+	const refresh = useCallback(
+		() => invalidateResolution('getEntityRecords', ['postType', CONFIG.postType, query]),
+		[invalidateResolution, query],
+	);
 
-		setIsLoading(true);
-		setError('');
-
-		apiFetch({
-			path: addQueryArgs(CONFIG.restPath, JSON.parse(queryKey)),
-			signal: controller.signal,
-			parse: false,
-		})
-			.then(async (response) => {
-				const data = await response.json();
-
-				if (controller.signal.aborted) {
-					return;
-				}
-
-				setItems(Array.isArray(data) ? data : []);
-				setPaginationInfo({
-					totalItems: parseInt(response.headers.get('X-WP-Total') || '0', 10),
-					totalPages: parseInt(response.headers.get('X-WP-TotalPages') || '1', 10),
-				});
-				setTotalExact(response.headers.get('X-Admin-Redesign-Total-Exact') !== 'false');
-			})
-			.catch((failure) => {
-				if (failure?.name === 'AbortError' || controller.signal.aborted) {
-					return;
-				}
-
-				setItems([]);
-				setPaginationInfo({ totalItems: 0, totalPages: 1 });
-				setTotalExact(true);
-				setError(failure?.message ?? '');
-			})
-			.finally(() => {
-				if (!controller.signal.aborted) {
-					setIsLoading(false);
-				}
-			});
-
-		return () => controller.abort();
-	}, [queryKey, version]);
-
-	return { items, paginationInfo, totalExact, isLoading, error, refresh, replaceItem };
+	return {
+		items,
+		paginationInfo: { totalItems: totalItems ?? 0, totalPages: totalPages ?? 1 },
+		isLoading: !hasResolved || isResolving,
+		error: status === 'ERROR' ? 'error' : '',
+		refresh,
+	};
 }
