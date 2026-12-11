@@ -1,7 +1,7 @@
 /**
  * The split layout's right-hand pane: the selected term's form, in place.
  *
- * The same `TermForm` the slideover hosts, in a pane instead of over the list. That is the whole
+ * The same `TermForm` the drawer hosts, in a pane instead of over the list. That is the whole
  * point of the split layout — a term is four fields, so editing one should not cost a modal, and
  * clicking down the list should edit term after term with the form never leaving the screen.
  *

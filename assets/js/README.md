@@ -19,8 +19,8 @@ assets/js/
 │   ├── use-persisted-view.js # per-user layout/columns/sort, on core's preferences store
 │   ├── media-tile.jsx        # image, or a deterministically tinted initials tile
 │   ├── confirm-modal.jsx     # confirm-then-write, with partial-failure reporting
-│   ├── slide-over.jsx        # the accessible right-hand panel, list + term screens
-│   ├── edit-panel.css        # the panel's chrome + the form shell inside it
+│   ├── record-drawer.jsx     # @wordpress/ui Drawer a record is edited in, list + term screens
+│   ├── edit-panel.css        # the drawer layering + the form shell inside it
 │   ├── dataviews-screen.css  # chrome shared by the post list and the term screens
 │   ├── meta-fields.jsx       # registered meta as cells + inline editors (+ .css)
 │   ├── meta-form.jsx         # which control a meta entry edits through
@@ -53,7 +53,7 @@ assets/js/
 │   │   ├── use-update-term.js # the inline name/meta write + core-term -> row mapping
 │   │   ├── term-form.jsx     # ONE DataForm serving both add-new and edit
 │   │   ├── form-pane.jsx     # the split layout's right pane, hosting the form
-│   │   ├── term-panel.jsx    # the table layout's slideover, hosting the same form
+│   │   ├── term-panel.jsx    # the table layout's drawer, hosting the same form
 │   │   └── slots.js          # this screen's SlotFills
 │   ├── plugins/              # boot page "plugins" (replaces plugins.php)
 │   │   ├── content.jsx       # exports `stage` — client-side filterSortAndPaginate
