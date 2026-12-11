@@ -485,9 +485,40 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	padding-block-start: var(--wpds-dimension-padding-lg);
 }
 
+/* Its label reads as the other fields' labels do, not as the small capitals of a fact row. */
 .admin-redesign-media__attached-to .components-base-control__label {
 	display: block;
+	font-size: inherit;
+	font-weight: var(--wpds-font-weight-medium, 499);
+	line-height: inherit;
 	margin-block-end: var(--wpds-dimension-gap-sm);
+	text-transform: none;
+}
+
+/*
+ * The search input inside the "Attached to" box has a field colour of its own (wp-admin's, for
+ * any text input), which on a dark scheme shows as a box in a box. The box around it is the field.
+ */
+.admin-redesign-media__details input.components-combobox-control__input[type="text"] {
+	background: transparent;
+}
+
+/*
+ * The panel sits beside the page, outside `.admin-redesign-boot`, so the shared dark rules for
+ * text buttons do not reach it. Outlined and text buttons take the accent as it is, which is too
+ * dark to read on a dark surface; the dark ramp's brand foreground is the readable step of it.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button:is(.is-secondary, .is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .is-destructive) {
+	border-color: currentcolor;
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button.is-tertiary:not(.is-destructive) {
+	border-color: transparent;
+}
+
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button.is-destructive:not(:disabled, [aria-disabled="true"]) {
+	color: #f86368;
 }
 
 .admin-redesign-media__details-actions {
