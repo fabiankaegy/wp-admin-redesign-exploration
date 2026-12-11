@@ -57,14 +57,23 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Themes | `themes.php` | A grid with the active theme first. |
+| General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
 
-The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
+Post lists and the Plugins screen have a row of views under the title: All, Mine and one per status, with counts. A view is just the status or author filter, so it combines with search and the other filters. The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
 ## A toolbar and menu that match the screens
 
 The toolbar and the admin menu get the same design-system look as the new screens: rounded items lit on hover, one box for every icon, an accent pill for the current menu item and one pill style for counts. Nothing changes size, and classic screens such as the Dashboard sit in the same rounded frame.
 
 ![The classic Dashboard inside the rounded frame, with the restyled toolbar and admin menu](docs/screenshots/dashboard.png)
+
+### Color schemes
+
+The toolbar, the menu and the backdrop around the frame are one color, and that color is the admin color scheme. The schemes on offer come from the admin redesign designs: Default (the dark frame), Paper (light) and Stone (a greyer light), plus two fully dark ones, Night and Slate, where the content goes dark too. On the light ones the current menu item is a white pill rather than the accent.
+
+Night and Slate darken the DataViews screens through the design system itself, and classic screens through a dark layer over core's panels, tables, fields and notices. A plugin screen that writes its own light colors stays partly light. Pick one in Profile → Administration Color Scheme, or from Color scheme in the toolbar's account menu, which switches in one click.
+
+Core's other schemes, and schemes from other plugins, are hidden while the skin is on, because their menu colors fight the frame. Anyone who had picked one sees Default, and gets their own choice back if the skin is switched off with `admin_redesign_chrome_skin`.
 
 ## Post lists
 
@@ -86,7 +95,7 @@ Categories, Tags and custom taxonomies open as a list of terms with the selected
 
 ## The media library
 
-The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached one click away beside the search, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
+The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached as the views row under the title, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
 
 Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed, with a button to cancel one in flight or retry one that failed.
 
@@ -855,9 +864,15 @@ The screen adds what the registry lacks:
 Sorting is offered for date, title, date modified and author, which is what the REST route can order
 by. File size, dimensions and file type have no `orderby` there.
 
-Above the filters, All media, Mine and Unattached are quick views. Each one sets the author and
-attachment filters and leaves the rest of the view alone, so it shows in the filter bar and in the URL
-like any other filter.
+All media, Mine and Unattached are the views row under the title, the same row the post lists
+have. Each one sets the author and attachment filters and leaves the rest of the view alone, so it
+shows in the filter bar and in the URL like any other filter.
+
+The screen follows the admin color scheme. On a fully dark scheme (Night, Slate) both panels take
+the scheme's surface, and dialogs and popovers, which `@wordpress/components` paints white whatever
+the tokens say, take its raised surface; that last part is in the shared stylesheet, so it applies to
+every boot screen's dialogs. Moving to the screen from another boot page uses the shared frame
+transition, and the details panel does not play its own entrance when the page arrives with it open.
 
 In the grid a video draws its first frame (`preload="metadata"`, so the file is not downloaded) and
 plays muted while hovered. A file that is not an image but has a generated preview, such as a PDF on

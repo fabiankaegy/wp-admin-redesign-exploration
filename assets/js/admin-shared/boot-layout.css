@@ -15,6 +15,74 @@
 	flex-direction: column;
 }
 
+/*
+ * In a fully dark scheme the page paints its own surface from the dark tokens
+ * (see color-scheme.jsx), instead of showing the boot stage's light one.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot {
+	background: var(--wpds-color-background-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+/*
+ * Text buttons take the accent as it is, which is too dark to read on a dark
+ * surface. The dark ramp's brand foreground is the readable step of it.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/*
+ * Plain links likewise, at the lowest weight that still beats core's `a`
+ * colour: a link styled as text (a row's title) keeps its own colour.
+ */
+body.admin-redesign-scheme-dark :where(.admin-redesign-boot a:not(.components-button)) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/*
+ * Dialogs and popovers portal out of the page into `body`, and `@wordpress/components`
+ * paints both white whatever the tokens say. Their contents do follow the tokens (they are
+ * copied onto `body`, see color-scheme.jsx), so on a dark scheme a dialog was light controls'
+ * dark replacements on a white sheet: labels and the close button invisible. They take the
+ * scheme's raised surface instead, with the text colour the tokens give, and so do the
+ * heading (wp-admin colours every heading near-black) and text buttons inside them.
+ */
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-popover__content {
+	outline-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-modal__header {
+	background: transparent;
+}
+
+body.admin-redesign-scheme-dark .components-modal__frame :is(h1, h2, h3, h4, legend, p) {
+	color: inherit;
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .is-destructive) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive) {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+/*
+ * Token chips (categories, tags) carry a light grey of their own in
+ * `@wordpress/components`. Unscoped to the page, because the quick-edit
+ * drawer they sit in portals out of it.
+ */
+body.admin-redesign-scheme-dark .components-form-token-field__token :is(.components-form-token-field__token-text, .components-button.components-form-token-field__remove-token) {
+	background: color-mix(in sRGB, var(--wpds-color-foreground-content-neutral) 14%, transparent);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
 /* ── Page header ── */
 .admin-redesign-boot-header {
 	align-items: center;
@@ -36,6 +104,7 @@
 }
 
 .admin-redesign-boot-header h1 {
+	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.2;
@@ -57,6 +126,127 @@
 
 .admin-redesign-boot-header__count[data-loading] {
 	opacity: 0.6;
+}
+
+/* With a description, the titles block stacks: the sentence sits under the
+ * title. (A 100% flex basis can't force the wrap: the 75ch cap clamps it.)
+ */
+.admin-redesign-boot-header__titles:has(> .admin-redesign-boot-header__description) {
+	align-items: flex-start;
+	flex: 1;
+	flex-direction: column;
+}
+
+.admin-redesign-boot-header__description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+	max-inline-size: 75ch;
+}
+
+/* ── Header navigation ──
+ * A row of views under the title, as the settings spec's page header has
+ * (Gutenberg #63624): plain labels, the current one underlined in the accent
+ * on the header's own bottom rule. The negative margin puts the row on that
+ * rule instead of above the header's bottom padding.
+ */
+.admin-redesign-boot-header__navigation {
+	flex-basis: 100%;
+	margin-block-end: calc(-1 * var(--wpds-dimension-padding-lg) - 1px);
+	overflow-x: auto;
+}
+
+.admin-redesign-views-nav {
+	display: flex;
+	gap: var(--wpds-dimension-gap-xl);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-views-nav li {
+	margin: 0;
+}
+
+.admin-redesign-views-nav__item {
+	align-items: baseline;
+	background: none;
+	border: 0;
+	border-block-end: 2px solid transparent;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	cursor: var(--wpds-cursor-control, pointer);
+	display: flex;
+	font: inherit;
+	font-size: var(--wpds-typography-font-size-md);
+	gap: var(--wpds-dimension-gap-xs);
+	padding: var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-padding-md);
+	white-space: nowrap;
+}
+
+.admin-redesign-views-nav__item:hover {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+.admin-redesign-views-nav__item[aria-current="true"] {
+	border-block-end-color: var(--wp-admin-theme-color);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: 500;
+}
+
+.admin-redesign-views-nav__item:focus-visible {
+	border-radius: var(--wpds-border-radius-sm);
+	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+	outline-offset: -2px;
+}
+
+.admin-redesign-views-nav__count {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--wpds-typography-font-weight-default);
+}
+
+/*
+ * ── DataForm labels in the designs' voice ──
+ * DataForm's controls come from three packages, and each labels a field the
+ * old way: 11px uppercase. Sentence case at body size, as in the admin
+ * redesign designs, reads as a label rather than a heading. Unscoped, so it
+ * also reaches forms in drawers portalled out of the page; the toggle's label
+ * is already body text and is left alone. (0,2,1) beats the labels' single
+ * hashed class; the select's label (an InputControl label) carries a
+ * heavier rule of its own, hence the repeated class.
+ */
+.dataforms-layouts__wrapper :is(label, legend):not(.components-toggle-control__label),
+.dataforms-layouts__wrapper .components-input-control__label.components-input-control__label.components-input-control__label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	text-transform: none;
+}
+
+/*
+ * ── DataViews tables in the designs' voice ──
+ * The admin redesign lists (Gutenberg #53322) head their columns in quiet
+ * sentence case, not DataViews' 11px bold uppercase, and write the pager as
+ * "Page 1 of 11". DataViews' rules are (0,1,2) and (0,2,0); these are (0,2,2).
+ */
+.admin-redesign-boot .dataviews-view-table thead th,
+.admin-redesign-boot .dataviews-view-table .dataviews-view-table-header-button {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-default);
+	text-transform: none;
+}
+
+.admin-redesign-boot .dataviews-view-table .dataviews-view-table-header-button:is(:hover, [aria-expanded="true"]) {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+.admin-redesign-boot .dataviews-footer .dataviews-pagination__page-select {
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-default);
+	text-transform: none;
 }
 
 .admin-redesign-boot-header__actions {
@@ -210,4 +400,13 @@ li.menu-top.is-admin-redesign-new > a {
 	from {
 		background: var(--wp-admin-theme-color);
 	}
+}
+
+/*
+ * A combobox fills its whole frame, like a select. Its input paints the field
+ * colour but the frame around it is transparent, so on a dark scheme (where the
+ * field is lighter than the page) the input showed as a box inside the box.
+ */
+.admin-redesign-boot .components-combobox-control__suggestions-container {
+	background-color: var(--wp-components-color-background, var(--wpds-color-background-surface-neutral-strong, #fff));
 }

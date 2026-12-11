@@ -34,6 +34,7 @@ import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import CountSubtitle from '../../admin-shared/count-subtitle';
 import useEntityConfig from '../../admin-shared/entity-config';
 import { formatNumber } from '../../admin-shared/format-number';
@@ -223,6 +224,16 @@ const Panels = ({ library, details }) => {
 		return () => clearTimeout(timer);
 	}, [isOpen]);
 
+	// The panel's transitions are for opening and closing it, not for arriving on the page with it
+	// open, so they are switched on a frame after the first paint.
+	const [isReady, setIsReady] = useState(false);
+
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => setIsReady(true));
+
+		return () => cancelAnimationFrame(frame);
+	}, []);
+
 	let state = 'closed';
 
 	if (isOpen) {
@@ -235,7 +246,11 @@ const Panels = ({ library, details }) => {
 		// Two elements, because a container query cannot restyle the container it measures: the
 		// outer one is measured, the inner one is the grid that changes shape when it is narrow.
 		<div className="admin-redesign-media">
-			<div className="admin-redesign-media__panels" data-details={state}>
+			<div
+				className="admin-redesign-media__panels"
+				data-details={state}
+				data-ready={isReady ? '' : undefined}
+			>
 				{library}
 				{state !== 'closed' && details}
 			</div>
@@ -519,6 +534,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			<AdminPageLayout
 				title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
 				subtitle={subtitle}
+				navigation={<QuickViews view={view} onChangeView={onChangeView} />}
 				actions={actionsRegion}
 				// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
 				// would otherwise double up with it (see boot-layout.css).
@@ -552,23 +568,8 @@ const MediaStage = ({ coreFields, coreActions }) => {
 								isItemClickable={(item) => !isUpload(item)}
 								config={{ perPageSizes: PER_PAGE_SIZES }}
 								empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
-							>
-								{/* DataViews' own toolbar, laid out here so the quick views can sit in it. */}
-								<div className="dataviews__view-actions admin-redesign-media__toolbar">
-									<div className="dataviews__search admin-redesign-media__toolbar-start">
-										<DataViews.Search label={__('Search media', 'admin-redesign-exploration')} />
-										<DataViews.FiltersToggle />
-										<QuickViews view={view} onChangeView={onChangeView} />
-									</div>
-									<div className="admin-redesign-media__toolbar-end">
-										<DataViews.LayoutSwitcher />
-										<DataViews.ViewConfig />
-									</div>
-								</div>
-								<DataViews.FiltersToggled className="dataviews-filters__container" />
-								<DataViews.Layout />
-								<DataViews.Footer />
-							</DataViews>
+								searchLabel={__('Search media', 'admin-redesign-exploration')}
+							/>
 							<LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={onLoadMore} />
 						</div>
 					)}
@@ -648,4 +649,4 @@ const MediaPage = () => {
 	);
 };
 
-export const stage = MediaPage;
+export const stage = withColorScheme(MediaPage);

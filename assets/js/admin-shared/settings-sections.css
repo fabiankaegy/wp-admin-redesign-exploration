@@ -1,0 +1,56 @@
+/**
+ * Settings sections in the admin redesign's settings pattern (Gutenberg
+ * #63624): a title and a sentence on the left, the fields on the right, on a
+ * 12-column grid (four and eight), a rule between sections, one column once
+ * the content region is under 720px. Shared by every settings page; plugin
+ * Settings API sections on Settings → General use the same markup.
+ */
+
+/* ── Sections ── */
+.admin-redesign-settings-section {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	column-gap: var(--wpds-dimension-gap-2xl);
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	padding-block: var(--wpds-dimension-padding-3xl);
+	row-gap: var(--wpds-dimension-gap-lg);
+}
+
+/* The first section opens the page; its rule would only repeat the header's. */
+.admin-redesign-settings-sections > .admin-redesign-settings-section:first-child {
+	border-block-start: 0;
+	padding-block-start: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-settings-section__title {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+}
+
+.admin-redesign-settings-section__description,
+.admin-redesign-settings-section__description p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: var(--wpds-dimension-gap-sm) 0 0;
+	max-inline-size: 40ch;
+}
+
+.admin-redesign-settings-section__description p:first-child {
+	margin-block-start: 0;
+}
+
+@container (max-width: 720px) {
+	.admin-redesign-settings-section {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: var(--wpds-dimension-padding-2xl);
+	}
+
+	.admin-redesign-settings-section__description,
+	.admin-redesign-settings-section__description p {
+		max-inline-size: none;
+	}
+}

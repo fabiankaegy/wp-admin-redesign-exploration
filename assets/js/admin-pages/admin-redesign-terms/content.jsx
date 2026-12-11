@@ -37,6 +37,7 @@ import { useNavigate, useSearch } from '@wordpress/route';
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import CountSubtitle from '../../admin-shared/count-subtitle';
 import { formatNumber } from '../../admin-shared/format-number';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import useNotices from '../../admin-shared/use-notices';
@@ -622,4 +623,4 @@ const TermsPage = () => (
 	</SlotFillProvider>
 );
 
-export const stage = TermsPage;
+export const stage = withColorScheme(TermsPage);

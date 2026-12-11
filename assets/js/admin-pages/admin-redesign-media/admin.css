@@ -5,10 +5,15 @@
  * file's details in a panel of its own. With the details closed the library is the whole screen.
  */
 
-/* The frame shows through the gap between the panels, as it does around them. */
-/* Doubled class: the stage's own background rule is one class too, and loads later. */
-:has(> .admin-redesign-media.admin-redesign-media) {
-	background: transparent;
+/*
+ * The backdrop shows through the gap between the panels, as it does around them. The stage is
+ * normally the one content frame, painted in the scheme's surface colour (with `!important` on the
+ * dark schemes, see chrome-skin-menu.css); here the two panels are the frames, each painted that
+ * colour itself, so the stage steps aside. `:has()` without `>`: on a dark scheme the theme provider
+ * sits between the stage and this screen. The doubled class outranks the dark schemes' own rule.
+ */
+body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.admin-redesign-media.admin-redesign-media) {
+	background: transparent !important;
 }
 
 .admin-redesign-media {
@@ -50,8 +55,10 @@
 
 .admin-redesign-media__library,
 .admin-redesign-media__details {
-	background: var(--wpds-color-background-surface-neutral-strong);
+	/* The colour every other boot screen's frame has: the scheme's dark surface, or the light one. */
+	background: var(--admin-redesign-dark-surface, #fcfcfc);
 	border-radius: var(--wpds-border-radius-xl);
+	color: var(--wpds-color-foreground-content-neutral);
 	min-block-size: 0;
 	min-inline-size: 0;
 	overflow: hidden;
@@ -67,6 +74,7 @@
  * tiles and then having to scroll back up to narrow them is the thing a library should not do.
  */
 .admin-redesign-media .dataviews__view-actions {
+	/* DataViews' own surface, which these two bars are part of. */
 	background: var(--wpds-color-background-surface-neutral-strong);
 	inset-block-start: 0;
 	position: sticky;
@@ -178,38 +186,7 @@
 	}
 }
 
-/* --- Quick views, the end of the list, bulk modals --------------------------------------------- */
-
-/* The toolbar row: search and the quick views at the start, the view options at the end. */
-.admin-redesign-media__toolbar {
-	align-items: center;
-	display: flex;
-	gap: var(--wpds-dimension-gap-md);
-	justify-content: space-between;
-}
-
-.admin-redesign-media__toolbar-start {
-	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-md);
-	min-inline-size: 0;
-}
-
-.admin-redesign-media__toolbar-end {
-	align-items: center;
-	display: flex;
-	flex: none;
-	gap: var(--wpds-dimension-gap-xs);
-}
-
-.admin-redesign-media__quick-views {
-	flex: none;
-}
-
-.admin-redesign-media__quick-views .components-toggle-group-control-option-base {
-	white-space: nowrap;
-}
+/* --- The end of the list, bulk modals -------- --------------------------------------------- */
 
 .admin-redesign-media__load-more {
 	align-items: center;
@@ -370,6 +347,8 @@
 }
 
 .admin-redesign-media__details-header h2 {
+	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
+	color: inherit;
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.3;
@@ -483,7 +462,12 @@
  * full width at once, and lets it leave over the library: shorter and with less travel than it
  * arrived, since the actor is already looking at what they asked to have back.
  */
-.admin-redesign-media__details {
+/*
+ * Only once the screen has been on show (`data-ready`, set a frame after it mounts): a panel that
+ * is simply open when the page arrives has not been opened by anybody, and the page already fades
+ * in as a whole.
+ */
+.admin-redesign-media__panels[data-ready] .admin-redesign-media__details {
 	transition:
 		opacity 200ms ease-out,
 		transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -508,7 +492,7 @@
 
 /* The fade still says "this appeared" and "this left"; the movement is what is taken out. */
 @media (prefers-reduced-motion: reduce) {
-	.admin-redesign-media__details {
+	.admin-redesign-media__panels[data-ready] .admin-redesign-media__details {
 		transition: opacity 150ms ease-out;
 
 		@starting-style {

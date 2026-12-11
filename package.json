@@ -1,6 +1,6 @@
 {
 	"name": "admin-redesign",
-	"version": "0.4.1",
+	"version": "0.4.2",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -42,6 +42,7 @@
 		"@wordpress/preferences": "^5.3.0",
 		"@wordpress/route": "^0.27.0",
 		"@wordpress/upload-media": "^0.46.0",
+		"@wordpress/theme": "^5.1.0",
 		"@wordpress/url": "^5.3.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",

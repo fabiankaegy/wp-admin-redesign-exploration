@@ -374,7 +374,9 @@ export default function getFields({ coreFields = [] } = {}) {
 			enableSorting: false,
 			// A filter only. The "Attached to" column already says which post.
 			enableHiding: false,
-			filterBy: { operators: ['is'] },
+			// `isAny`, so the filter's value is a list like every other filter's, which is what
+			// the views row compares. Both values chosen is no filter at all.
+			filterBy: { operators: ['isAny'] },
 			getValue: ({ item }) => (item?.post ? 'yes' : 'no'),
 			render: () => null,
 		},

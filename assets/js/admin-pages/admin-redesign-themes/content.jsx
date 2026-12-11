@@ -27,6 +27,7 @@ import { useNavigate, useSearch } from '@wordpress/route';
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import CountSubtitle from '../../admin-shared/count-subtitle';
 import { formatNumber } from '../../admin-shared/format-number';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import useNotices from '../../admin-shared/use-notices';
 import { CONFIG, canInstall } from './config';
@@ -256,4 +257,4 @@ const ThemesPage = () => (
 	</SlotFillProvider>
 );
 
-export const stage = ThemesPage;
+export const stage = withColorScheme(ThemesPage);
