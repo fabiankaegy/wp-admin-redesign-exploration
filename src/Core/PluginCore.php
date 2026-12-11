@@ -20,10 +20,16 @@ class PluginCore {
 	 * @var array<int, class-string<ModuleInterface>>
 	 */
 	private const MODULES = [
+		\AdminRedesign\Admin\BootPages\DiscussionSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\GeneralSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\MediaSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\PermalinkSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\PrivacySettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\ReadingSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
 		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ThemesScreen::class,
+		\AdminRedesign\Admin\BootPages\WritingSettingsScreen::class,
 		\AdminRedesign\Admin\ChromeSkin::class,
 		\AdminRedesign\Admin\ClassicChrome::class,
 		\AdminRedesign\Admin\ClassicListNotice::class,

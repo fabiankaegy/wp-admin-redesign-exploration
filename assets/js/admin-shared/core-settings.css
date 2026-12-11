@@ -1,5 +1,5 @@
 /**
- * Settings → General styles.
+ * Shared styles of the core Settings screens (General, Writing, Reading, …).
  *
  * Page chrome comes from assets/js/admin-shared/boot-layout.css. The body
  * follows the admin-redesign settings pattern (Gutenberg #63624): sections in
@@ -13,7 +13,7 @@
  * rules lays out both.
  */
 
-.admin-redesign-general-settings {
+.admin-redesign-core-settings {
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-lg);
@@ -25,17 +25,17 @@
  * error summary, reshaped for the page: the card radius, a tinted surface per
  * tone, and the coloured edge kept as a stroke instead of a 4px bar.
  */
-.admin-redesign-general-settings__notices {
+.admin-redesign-core-settings__notices {
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-md);
 }
 
-.admin-redesign-general-settings__notices:empty {
+.admin-redesign-core-settings__notices:empty {
 	display: none;
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice {
 	background: var(--wpds-color-background-surface-info-weak);
 	border: 1px solid var(--wpds-color-stroke-surface-info);
 	border-radius: var(--wpds-border-radius-lg);
@@ -45,37 +45,37 @@
 	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice p {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice p {
 	font-size: var(--wpds-typography-font-size-md);
 	margin: 0;
 	padding: 0;
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice.is-dismissible {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice.is-dismissible {
 	padding-inline-end: 40px;
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice-error {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-error {
 	background: var(--wpds-color-background-surface-error-weak);
 	border-color: var(--wpds-color-stroke-surface-error);
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice-warning {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-warning {
 	background: var(--wpds-color-background-surface-warning-weak);
 	border-color: var(--wpds-color-stroke-surface-warning);
 }
 
-:is(.admin-redesign-general-settings__notices, .admin-redesign-general-settings) > .notice-success {
+:is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice-success {
 	background: var(--wpds-color-background-surface-success-weak);
 	border-color: var(--wpds-color-stroke-surface-success);
 }
 
-.admin-redesign-general-settings__notices .notice-dismiss {
+.admin-redesign-core-settings__notices .notice-dismiss {
 	inset-block-start: 50%;
 	transform: translateY(-50%);
 }
 
-.admin-redesign-general-settings__summary .components-button.is-link {
+.admin-redesign-core-settings__summary .components-button.is-link {
 	font-size: inherit;
 	vertical-align: baseline;
 }
@@ -195,8 +195,13 @@
 }
 
 /* ── Save bar ── */
-.admin-redesign-general-settings__status {
+.admin-redesign-core-settings__status {
 	align-self: center;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	margin-inline-end: auto;
+}
+
+/* A section's action, under its fields (Privacy: create the policy page). */
+.admin-redesign-core-settings__action {
+	margin-top: var(--wpds-dimension-gap-lg, 16px);
 }

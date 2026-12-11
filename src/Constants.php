@@ -167,6 +167,48 @@ class Constants {
 	public const SCREEN_OPTIONS_GENERAL = 'options_general';
 
 	/**
+	 * Settings-record key for the Settings → Writing screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_WRITING = 'options_writing';
+
+	/**
+	 * Settings-record key for the Settings → Reading screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_READING = 'options_reading';
+
+	/**
+	 * Settings-record key for the Settings → Discussion screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_DISCUSSION = 'options_discussion';
+
+	/**
+	 * Settings-record key for the Settings → Media screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_MEDIA = 'options_media';
+
+	/**
+	 * Settings-record key for the Settings → Permalinks screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_PERMALINK = 'options_permalink';
+
+	/**
+	 * Settings-record key for the Settings → Privacy screen toggle.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_OPTIONS_PRIVACY = 'options_privacy';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

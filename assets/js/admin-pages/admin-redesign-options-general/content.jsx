@@ -13,19 +13,28 @@
  * a snackbar, the same confirmation a REST-only save gets.
  */
 
-import { createInterpolateElement, useState, useCallback, useEffect, useMemo, useRef } from '@wordpress/element';
+import { createInterpolateElement, useState, useCallback, useMemo, useRef } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { dateI18n } from '@wordpress/date';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { DataForm } from '@wordpress/dataviews';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { withColorScheme } from '../../admin-shared/color-scheme';
 import SettingsSection from '../../admin-shared/settings-section';
+import {
+	AdoptedNotices,
+	ClassicViewLink,
+	ErrorSummary,
+	LegacySections,
+	SaveBar,
+	docLink,
+	list,
+	row,
+} from '../../admin-shared/core-settings';
 import useNotices from '../../admin-shared/use-notices';
 import '@wordpress/dataviews/build-style/style.css';
-import './admin.css';
 
 const CONFIG = window.adminRedesignGeneralSettings ?? {};
 
@@ -33,8 +42,6 @@ const CUSTOM = 'custom';
 
 /** `/wp/v2/settings` reports English as `en_US`, but `sanitize_option( 'WPLANG' )` only keeps `''`. */
 const ENGLISH = 'en_US';
-
-const list = (value) => (Array.isArray(value) ? value : []);
 
 const DATE_FORMATS = list(CONFIG.dateFormats);
 const TIME_FORMATS = list(CONFIG.timeFormats);
@@ -71,32 +78,6 @@ const preview = (format, timezone) => {
 		return '';
 	}
 };
-
-/**
- * Short fields that belong together, side by side and top-aligned so a description under one
- * doesn't push the other off its baseline.
- *
- * @param {string}   id       Row id.
- * @param {string[]} children Field ids.
- * @returns {object} DataForm combined field.
- */
-const row = (id, children) => ({
-	id,
-	layout: { type: 'row', alignment: 'start' },
-	children,
-});
-
-/**
- * Link to a WordPress documentation article, for a section description.
- *
- * @param {string} href Article URL.
- * @returns {object} The link element, for `createInterpolateElement`.
- */
-const docLink = (href) => (
-	// The interpolated text is the link's content.
-	// eslint-disable-next-line jsx-a11y/anchor-has-content
-	<a href={href} target="_blank" rel="noreferrer" />
-);
 
 /**
  * The page's sections, in the admin-redesign settings pattern (Gutenberg #63624): a title and
@@ -300,186 +281,6 @@ const buildFields = (data) => {
 	];
 };
 
-/**
- * Admin notices printed by PHP (plugin notices, `settings_errors()` after a save), moved into
- * the page. The boot page's critical CSS hides everything else in `#wpbody-content`.
- *
- * Core's own "Settings saved." is turned into a snackbar instead, so a save confirms itself the
- * same way whichever path it took. `inline` keeps common.js from moving the rest again.
- *
- * @returns {object} The notices region.
- */
-const AdoptedNotices = () => {
-	const ref = useRef(null);
-	const { notifySuccess } = useNotices();
-
-	useEffect(() => {
-		const region = ref.current;
-		const mount = region?.closest('.boot-layout-container');
-
-		if (!region) {
-			return;
-		}
-
-		document
-			.querySelectorAll('#wpbody-content div.notice, #wpbody-content div.error, #wpbody-content div.updated')
-			.forEach((notice) => {
-				// `.hide-if-js` is the page's own no-JavaScript fallback.
-				if (
-					mount?.contains(notice) ||
-					notice.closest(`#${CONFIG.legacyElementId}`) ||
-					notice.closest('.hide-if-js')
-				) {
-					return;
-				}
-
-				if (notice.id === 'setting-error-settings_updated' && notice.classList.contains('notice-success')) {
-					notifySuccess(notice.textContent.replace(/Dismiss this notice\.?/, '').trim());
-					notice.remove();
-					return;
-				}
-
-				notice.classList.add('inline');
-				region.appendChild(notice);
-			});
-	}, [notifySuccess]);
-
-	return <div ref={ref} className="admin-redesign-general-settings__notices" />;
-};
-
-/**
- * Put each settings error from the last classic save under the field it is about.
- *
- * `add_settings_error()` names a setting, which is normally the option, which is normally the
- * field's `name`. When that field is in the plugin form, the message goes under its control,
- * before the help text (Gutenberg #63624: errors come first for screen reader users), the
- * control is marked invalid, and core's copy of the message is removed from the notices.
- * Errors that match no field stay as notices.
- *
- * @param {HTMLFormElement} form The plugin form.
- * @returns {HTMLElement[]} The controls now marked invalid, in page order.
- */
-const placeInlineErrors = (form) => {
-	const invalid = [];
-
-	list(CONFIG.settingsErrors).forEach((error) => {
-		if (error.type !== 'error' || !error.setting) {
-			return;
-		}
-
-		const name = CSS.escape(error.setting);
-		const control = form.querySelector(`[name="${name}"], [name^="${name}["]`);
-		const cell = control?.closest('td');
-
-		if (!control || !cell) {
-			return;
-		}
-
-		const message = document.createElement('p');
-		message.className = 'admin-redesign-field-error';
-		message.id = `admin-redesign-error-${error.setting}`;
-		message.textContent = error.message;
-
-		const help = cell.querySelector(':scope > .description:not(span)');
-		cell.insertBefore(message, help ?? null);
-
-		control.setAttribute('aria-invalid', 'true');
-		control.setAttribute(
-			'aria-describedby',
-			[message.id, control.getAttribute('aria-describedby')].filter(Boolean).join(' '),
-		);
-
-		document.getElementById(`setting-error-${error.code}`)?.remove();
-		invalid.push(control);
-	});
-
-	return invalid;
-};
-
-/**
- * The classic sections, adopted: the server-rendered form is MOVED here, not copied, so
- * plugin event handlers bound to it survive. PHP already printed it in the page's section
- * layout. Reports the first edit so the Save button knows the form needs submitting, and the
- * fields that came back with an error.
- *
- * @param {object}   props          Component props.
- * @param {Function} props.onChange Called once the classic form is edited.
- * @param {Function} props.onErrors Called with the controls marked invalid.
- * @param {object}   props.formRef  Receives the classic `<form>`.
- * @returns {object} The host element.
- */
-const LegacySections = ({ onChange, onErrors, formRef }) => {
-	const ref = useRef(null);
-
-	useEffect(() => {
-		const element = document.getElementById(CONFIG.legacyElementId);
-		const host = ref.current;
-
-		if (!element || !host) {
-			return undefined;
-		}
-
-		host.appendChild(element);
-		element.hidden = false;
-
-		const form = element.querySelector('form');
-		formRef.current = form;
-
-		if (form) {
-			onErrors(placeInlineErrors(form));
-		}
-
-		form?.addEventListener('input', onChange);
-		form?.addEventListener('change', onChange);
-
-		return () => {
-			form?.removeEventListener('input', onChange);
-			form?.removeEventListener('change', onChange);
-		};
-	}, [onChange, onErrors, formRef]);
-
-	return <div ref={ref} className="admin-redesign-general-settings__legacy" />;
-};
-
-/**
- * The summary at the top of the page when settings further down came back with an error.
- *
- * @param {object}        props         Component props.
- * @param {HTMLElement[]} props.invalid Controls marked invalid.
- * @returns {object|null} The summary.
- */
-const ErrorSummary = ({ invalid }) => {
-	if (invalid.length === 0) {
-		return null;
-	}
-
-	return (
-		<div className="admin-redesign-general-settings__summary notice notice-error inline" role="alert">
-			<p>
-				{sprintf(
-					/* translators: %d: number of settings that were not saved. */
-					_n(
-						'%d setting wasn’t saved. The reason is shown under it.',
-						'%d settings weren’t saved. The reasons are shown under them.',
-						invalid.length,
-						'admin-redesign-exploration',
-					),
-					invalid.length,
-				)}{' '}
-				<Button
-					variant="link"
-					onClick={() => {
-						invalid[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
-						invalid[0].focus({ preventScroll: true });
-					}}
-				>
-					{_n('Go to it', 'Go to the first one', invalid.length, 'admin-redesign-exploration')}
-				</Button>
-			</p>
-		</div>
-	);
-};
-
 const GeneralSettingsStage = () => {
 	const { record, edits, hasResolved, isRestDirty } = useSelect((select) => {
 		const core = select('core');
@@ -611,29 +412,6 @@ const GeneralSettingsStage = () => {
 
 	const isDirty = isRestDirty || isLegacyDirty;
 
-	const footer = (
-		<>
-			<span className="admin-redesign-general-settings__status" aria-live="polite">
-				{isDirty ? __('You have unsaved changes.', 'admin-redesign-exploration') : ''}
-			</span>
-			<Button
-				variant="primary"
-				onClick={onSave}
-				isBusy={isSaving}
-				disabled={!isDirty || isSaving}
-				accessibleWhenDisabled
-			>
-				{__('Save', 'admin-redesign-exploration')}
-			</Button>
-		</>
-	);
-
-	const actions = CONFIG.classicUrl ? (
-		<Button variant="tertiary" href={CONFIG.classicUrl}>
-			{__('Classic view', 'admin-redesign-exploration')}
-		</Button>
-	) : null;
-
 	return (
 		<AdminPageLayout
 			title={__('General Settings', 'admin-redesign-exploration')}
@@ -644,11 +422,11 @@ const GeneralSettingsStage = () => {
 				),
 				{ a: docLink('https://wordpress.org/documentation/article/settings-general-screen/') },
 			)}
-			actions={actions}
-			footer={footer}
+			actions={<ClassicViewLink url={CONFIG.classicUrl} />}
+			footer={<SaveBar isDirty={isDirty} isSaving={isSaving} onSave={onSave} />}
 		>
-			<div className="admin-redesign-general-settings">
-				<AdoptedNotices />
+			<div className="admin-redesign-core-settings">
+				<AdoptedNotices legacyElementId={CONFIG.legacyElementId} />
 				<ErrorSummary invalid={invalidControls} />
 				{hasResolved && record ? (
 					<div className="admin-redesign-settings-sections">
@@ -673,6 +451,8 @@ const GeneralSettingsStage = () => {
 				)}
 				{CONFIG.hasLegacySections && (
 					<LegacySections
+						legacyElementId={CONFIG.legacyElementId}
+						settingsErrors={CONFIG.settingsErrors}
 						onChange={onLegacyChange}
 						onErrors={setInvalidControls}
 						formRef={legacyFormRef}

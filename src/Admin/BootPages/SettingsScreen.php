@@ -49,6 +49,21 @@ class SettingsScreen implements ModuleInterface {
 	public const SETTINGS_GROUP = 'admin_redesign';
 
 	/**
+	 * The core Settings screens this plugin draws as boot pages: record key => classic file.
+	 *
+	 * @var array<string, string>
+	 */
+	private const CORE_SETTINGS_SCREENS = [
+		Constants::SCREEN_OPTIONS_GENERAL    => 'options-general.php',
+		Constants::SCREEN_OPTIONS_WRITING    => 'options-writing.php',
+		Constants::SCREEN_OPTIONS_READING    => 'options-reading.php',
+		Constants::SCREEN_OPTIONS_DISCUSSION => 'options-discussion.php',
+		Constants::SCREEN_OPTIONS_MEDIA      => 'options-media.php',
+		Constants::SCREEN_OPTIONS_PERMALINK  => 'options-permalink.php',
+		Constants::SCREEN_OPTIONS_PRIVACY    => 'options-privacy.php',
+	];
+
+	/**
 	 * Can this module be registered?
 	 *
 	 * True outside the network admin even when the boot page will not render: the
@@ -246,7 +261,7 @@ class SettingsScreen implements ModuleInterface {
 	 * @return array<int, array{key: string, label: string, classicUrl: string}>
 	 */
 	private static function get_screen_elements(): array {
-		return [
+		$screens = [
 			[
 				'key'        => Constants::SCREEN_PLUGINS,
 				'label'      => __( 'Plugins', 'admin-redesign-exploration' ),
@@ -257,12 +272,38 @@ class SettingsScreen implements ModuleInterface {
 				'label'      => __( 'Themes', 'admin-redesign-exploration' ),
 				'classicUrl' => ThemesScreen::get_classic_url(),
 			],
-			[
-				'key'        => Constants::SCREEN_OPTIONS_GENERAL,
-				'label'      => __( 'General Settings', 'admin-redesign-exploration' ),
-				'classicUrl' => GeneralSettingsScreen::get_classic_url(),
-			],
 		];
+
+		foreach ( self::CORE_SETTINGS_SCREENS as $key => $file ) {
+			$screens[] = [
+				'key'        => $key,
+				'label'      => self::get_core_settings_label( $key ),
+				'classicUrl' => admin_url( $file . '?classic=1' ),
+			];
+		}
+
+		return $screens;
+	}
+
+	/**
+	 * Label of a core Settings screen's switch: core's own menu label.
+	 *
+	 * @param string $key Settings record key.
+	 *
+	 * @return string
+	 */
+	private static function get_core_settings_label( string $key ): string {
+		$labels = [
+			Constants::SCREEN_OPTIONS_GENERAL    => __( 'Settings → General', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_WRITING    => __( 'Settings → Writing', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_READING    => __( 'Settings → Reading', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_DISCUSSION => __( 'Settings → Discussion', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_MEDIA      => __( 'Settings → Media', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_PERMALINK  => __( 'Settings → Permalinks', 'admin-redesign-exploration' ),
+			Constants::SCREEN_OPTIONS_PRIVACY    => __( 'Settings → Privacy', 'admin-redesign-exploration' ),
+		];
+
+		return $labels[ $key ] ?? $key;
 	}
 
 	/**

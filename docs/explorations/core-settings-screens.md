@@ -175,4 +175,17 @@ The same pass, applied to the rest of the plugin from the designs in [#53322](ht
 - **Quieter tables and forms.** Column headers, the pager and every DataForm label read in sentence case instead of 11px uppercase.
 - **Admin DataViews settings** uses the same two-column sections as General.
 
-Next, if we take this further: move the island, the allowlist filter and notice adoption into a shared base the other four Settings API screens reuse, then do Writing (Classic Editor is the best real-world test).
+### All seven Settings screens
+
+Writing, Reading, Discussion, Media, Permalinks and Privacy now get the same treatment as General. What General had to itself moved into a shared base:
+
+- **PHP:** `AbstractCoreSettingsScreen` does the take-over on `load-options-*.php`, the plugin-sections form, the allowlist narrowing, REST registration for core options that aren't in `/wp/v2/settings` yet, and the app config. Each screen class is its fields, written as a schema: sections (title, description, a docs link, field ids, rows), and fields (type, elements, a `map` for options stored as `'0'`/`'1'` or `open`/`closed`, and `visibleWhen` for fields that depend on another one).
+- **JS:** `admin-shared/core-settings.jsx` has the adopted notices, the plugin sections, inline errors, the error summary, the save bar and the classic-view link. General still has its own page, because its fields have special cases (the email confirmation, timezones and format presets). The other six share one page, `admin-redesign-core-settings`, which draws whichever schema its screen prints.
+
+Two screens save differently:
+
+- **Permalinks** saves the classic way, as the verdict above expected. The page writes core's field names (`selection`, `permalink_structure`, `category_base`, `tag_base`) into the same form as the plugin fields, then submits it with core's nonce to `options-permalink.php`. Core's handler flushes the rewrite rules, plugins read the raw POST like before, and the redirect's notice becomes a snackbar.
+- **Privacy** saves its page select over REST. "Create a new Privacy Policy page" submits core's own `create-privacy-page` form, and the policy guide tab stays classic.
+
+So the verdict for those two changes from "not worth it" to "cheap once the base exists". Neither needed anything new.
+
