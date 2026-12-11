@@ -298,8 +298,6 @@ class ListScreen {
 			'pageTitle'            => (string) $this->config['pageTitle'],
 			'menuTitle'            => (string) $this->config['menuTitle'],
 			'singularLabel'        => $this->get_singular_label(),
-			// The split view's column of views opens with it, as the Site Editor's does.
-			'description'          => $post_type_object instanceof WP_Post_Type ? (string) $post_type_object->description : '',
 			// Core's collection route: the rows are core records (see `REST\CoreListBridge`).
 			'restPath'             => '/wp/v2/' . self::get_rest_base( $post_type ),
 			'savedFiltersPath'     => '/' . Constants::REST_NAMESPACE . '/' . Constants::REST_ROUTE_SAVED_FILTERS,

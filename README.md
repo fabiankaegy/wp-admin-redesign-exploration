@@ -73,9 +73,9 @@ Table, grid and a split view with a live preview of the selected post. Titles ed
 
 ## The split view
 
-The list layout works like the Site Editor's Pages screen: the screen's views in a dark column, the list in a panel, and the selected item previewed in a second panel. The views are core's `view_list` for the post type where it has one, otherwise one per registered status; picking one sets the status filter.
+The list layout works like the Site Editor's Pages screen, beside the admin menu: the list in a panel, and the selected item previewed in a second panel.
 
-![The split view: views on the left, the list in the middle, the preview on the right](docs/screenshots/split-view.png)
+![The split view: the list beside the preview](docs/screenshots/split-view.png)
 
 ## Term screens with the form beside the list
 
