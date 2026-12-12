@@ -22,17 +22,17 @@
  *   `#wpcontent`'s default 20px left gutter is zeroed so the stage sits flush
  *   against the menu, matching boot's single-page layout.
  *
- * Enqueued by `ClassicChrome` on every classic admin screen except this
- * plugin's own boot pages, core's own boot pages (the Fonts screen, Settings
- * → Connectors), the block editor, the Site Editor, and network admin — see
- * that class for the exact exclusion list and the
- * `admin_redesign_classic_chrome` opt-out filter.
+ * Enqueued by `ClassicChrome` on core's classic admin screens: not on any
+ * boot page (this plugin's, core's or another plugin's), the block editor,
+ * the Site Editor, network admin, or a screen a plugin draws itself (a
+ * `?page=` screen, or the list of a post type or taxonomy core doesn't ship)
+ * unless a site opts it in — see that class for the exact rules and the
+ * `admin_redesign_classic_chrome` and `…_plugin_screen` filters.
  *
- * `ClassicChrome`'s PHP exclusion matches core's boot pages by a `$pagenow`
- * list (core gives no runtime flag for this — see the class docblock), which
- * cannot know about a future core boot page it hasn't been taught, or another
- * plugin's own `@wordpress/boot` page. Every frame rule below that would
- * visibly clash with a boot layout is additionally gated behind
+ * `ClassicChrome` spots a boot page by the prerequisites script every
+ * generated one enqueues. A boot page built some other way would slip
+ * past that, so every frame rule below that would visibly clash with a
+ * boot layout is additionally gated behind
  * `body:not(:has(.boot-layout-container))` as a safety net —
  * `.boot-layout-container` is the mount point core's boot pages (and the
  * generated ones) print server-side, so it is present on ANY
