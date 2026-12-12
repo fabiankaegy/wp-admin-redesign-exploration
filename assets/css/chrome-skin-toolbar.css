@@ -104,6 +104,17 @@ body {
 		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
 	}
 
+	/*
+	 * An item that draws its own box at a height of its own: the transparent
+	 * border above would come out of that height and squash it, and the
+	 * negative margin would tuck its neighbours under its edges. There is no
+	 * selector for "paints its own box", so these are named.
+	 */
+	#wpadminbar > #wp-toolbar .ab-top-menu > #wp-admin-bar-woocommerce-site-visibility-badge > .ab-item {
+		border: 0;
+		margin-inline: var(--wpds-dimension-gap-xs);
+	}
+
 	/* The ring hugs the visible pill, not the transparent border around it. */
 	#wpadminbar > #wp-toolbar .ab-top-menu > li > .ab-item:focus-visible {
 		border-radius: calc(var(--wpds-border-radius-md) + var(--wpds-dimension-gap-xs));
