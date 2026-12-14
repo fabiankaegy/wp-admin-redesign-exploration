@@ -473,6 +473,8 @@
 }
 
 .admin-redesign-split__list-header h1 {
+	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
+	color: inherit;
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.2;
