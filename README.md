@@ -95,7 +95,7 @@ Categories, Tags and custom taxonomies open as a list of terms with the selected
 
 ## The media library
 
-The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached one click away beside the search, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
+The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached as the views row under the title, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
 
 Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed, with a button to cancel one in flight or retry one that failed.
 
@@ -271,7 +271,7 @@ A field (or action) registered for the post type with WordPress 7.2's `wp_regist
 | `admin_redesign_version_badge` | `$enabled` | Turn off the floating version badge that replaces the hidden admin footer. |
 | `admin_redesign_version_badge_items` | `$items` | The plain-text lines the version badge's tooltip lists. |
 
-The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_classic_chrome_excluded_screens` and `…_init_priority` are covered in the developer reference below.
+The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_classic_chrome_excluded_screens`, `…_classic_chrome_plugin_screen` and `…_init_priority` are covered in the developer reference below.
 
 ### Reading the settings
 
@@ -864,9 +864,15 @@ The screen adds what the registry lacks:
 Sorting is offered for date, title, date modified and author, which is what the REST route can order
 by. File size, dimensions and file type have no `orderby` there.
 
-Above the filters, All media, Mine and Unattached are quick views. Each one sets the author and
-attachment filters and leaves the rest of the view alone, so it shows in the filter bar and in the URL
-like any other filter.
+All media, Mine and Unattached are the views row under the title, the same row the post lists
+have. Each one sets the author and attachment filters and leaves the rest of the view alone, so it
+shows in the filter bar and in the URL like any other filter.
+
+The screen follows the admin color scheme. On a fully dark scheme (Night, Slate) both panels take
+the scheme's surface, and dialogs and popovers, which `@wordpress/components` paints white whatever
+the tokens say, take its raised surface; that last part is in the shared stylesheet, so it applies to
+every boot screen's dialogs. Moving to the screen from another boot page uses the shared frame
+transition, and the details panel does not play its own entrance when the page arrives with it open.
 
 In the grid a video draws its first frame (`preload="metadata"`, so the file is not downloaded) and
 plays muted while hovered. A file that is not an image but has a generated preview, such as a PDF on
@@ -882,8 +888,12 @@ its trash.
 
 ### The details panel
 
-Selecting one file shows it in a panel beside the library; the toggle in the header closes the panel,
-and the choice is remembered per user. Edits are made in core's entity store and saved 800ms after the
+Clicking a file shows it in a panel beside the library; the toggle in the header closes the panel,
+and the choice is remembered per user. A click also ticks the file, and unticking it closes it, so
+the open file is always a ticked one and the bulk actions are there for it. The open file is kept in a
+small store outside the DataViews tree, because DataViews re-renders every tile whenever its selection
+changes and a click should not wait for that: the panel fills at once, the tick follows as a
+transition, and the stylesheet draws the checkbox as ticked in between. Edits are made in core's entity store and saved 800ms after the
 last change, and at once when another file is selected. Below 820px of width the panel lies over the
 library instead of beside it.
 
@@ -2580,7 +2590,7 @@ Opt out with a filter:
 add_filter( 'admin_redesign_classic_chrome', '__return_false' );
 ```
 
-Core's own boot screens already have the frame, so they are excluded by `$pagenow`: `font-library.php` and `options-connectors.php` by default. Add others through `admin_redesign_classic_chrome_excluded_screens`:
+Every boot screen already has its own frame and is left alone: this plugin's, core's (Fonts, Connectors) and other plugins' (Jetpack, the AI plugin). They are found by the `{page}-wp-admin-prerequisites` script each generated boot page enqueues. A boot screen built some other way can be excluded by `$pagenow` through `admin_redesign_classic_chrome_excluded_screens`:
 
 ```php
 add_filter(
@@ -2589,6 +2599,19 @@ add_filter(
 		$screens[] = 'my-boot-page.php';
 		return $screens;
 	}
+);
+```
+
+Screens a plugin draws itself are not framed either: a registered plugin page (`admin.php?page=…`, `options-general.php?page=…`) and the list of a post type or taxonomy core doesn't ship. Plugins build those for core's plain content area, with headers above it, sticky bars and full-height layouts, and the frame broke most of them. In a dark colour scheme they stay light, with only the toolbar and menu dark. A plugin screen built from core's own `.wrap` markup takes the frame, and the dark repaint, well; opt it in:
+
+```php
+add_filter(
+	'admin_redesign_classic_chrome_plugin_screen',
+	function ( bool $framed, ?WP_Screen $screen ): bool {
+		return 'settings_page_my-plugin' === $screen?->id ? true : $framed;
+	},
+	10,
+	2
 );
 ```
 

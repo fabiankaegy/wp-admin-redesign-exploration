@@ -52,6 +52,20 @@ body.admin-redesign-scheme-dark .boot-layout-container :is([class$="__stage"], [
 }
 
 /*
+ * A screen a plugin draws stays light in a fully dark scheme. Its own CSS
+ * paints it light, and `ClassicChrome` leaves it unframed and unrepainted
+ * (`admin-redesign-plugin-screen`). Only the scheme's page-wide settings
+ * reach it: native controls and scrollbars go dark with `color-scheme`, and
+ * the accent's hover steps go lighter, which is right on a dark surface and
+ * washed out on this one. Both are put back to core's.
+ */
+body.admin-redesign-scheme-dark.admin-redesign-plugin-screen #wpbody {
+	--wp-admin-theme-color-darker-10: color-mix(in sRGB, var(--wp-admin-theme-color) 88%, #000000);
+	--wp-admin-theme-color-darker-20: color-mix(in sRGB, var(--wp-admin-theme-color) 76%, #000000);
+	color-scheme: light;
+}
+
+/*
  * ── Moving between boot pages ──
  *
  * Core cross-fades every wp-admin navigation, and boot names its stage so a

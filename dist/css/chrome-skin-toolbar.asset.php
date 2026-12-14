@@ -1,1 +1,1 @@
-<?php return array( 'dependencies' => array(), 'version' => 'b453a205a26d38a70d61a12b24cb817b', 'source' => 'assets/css/chrome-skin-toolbar.css' );
+<?php return array( 'dependencies' => array(), 'version' => '8b68357c5d25d9702bf0379ee4d8e8d5', 'source' => 'assets/css/chrome-skin-toolbar.css' );

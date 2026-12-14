@@ -26,18 +26,17 @@ use AdminRedesign\Framework\ModuleInterface;
  * in plain CSS, so wp-admin feels like one surface regardless of which screens happen to be
  * boot-powered.
  *
- * Core itself ships a handful of `@wordpress/boot` pages as of WP 7.0 — the Fonts screen
- * (`font-library.php`) and Settings → Connectors (`options-connectors.php`) — which render
- * core's OWN boot frame (`.boot-layout-container` / `.boot-layout`) exactly like this plugin's
- * boot pages do. Core has no runtime signal for this that survives to `admin_enqueue_scripts`:
- * each page's generated `page-wp-admin.php` (`wp-includes/build/pages/{slug}/page-wp-admin.php`)
- * registers its OWN `admin_enqueue_scripts` callback that enqueues `@wordpress/boot` only as a
- * script-module DEPENDENCY of a page-specific module, at the same priority as this module's own
- * callback — so there is no dependable "is boot enqueued yet" check to hook into, only a fixed
- * `$pagenow` per page. `is_excluded_screen()` matches those `$pagenow` values, extendable via the
- * `admin_redesign_classic_chrome_excluded_screens` filter for sites (or future core
- * versions) that add more. `classic-chrome.css` also carries its own `:has(.boot-layout-container)` guard
- * as a safety net for any boot screen this PHP list misses.
+ * Other `@wordpress/boot` pages, core's (the Fonts screen, Settings → Connectors) and other
+ * plugins' (Jetpack, the AI plugin), render their own boot frame and are left alone. Every one of
+ * them is a generated `page-wp-admin.php` that enqueues a `{page}-wp-admin-prerequisites` script on
+ * `admin_enqueue_scripts` at the default priority, so this module enqueues at priority 20 and looks
+ * for that handle in the queue: see `is_boot_screen()`. `classic-chrome.css` also carries its own
+ * `:has(.boot-layout-container)` guard as a safety net.
+ *
+ * Screens a plugin draws itself are left alone too, unless a site opts them in: see
+ * `is_plugin_screen()`. Plugins build those for core's plain, unpadded content area, with headers
+ * above `#wpbody-content`, sticky bars and full-height app layouts, and the frame broke most of the
+ * ones an audit of twenty popular plugins looked at.
  *
  * Gated on boot support: without the core `@wordpress/boot` script module none of this
  * plugin's own screens render as boot pages at all (`SettingsScreen`, `ListScreen`, etc.
@@ -68,16 +67,22 @@ class ClassicChrome implements ModuleInterface {
 	public const STYLE_HANDLE = 'admin-redesign-classic-chrome';
 
 	/**
-	 * `$pagenow` values for core's own `@wordpress/boot` admin pages.
+	 * Body class on a plugin screen the frame stands down on.
 	 *
-	 * There is no runtime flag core sets for these — see the class docblock — so this is a
-	 * plain list of the direct-access PHP files core's generated boot pages ship as of WP 7.0.
-	 * Extend it via `admin_redesign_classic_chrome_excluded_screens` rather than
-	 * editing this constant directly.
+	 * `chrome-skin-menu.css` keys on it to keep such a screen light in a dark scheme.
 	 *
-	 * @var string[]
+	 * @var string
 	 */
-	private const CORE_BOOT_PAGES = [ 'font-library.php', 'options-connectors.php' ];
+	public const PLUGIN_SCREEN_CLASS = 'admin-redesign-plugin-screen';
+
+	/**
+	 * Whether the current screen is a plugin screen the frame stood down on.
+	 *
+	 * Set on `admin_enqueue_scripts`, read on `admin_body_class`, which core fires later.
+	 *
+	 * @var bool
+	 */
+	private bool $unframed_plugin_screen = false;
 
 	/**
 	 * Can this module be registered?
@@ -99,7 +104,9 @@ class ClassicChrome implements ModuleInterface {
 			fallback_version: ADMIN_REDESIGN_VERSION
 		);
 
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_styles' ] );
+		// After the generated boot pages enqueue their prerequisites, at the default 10.
+		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_styles' ], 20 );
+		add_filter( 'admin_body_class', [ $this, 'add_body_class' ] );
 	}
 
 	/**
@@ -135,12 +142,28 @@ class ClassicChrome implements ModuleInterface {
 			return;
 		}
 
+		if ( self::is_plugin_screen() && ! self::frames_plugin_screen() ) {
+			$this->unframed_plugin_screen = true;
+			return;
+		}
+
 		wp_enqueue_style(
 			self::STYLE_HANDLE,
 			ADMIN_REDESIGN_DIST_URL . 'css/' . self::ASSET_SLUG . '.css',
 			[],
 			$this->get_asset_info( self::ASSET_SLUG, 'version' )
 		);
+	}
+
+	/**
+	 * Mark a plugin screen the frame stood down on.
+	 *
+	 * @param string $classes Space-separated body classes.
+	 *
+	 * @return string
+	 */
+	public function add_body_class( $classes ): string {
+		return $this->unframed_plugin_screen ? $classes . ' ' . self::PLUGIN_SCREEN_CLASS : (string) $classes;
 	}
 
 	/**
@@ -154,8 +177,7 @@ class ClassicChrome implements ModuleInterface {
 	 *   the prefix shows up in the hook suffix regardless of which parent menu the page
 	 *   hangs off. Those screens already have core's own boot frame; layering ours on top
 	 *   would double it.
-	 * - Core's own boot pages — see `self::is_core_boot_screen()`. Same reason: they already
-	 *   carry core's boot frame.
+	 * - Any other boot page, core's or a plugin's — see `self::is_boot_screen()`. Same reason.
 	 * - The editor screens — see `self::is_editor_screen()`.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
@@ -167,7 +189,7 @@ class ClassicChrome implements ModuleInterface {
 			return true;
 		}
 
-		if ( self::is_core_boot_screen() ) {
+		if ( self::is_boot_screen() ) {
 			return true;
 		}
 
@@ -175,32 +197,86 @@ class ClassicChrome implements ModuleInterface {
 	}
 
 	/**
-	 * Whether the current admin screen is one of core's own `@wordpress/boot` pages.
+	 * Whether the current admin screen is a `@wordpress/boot` page.
 	 *
-	 * Core gives no runtime flag for this that survives to `admin_enqueue_scripts` (see the
-	 * class docblock), so this matches on `$pagenow` against a short list of core's known boot
-	 * pages, filterable so a site — or a future core version that ships more of these — can
-	 * extend it without a plugin update.
+	 * Every generated boot page, core's and any plugin's built with `@wordpress/build` or
+	 * `wpAdminPages`, enqueues a `{page}-wp-admin-prerequisites` script on `admin_enqueue_scripts`
+	 * at the default priority. Only valid from priority 11 on.
 	 *
 	 * @return bool
 	 */
-	public static function is_core_boot_screen(): bool {
+	public static function is_boot_screen(): bool {
 		global $pagenow;
 
+		foreach ( wp_scripts()->queue as $handle ) {
+			if ( str_ends_with( (string) $handle, '-wp-admin-prerequisites' ) ) {
+				return true;
+			}
+		}
+
 		/**
-		 * Filters the `$pagenow` values of core admin screens excluded from classic-chrome
-		 * because they already render core's own `@wordpress/boot` frame.
+		 * Filters the `$pagenow` values of admin screens excluded from classic-chrome because
+		 * they render a boot frame of their own.
 		 *
-		 * Default: `font-library.php`, `options-connectors.php`.
+		 * Generated boot pages are found on their own; this is for one built some other way.
 		 *
-		 * @param string[] $excluded_screens `$pagenow` values to exclude.
+		 * @param string[] $excluded_screens `$pagenow` values to exclude. Default empty.
 		 */
-		$excluded_screens = (array) apply_filters(
-			'admin_redesign_classic_chrome_excluded_screens',
-			self::CORE_BOOT_PAGES
-		);
+		$excluded_screens = (array) apply_filters( 'admin_redesign_classic_chrome_excluded_screens', [] );
 
 		return in_array( $pagenow, $excluded_screens, true );
+	}
+
+	/**
+	 * Whether the current admin screen is one a plugin draws.
+	 *
+	 * A registered plugin page (`?page=`), or a screen for a post type or taxonomy core does not
+	 * ship: the plugin's own list tables, which plugins decorate with headers and banners of their
+	 * own. Core's screens, a plugin's column or notice on them included, are not.
+	 *
+	 * @return bool
+	 */
+	public static function is_plugin_screen(): bool {
+		global $plugin_page;
+
+		if ( ! empty( $plugin_page ) ) {
+			return true;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( null === $screen ) {
+			return false;
+		}
+
+		$post_type = $screen->post_type ? get_post_type_object( $screen->post_type ) : null;
+
+		if ( null !== $post_type && ! $post_type->_builtin ) {
+			return true;
+		}
+
+		$taxonomy = $screen->taxonomy ? get_taxonomy( $screen->taxonomy ) : false;
+
+		return false !== $taxonomy && ! $taxonomy->_builtin;
+	}
+
+	/**
+	 * Whether the current plugin screen gets the frame anyway.
+	 *
+	 * @return bool
+	 */
+	private static function frames_plugin_screen(): bool {
+		/**
+		 * Filters whether a screen a plugin draws gets the classic-chrome frame, and with it the
+		 * dark repaint of a dark colour scheme.
+		 *
+		 * Default false: plugin screens keep core's plain content area. Return true for a screen
+		 * built from core's own `.wrap` markup, which the frame and the dark schemes handle well.
+		 *
+		 * @param bool             $framed Whether the screen is framed. Default false.
+		 * @param \WP_Screen|null $screen Current screen.
+		 */
+		return (bool) apply_filters( 'admin_redesign_classic_chrome_plugin_screen', false, get_current_screen() );
 	}
 
 	/**

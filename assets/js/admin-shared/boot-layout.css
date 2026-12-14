@@ -63,6 +63,39 @@ body.admin-redesign-scheme-dark :where(.admin-redesign-boot a:not(.components-bu
 }
 
 /*
+ * Dialogs and popovers portal out of the page into `body`, and `@wordpress/components`
+ * paints both white whatever the tokens say. Their contents do follow the tokens (they are
+ * copied onto `body`, see color-scheme.jsx), so on a dark scheme a dialog was light controls'
+ * dark replacements on a white sheet: labels and the close button invisible. They take the
+ * scheme's raised surface instead, with the text colour the tokens give, and so do the
+ * heading (wp-admin colours every heading near-black) and text buttons inside them.
+ */
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-popover__content {
+	outline-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+body.admin-redesign-scheme-dark .components-modal__header {
+	background: transparent;
+}
+
+body.admin-redesign-scheme-dark .components-modal__frame :is(h1, h2, h3, h4, legend, p) {
+	color: inherit;
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .is-destructive) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive) {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+/*
  * Token chips (categories, tags) carry a light grey of their own in
  * `@wordpress/components`. Unscoped to the page, because the quick-edit
  * drawer they sit in portals out of it.

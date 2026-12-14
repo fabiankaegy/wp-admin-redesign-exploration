@@ -70,7 +70,9 @@ export function viewToQuery(view) {
 				.flatMap((kind) => kind.mimeTypes ?? []);
 		} else if (field === ATTACHED_FIELD) {
 			// An attachment's parent is the post it was uploaded to; 0 is "none".
-			query[values[0] === 'no' ? 'parent' : 'parent_exclude'] = [0];
+			if (values.length === 1) {
+				query[values[0] === 'no' ? 'parent' : 'parent_exclude'] = [0];
+			}
 		} else if (field === 'author') {
 			query[operator === 'isNone' ? 'author_exclude' : 'author'] = values;
 		} else if (field === 'date' && ['before', 'after'].includes(operator)) {

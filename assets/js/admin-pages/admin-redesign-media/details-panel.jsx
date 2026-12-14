@@ -20,7 +20,14 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { Icon, closeSmall, copy, download, external, file as fileIcon, pencil } from '@wordpress/icons';
 import { getFilename } from '@wordpress/url';
@@ -29,6 +36,7 @@ import { formatNumber } from '../../admin-shared/format-number';
 import { copyUrl, getDeleteAction } from './actions';
 import { CONFIG, getEditUrl, getMetaEntries } from './config';
 import { titleOf } from './fields';
+import { useOpenFile } from './open-file';
 import { DetailsExtrasSlot } from './slots';
 
 /**
@@ -151,7 +159,8 @@ function buildForm(fields) {
  * One attachment's details.
  *
  * Keyed by attachment ID where it is rendered, so selecting another file unmounts this one and its
- * cleanup saves what was still pending.
+ * cleanup saves what was still pending. Memoized, so it is not rendered again for a selection it is
+ * not showing yet.
  *
  * @param {object}   props               Component props.
  * @param {object}   props.item          The attachment, as the list has it.
@@ -162,7 +171,14 @@ function buildForm(fields) {
  * @param {Function} props.notifyError   Error snackbar dispatcher.
  * @returns {object} The details.
  */
-function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyError }) {
+const Details = memo(function Details({
+	item,
+	fields,
+	onRefresh,
+	onDeleted,
+	notifySuccess,
+	notifyError,
+}) {
 	const registry = useRegistry();
 	const { editEntityRecord, saveEditedEntityRecord } = useDispatch(coreStore);
 	const [status, setStatus] = useState('idle');
@@ -324,13 +340,14 @@ function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyErro
 			)}
 		</>
 	);
-}
+});
 
 /**
  * The panel beside the library.
  *
  * @param {object}   props               Component props.
- * @param {Array}    props.selected      The selected attachments.
+ * @param {Array}    props.items         The attachments in the library, to find the open one in.
+ * @param {number}   props.selectedCount How many files are ticked for a bulk action.
  * @param {Array}    props.fields        Every field the screen knows.
  * @param {Function} props.onClose       Close the panel.
  * @param {Function} props.onRefresh     Re-read the collection.
@@ -339,21 +356,15 @@ function Details({ item, fields, onRefresh, onDeleted, notifySuccess, notifyErro
  * @param {Function} props.notifyError   Error snackbar dispatcher.
  * @returns {object} The panel.
  */
-export default function DetailsPanel({ selected, fields, onClose, ...rest }) {
-	const [item] = selected;
-	const isSingle = selected.length === 1;
+export default function DetailsPanel({ items, selectedCount, fields, onClose, ...rest }) {
+	// Read here and nowhere above, so opening a file re-renders this panel and not the library.
+	const openId = useOpenFile();
+	const item = useMemo(() => items.find((entry) => entry.id === openId), [items, openId]);
+	const isSingle = !!item;
 
-	let heading = __('Details', 'admin-redesign-exploration');
-
-	if (isSingle) {
-		heading = titleOf(item) || __('(no title)', 'admin-redesign-exploration');
-	} else if (selected.length > 1) {
-		heading = sprintf(
-			/* translators: %s: number of files. */
-			_n('%s file selected', '%s files selected', selected.length, 'admin-redesign-exploration'),
-			formatNumber(selected.length),
-		);
-	}
+	const heading = isSingle
+		? titleOf(item) || __('(no title)', 'admin-redesign-exploration')
+		: __('Details', 'admin-redesign-exploration');
 
 	return (
 		<aside
@@ -376,13 +387,19 @@ export default function DetailsPanel({ selected, fields, onClose, ...rest }) {
 					<Details key={item.id} item={item} fields={fields} {...rest} />
 				) : (
 					<p className="admin-redesign-media__details-empty">
-						{selected.length > 1
-							? __(
-									'Select a single file to see and edit its details. Actions for the whole selection are at the bottom of the library.',
-									'admin-redesign-exploration',
+						{selectedCount > 0
+							? sprintf(
+									/* translators: %s: number of files. */
+									_n(
+										'%s file is ticked. Its actions are at the bottom of the library. Click a file to see and edit its details.',
+										'%s files are ticked. Their actions are at the bottom of the library. Click a file to see and edit its details.',
+										selectedCount,
+										'admin-redesign-exploration',
+									),
+									formatNumber(selectedCount),
 								)
 							: __(
-									'Select a file to see and edit its details.',
+									'Click a file to see and edit its details.',
 									'admin-redesign-exploration',
 								)}
 					</p>

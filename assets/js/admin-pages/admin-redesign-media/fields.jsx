@@ -14,6 +14,7 @@
 
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import { memo } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { BaseControl, ProgressBar } from '@wordpress/components';
 import { Icon, caution, file as fileIcon, video as videoIcon } from '@wordpress/icons';
@@ -22,6 +23,7 @@ import { addQueryArgs, getFilename } from '@wordpress/url';
 import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
 import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
+import { useIsOpenFile } from './open-file';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -154,6 +156,21 @@ export function formatOf(item) {
 }
 
 /**
+ * Marks the tile or row of the file the details panel is showing.
+ *
+ * An empty element the stylesheet looks for (`:has([data-media-open])`), rendered by the one cell
+ * every layout draws. It subscribes for its own file only, so opening a file re-renders two of
+ * these and nothing else in the library.
+ *
+ * @param {object} props    Component props.
+ * @param {number} props.id Attachment ID.
+ * @returns {object|null} The mark, for the open file.
+ */
+function OpenMark({ id }) {
+	return useIsOpenFile(id) ? <span data-media-open="" hidden /> : null;
+}
+
+/**
  * Keep a core field's cell away from an upload row, which is not an attachment yet.
  *
  * @param {object} field A field.
@@ -264,9 +281,13 @@ export default function getFields({ coreFields = [] } = {}) {
 		if (field.id === 'media_thumbnail') {
 			const Render = field.render;
 
-			return {
-				...field,
-				render: (props) => {
+			/*
+			 * Memoized on the row and the size it is drawn at. DataViews re-renders every tile
+			 * when the selection changes, and the thumbnail is most of what a tile is: without
+			 * this, selecting one file re-rendered every image in the library.
+			 */
+			const Thumbnail = memo(
+				function Thumbnail(props) {
 					const { item } = props;
 					const type = String(item?.mime_type ?? '').split('/')[0];
 
@@ -274,17 +295,26 @@ export default function getFields({ coreFields = [] } = {}) {
 						return <UploadThumbnail {...props} />;
 					}
 
+					let thumbnail = <Render {...props} />;
+
 					if (type === 'video') {
-						return <VideoThumbnail item={item} />;
+						thumbnail = <VideoThumbnail item={item} />;
+					} else if (type !== 'image' && generatedPreviewUrl(item)) {
+						thumbnail = <DocumentThumbnail item={item} />;
 					}
 
-					if (type !== 'image' && generatedPreviewUrl(item)) {
-						return <DocumentThumbnail item={item} />;
-					}
-
-					return <Render {...props} />;
+					return (
+						<>
+							<OpenMark id={item.id} />
+							{thumbnail}
+						</>
+					);
 				},
-			};
+				(before, after) =>
+					before.item === after.item && before.config?.sizes === after.config?.sizes,
+			);
+
+			return { ...field, render: Thumbnail };
 		}
 
 		// Core's control for this one draws no label of its own; in a form of labelled fields it
@@ -374,7 +404,9 @@ export default function getFields({ coreFields = [] } = {}) {
 			enableSorting: false,
 			// A filter only. The "Attached to" column already says which post.
 			enableHiding: false,
-			filterBy: { operators: ['is'] },
+			// `isAny`, so the filter's value is a list like every other filter's, which is what
+			// the views row compares. Both values chosen is no filter at all.
+			filterBy: { operators: ['isAny'] },
 			getValue: ({ item }) => (item?.post ? 'yes' : 'no'),
 			render: () => null,
 		},
