@@ -129,6 +129,13 @@ const PreviewPane = ({ item }) => {
 	// so this only has to reject the empty one it returns while resolving.
 	const post = useMemo(() => (editedRecord?.id ? editedRecord : null), [editedRecord]);
 
+	// The canvas scrolls and outlives the selection, so a new row starts back at its top.
+	const canvasRef = useRef(null);
+
+	useEffect(() => {
+		canvasRef.current?.scrollTo({ top: 0 });
+	}, [settledId]);
+
 	if (!settledId) {
 		return (
 			<div className="admin-redesign__preview">
@@ -142,42 +149,49 @@ const PreviewPane = ({ item }) => {
 
 	return (
 		<div className="admin-redesign__preview">
-			<div className="admin-redesign__preview-canvas">
-				{!hasResolved || !post ? (
-					<div className="admin-redesign__preview-loading" aria-hidden="true">
-						<Spinner />
-					</div>
-				) : (
-					<EditorProvider
-						post={post}
-						settings={PREVIEW_SETTINGS}
-						__unstableTemplate={template}
-					>
-						<PreviewCanvas post={post} template={template} />
-					</EditorProvider>
-				)}
-
+			<div className="admin-redesign__preview-canvas" ref={canvasRef}>
 				{/*
-				 * The whole canvas is the click target. BlockPreview's contents are inert
-				 * (`Disabled`), so an overlay owns every pointer event without competing with
-				 * anything underneath — and a plain full-page navigation to post.php is what
-				 * "enter the editor" means here, so the router stays out of it.
+				 * The canvas is the scroller; this is the document inside it. The overlay link
+				 * is positioned against the document rather than the canvas, so it covers the
+				 * whole page and scrolls with it instead of stopping at the first screenful.
 				 */}
-				{!!editUrl && (
-					<a
-						className="admin-redesign__preview-enter"
-						href={editUrl}
-						aria-label={sprintf(
-							/* translators: %s: item title. */
-							__('Edit “%s”', 'admin-redesign-exploration'),
-							title,
-						)}
-					>
-						<span className="admin-redesign__preview-enter-label">
-							{__('Edit', 'admin-redesign-exploration')}
-						</span>
-					</a>
-				)}
+				<div className="admin-redesign__preview-document">
+					{!hasResolved || !post ? (
+						<div className="admin-redesign__preview-loading" aria-hidden="true">
+							<Spinner />
+						</div>
+					) : (
+						<EditorProvider
+							post={post}
+							settings={PREVIEW_SETTINGS}
+							__unstableTemplate={template}
+						>
+							<PreviewCanvas post={post} template={template} />
+						</EditorProvider>
+					)}
+
+					{/*
+					 * The whole canvas is the click target. BlockPreview's contents are inert
+					 * (`Disabled`), so an overlay owns every pointer event without competing with
+					 * anything underneath — and a plain full-page navigation to post.php is what
+					 * "enter the editor" means here, so the router stays out of it.
+					 */}
+					{!!editUrl && (
+						<a
+							className="admin-redesign__preview-enter"
+							href={editUrl}
+							aria-label={sprintf(
+								/* translators: %s: item title. */
+								__('Edit “%s”', 'admin-redesign-exploration'),
+								title,
+							)}
+						>
+							<span className="admin-redesign__preview-enter-label">
+								{__('Edit', 'admin-redesign-exploration')}
+							</span>
+						</a>
+					)}
+				</div>
 			</div>
 		</div>
 	);
