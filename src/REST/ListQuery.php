@@ -286,7 +286,22 @@ final class ListQuery {
 	}
 
 	/**
+	 * The shortest edge, in pixels, a featured image needs to fill a grid card without upscaling.
+	 *
+	 * Cards are square-ish and about 250px wide, drawn with `object-fit: cover`, so it is the
+	 * SHORT edge that gets stretched — and 2x that covers high-density screens.
+	 *
+	 * @var int
+	 */
+	private const CARD_IMAGE_MIN_EDGE = 500;
+
+	/**
 	 * The row's featured image URL, when the post type supports one.
+	 *
+	 * Not a fixed size name: `medium` fits the image INSIDE 300x300, so a panorama comes back
+	 * 300x30 and a tall infographic 40x300, and a cover-fit card stretches that short edge six to
+	 * eight times. This picks the smallest generated size whose short edge fills the card, and the
+	 * original when none does.
 	 *
 	 * @param WP_Post $post      The post.
 	 * @param string  $post_type The list's post type.
@@ -298,7 +313,27 @@ final class ListQuery {
 			return null;
 		}
 
-		$url = get_the_post_thumbnail_url( $post, 'medium' );
+		$attachment_id = (int) get_post_thumbnail_id( $post );
+
+		if ( ! $attachment_id ) {
+			return null;
+		}
+
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+		$best     = 'full';
+		$best_px  = PHP_INT_MAX;
+
+		foreach ( (array) ( $metadata['sizes'] ?? [] ) as $name => $size ) {
+			$width  = (int) ( $size['width'] ?? 0 );
+			$height = (int) ( $size['height'] ?? 0 );
+
+			if ( min( $width, $height ) >= self::CARD_IMAGE_MIN_EDGE && $width * $height < $best_px ) {
+				$best    = (string) $name;
+				$best_px = $width * $height;
+			}
+		}
+
+		$url = wp_get_attachment_image_url( $attachment_id, $best );
 
 		return is_string( $url ) && '' !== $url ? $url : null;
 	}

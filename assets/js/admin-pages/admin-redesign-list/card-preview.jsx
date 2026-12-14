@@ -26,7 +26,7 @@
  *   rather than keeping every previously-seen card's editor mounted for the rest of the session.
  */
 
-import { useMemo } from '@wordpress/element';
+import { useMemo, useState } from '@wordpress/element';
 import { EditorProvider } from '@wordpress/editor';
 import { BlockPreview } from '@wordpress/block-editor';
 import { useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
@@ -69,7 +69,11 @@ const PREVIEW_VIEWPORT_WIDTH = 1200;
  * @returns {object} The fallback element.
  */
 const CardFallback = ({ item }) => {
-	if (item?.featuredImage) {
+	// A featured image whose file is gone (deleted from disk, a missed migration, a CDN miss)
+	// shows the placeholder rather than the browser's broken-image glyph.
+	const [failedSrc, setFailedSrc] = useState(null);
+
+	if (item?.featuredImage && failedSrc !== item.featuredImage) {
 		return (
 			<img
 				className="admin-redesign__card-preview-image"
@@ -78,6 +82,7 @@ const CardFallback = ({ item }) => {
 				alt=""
 				loading="lazy"
 				decoding="async"
+				onError={() => setFailedSrc(item.featuredImage)}
 			/>
 		);
 	}

@@ -25,6 +25,8 @@ import { plus } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import CountSubtitle from '../../admin-shared/count-subtitle';
+import { formatNumber } from '../../admin-shared/format-number';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import useNotices from '../../admin-shared/use-notices';
 import { CONFIG, canInstall } from './config';
@@ -161,21 +163,20 @@ const ThemesStage = () => {
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
-		<span aria-live="polite">
-			{isLoading
-				? __('Loading…', 'admin-redesign-exploration')
-				: sprintf(
+		<CountSubtitle
+			isLoading={isLoading}
+			label={sprintf(
 						/* translators: 1: number of themes shown, 2: total number of themes. */
 						_n(
-							'Showing %1$d of %2$d theme',
-							'Showing %1$d of %2$d themes',
+							'Showing %1$s of %2$s theme',
+							'Showing %1$s of %2$s themes',
 							paginationInfo.totalItems,
 							'admin-redesign-exploration',
 						),
-						data.length,
-						paginationInfo.totalItems,
+						formatNumber(data.length),
+						formatNumber(paginationInfo.totalItems),
 					)}
-		</span>
+		/>
 	);
 
 	const actionsRegion = (

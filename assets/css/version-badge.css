@@ -7,13 +7,11 @@
  * backdrop.
  *
  * Styled as a quiet Apple-style info affordance rather than a chip: a
- * thin-stroke outline "i" glyph, muted and semi-transparent at rest, with no
- * background, border box, or shadow of its own — a mid-gray glyph at partial
- * opacity is legible enough on both the white stage and the dark gutter
- * without competing for attention the way a solid, high-contrast badge would.
- * The 24×24px button is a hit-area only; the visible SVG glyph inside it is
- * smaller (16×16px), matching the "generous tap target, small mark" shape of
- * a native iOS/macOS info button.
+ * thin-stroke outline "i" glyph in the muted neutral, with no background,
+ * border box, or shadow of its own. Full opacity: at 0.6 the glyph fell to
+ * about 2.3:1, under the 3:1 a graphic needs. The visible glyph is 16×16px
+ * inside a 24px button with a 44px press target, matching the "generous tap
+ * target, small mark" shape of a native iOS/macOS info button.
  *
  * The tooltip's declarations are copied from core's own `.components-tooltip`
  * (`wp-includes/css/dist/components/style.css`) rather than reused — classic
@@ -43,12 +41,16 @@
 	display: flex;
 	inline-size: 24px;
 	justify-content: center;
-	opacity: 0.6;
 	padding: 0;
+	position: relative;
+	transition: background-color 120ms ease;
+}
 
-	@media (prefers-reduced-motion: no-preference) {
-		transition: background-color 120ms ease, opacity 120ms ease;
-	}
+/* The glyph stays small; the press target is 44px, centred on it. */
+.admin-redesign-version-badge__button::before {
+	content: "";
+	inset: -10px;
+	position: absolute;
 }
 
 /* A faint neutral wash, not a light/dark-specific tint, since the button
@@ -56,7 +58,6 @@
  */
 .admin-redesign-version-badge__button:focus-visible {
 	background: color-mix(in sRGB, var(--wpds-color-stroke-surface-neutral-strong) 20%, transparent);
-	opacity: 1;
 	outline: 2px solid var(--wpds-color-stroke-surface-brand);
 	outline-offset: 2px;
 }
@@ -65,7 +66,6 @@
 
 	.admin-redesign-version-badge__button:hover {
 		background: color-mix(in sRGB, var(--wpds-color-stroke-surface-neutral-strong) 20%, transparent);
-		opacity: 1;
 	}
 }
 
@@ -96,22 +96,23 @@
 	position: absolute;
 	text-align: center;
 	visibility: hidden;
+	transition: opacity 120ms ease, visibility 120ms ease;
 	white-space: nowrap;
-
-	@media (prefers-reduced-motion: no-preference) {
-		transition: opacity 120ms ease, visibility 120ms ease;
-	}
 }
 
-.admin-redesign-version-badge__button:focus-visible + .admin-redesign-version-badge__tooltip {
+.admin-redesign-version-badge__button:is(:focus-visible, [aria-expanded="true"]) + .admin-redesign-version-badge__tooltip {
 	opacity: 1;
 	visibility: visible;
 }
 
+/* Hover waits 500ms before it opens, so a cursor crossing the corner does not
+ * flash the tooltip; focus and a click open it at once, and it closes at once.
+ */
 @media (hover: hover) {
 
 	.admin-redesign-version-badge__button:hover + .admin-redesign-version-badge__tooltip {
 		opacity: 1;
+		transition-delay: 500ms;
 		visibility: visible;
 	}
 }
@@ -120,10 +121,3 @@
 	display: block;
 }
 
-@media (prefers-reduced-motion: reduce) {
-
-	.admin-redesign-version-badge__button,
-	.admin-redesign-version-badge__tooltip {
-		transition: none;
-	}
-}

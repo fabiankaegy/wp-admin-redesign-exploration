@@ -45,17 +45,23 @@
  * components `Modal` (the term delete confirmation) and components popovers
  * (dropdown controls). The modal goes above its own backdrop.
  */
+body:has(.admin-redesign-drawer) {
+	/* The drawer's own layer, from `@wordpress/ui`. Everything above it is counted from here, so
+	 * an upstream change is one edit rather than three silently broken numbers. */
+	--admin-redesign-drawer-z: 1000000003;
+}
+
 body:has(.admin-redesign-drawer) .media-modal-backdrop {
-	z-index: 1000000010;
+	z-index: calc(var(--admin-redesign-drawer-z) + 7);
 }
 
 body:has(.admin-redesign-drawer) .media-modal {
-	z-index: 1000000011;
+	z-index: calc(var(--admin-redesign-drawer-z) + 8);
 }
 
 body:has(.admin-redesign-drawer) .components-modal__screen-overlay,
 body:has(.admin-redesign-drawer) .components-popover {
-	z-index: 1000000012;
+	z-index: calc(var(--admin-redesign-drawer-z) + 9);
 }
 
 /* The form shell -------------------------------------------------------- */

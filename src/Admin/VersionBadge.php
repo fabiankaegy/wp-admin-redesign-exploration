@@ -92,7 +92,7 @@ class VersionBadge implements ModuleInterface {
 
 	/**
 	 * Enqueue the badge's stylesheet on every admin screen. Cheap enough (a handful of
-	 * rules, no JS) that gating it further than the module-level checks isn't worth the
+	 * rules, and a few lines of inline JS for touch) that gating it further than the module-level checks isn't worth the
 	 * complexity — `render_badge()` is what actually decides whether markup prints.
 	 *
 	 * @return void
@@ -137,6 +137,7 @@ class VersionBadge implements ModuleInterface {
 				class="admin-redesign-version-badge__button"
 				aria-label="<?php esc_attr_e( 'Version information', 'admin-redesign-exploration' ); ?>"
 				aria-describedby="admin-redesign-version-badge-tooltip"
+				aria-expanded="false"
 			>
 				<svg
 					class="admin-redesign-version-badge__icon"
@@ -163,6 +164,36 @@ class VersionBadge implements ModuleInterface {
 			</div>
 		</div>
 		<?php
+		/*
+		 * A tap has no hover and, on iOS, focuses nothing — so without this the version info is
+		 * unreachable on a touch screen. A click toggles it; Escape or a press elsewhere closes it.
+		 */
+		wp_print_inline_script_tag(
+			<<<'JS'
+			( function () {
+				var button = document.querySelector( '.admin-redesign-version-badge__button' );
+				if ( ! button ) {
+					return;
+				}
+				function setOpen( open ) {
+					button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+				}
+				button.addEventListener( 'click', function () {
+					setOpen( button.getAttribute( 'aria-expanded' ) !== 'true' );
+				} );
+				document.addEventListener( 'keydown', function ( event ) {
+					if ( event.key === 'Escape' ) {
+						setOpen( false );
+					}
+				} );
+				document.addEventListener( 'pointerdown', function ( event ) {
+					if ( ! button.parentNode.contains( event.target ) ) {
+						setOpen( false );
+					}
+				} );
+			} )();
+			JS
+		);
 	}
 
 	/**
