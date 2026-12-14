@@ -101,7 +101,9 @@ body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popove
 	color: var(--wpds-color-foreground-interactive-brand);
 }
 
-body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive) {
+/* Not a pressed toggle: it is drawn inverted, light on dark, and this would make its icon the
+   colour of its own background. */
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive, .is-pressed) {
 	color: var(--wpds-color-foreground-content-neutral);
 }
 

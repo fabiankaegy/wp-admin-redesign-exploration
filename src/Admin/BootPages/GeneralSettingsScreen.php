@@ -197,7 +197,8 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 
 	/**
 	 * The Site Icon as the control first shows it. The value itself comes from `/wp/v2/settings`;
-	 * this only spares the form a media request for the preview.
+	 * this only spares the form a media request for the preview. The preview is 64px, so it asks
+	 * for the nearest size to 150px (the thumbnail) rather than the 512px icon.
 	 *
 	 * @return array{canEdit: bool, size: int, url: string}
 	 */
@@ -205,7 +206,7 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 		return [
 			'canEdit' => current_user_can( 'upload_files' ),
 			'size'    => 512,
-			'url'     => (string) get_site_icon_url( 512 ),
+			'url'     => (string) get_site_icon_url( 150 ),
 		];
 	}
 

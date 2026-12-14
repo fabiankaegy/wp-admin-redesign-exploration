@@ -30,7 +30,11 @@
 }
 
 .admin-redesign-media-picker {
+	/* Named, so the footer can follow the picker's width; it is still the container the
+	   library's own unnamed queries in `admin.css` measure. */
+	container: media-picker / inline-size;
 	display: flex;
+	position: relative;
 	flex: 1;
 	flex-direction: column;
 	min-block-size: 0;
@@ -64,7 +68,10 @@
 
 /* --- Library and details ------------------------------------------------------------------- */
 
-/* One surface, the modal's: the library and the details are regions of it, not cards on it. */
+/*
+ * One surface, the modal's: the library and the details are regions of it, not cards on it. The
+ * details keep a fill of their own, because on a narrow picker they lie over the library.
+ */
 .admin-redesign-media-picker > .admin-redesign-media__panels {
 	block-size: auto;
 	flex: 1;
@@ -73,8 +80,13 @@
 }
 
 .admin-redesign-media-picker :is(.admin-redesign-media__library, .admin-redesign-media__details) {
-	background: transparent;
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
 	border-radius: 0;
+}
+
+/* Over the search bar, which sticks to the top of the library at its own z-index. */
+.admin-redesign-media-picker .admin-redesign-media__details {
+	z-index: 4;
 }
 
 .admin-redesign-media-picker .admin-redesign-media__details {
@@ -115,17 +127,38 @@
 	min-inline-size: 0;
 }
 
+.admin-redesign-media-picker__footer {
+	grid-template-areas: "start center end";
+}
+
 .admin-redesign-media-picker__footer-start {
-	grid-column: 1;
+	grid-area: start;
 }
 
 .admin-redesign-media-picker__footer-center {
-	grid-column: 2;
+	grid-area: center;
+	justify-content: center;
 }
 
 .admin-redesign-media-picker__footer-end {
-	grid-column: 3;
+	grid-area: end;
 	justify-content: flex-end;
+	text-align: end;
+}
+
+/* Narrow: the tools in the middle get a row of their own, above back and the primary action. */
+@container media-picker (max-width: 760px) {
+	.admin-redesign-media-picker__footer:has(.admin-redesign-media-picker__footer-center) {
+		grid-template-areas:
+			"center center"
+			"start end";
+		grid-template-columns: auto 1fr;
+	}
+}
+
+/* A note about the last upload, between the library and the footer. */
+.admin-redesign-media-picker__notice.components-notice {
+	margin: var(--wpds-dimension-gap-md, 12px) var(--admin-redesign-media-picker-gutter);
 }
 
 /* The design's footer label: small capitals, as DataViews' own footer counts are. */
@@ -162,4 +195,20 @@
 .admin-redesign-media-picker__hint {
 	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
 	font-size: 12px;
+}
+
+/*
+ * Snackbars inside the picker (`PickerSnackbars`), over the footer's start where the page's own
+ * would sit. The page's list is hidden while the picker is open: it is stacked under the modal.
+ */
+.admin-redesign-media-picker__snackbars.components-snackbar-list {
+	inset-block-end: 72px;
+	inset-inline-start: var(--admin-redesign-media-picker-gutter);
+	position: absolute;
+	width: auto;
+}
+
+body:has(.admin-redesign-media-picker-modal)
+	.components-snackbar-list:not(.admin-redesign-media-picker__snackbars) {
+	display: none;
 }

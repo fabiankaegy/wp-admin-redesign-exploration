@@ -75,7 +75,9 @@
  * modal on a light grey ground, and the tools sit in the bar below it.
  */
 .admin-redesign-site-icon-cropper__canvas {
-	background: var(--wpds-color-background-surface-neutral-weak, #e0e0e0);
+	/* A step off the modal's surface either way, so the canvas reads as its own area on the
+	   dark schemes too: light grey on light, a lifted grey on dark. */
+	background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 10%, var(--wpds-color-background-surface-neutral-strong, #fff));
 	flex: 1;
 	min-block-size: 0;
 	position: relative;

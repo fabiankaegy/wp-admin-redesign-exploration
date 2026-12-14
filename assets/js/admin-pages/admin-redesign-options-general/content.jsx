@@ -40,6 +40,8 @@ import '@wordpress/dataviews/build-style/style.css';
 const CONFIG = window.adminRedesignGeneralSettings ?? {};
 
 const CUSTOM = 'custom';
+// One empty object for "no edits", so the selector below returns the same value until one is made.
+const NO_EDITS = {};
 
 /** `/wp/v2/settings` reports English as `en_US`, but `sanitize_option( 'WPLANG' )` only keeps `''`. */
 const ENGLISH = 'en_US';
@@ -296,7 +298,7 @@ const GeneralSettingsStage = () => {
 
 		return {
 			record: core.getEditedEntityRecord('root', 'site'),
-			edits: core.getEntityRecordEdits('root', 'site') ?? {},
+			edits: core.getEntityRecordEdits('root', 'site') ?? NO_EDITS,
 			hasResolved: core.hasFinishedResolution('getEntityRecord', ['root', 'site']),
 			isRestDirty: core.hasEditsForEntityRecord('root', 'site'),
 		};

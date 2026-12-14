@@ -32,7 +32,16 @@ import {
 	useState,
 } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
-import { Button, DropZone, SlotFillProvider, Spinner } from '@wordpress/components';
+import {
+	Button,
+	DropZone,
+	Notice,
+	SlotFillProvider,
+	SnackbarList,
+	Spinner,
+} from '@wordpress/components';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
 
 import useEntityConfig from '../../admin-shared/entity-config';
@@ -139,6 +148,18 @@ function getCopy(isImages) {
 		? {
 				upload: __('Upload image', 'admin-redesign-exploration'),
 				empty: __('No images yet', 'admin-redesign-exploration'),
+				select: __('Select an image', 'admin-redesign-exploration'),
+				rejected: (names) =>
+					sprintf(
+						/* translators: %s: file names, comma separated. */
+						_n(
+							'%s is not an image, so it was not uploaded.',
+							'%s are not images, so they were not uploaded.',
+							names.length,
+							'admin-redesign-exploration',
+						),
+						names.join(', '),
+					),
 				showing: (shown, total) =>
 					sprintf(
 						/* translators: 1: number of images shown. 2: total number of images. */
@@ -161,6 +182,18 @@ function getCopy(isImages) {
 		: {
 				upload: __('Upload media', 'admin-redesign-exploration'),
 				empty: __('No files yet', 'admin-redesign-exploration'),
+				select: __('Select a file', 'admin-redesign-exploration'),
+				rejected: (names) =>
+					sprintf(
+						/* translators: %s: file names, comma separated. */
+						_n(
+							'%s cannot be used here, so it was not uploaded.',
+							'%s cannot be used here, so they were not uploaded.',
+							names.length,
+							'admin-redesign-exploration',
+						),
+						names.join(', '),
+					),
 				showing: (shown, total) =>
 					sprintf(
 						/* translators: 1: number of files shown. 2: total number of files. */
@@ -183,20 +216,19 @@ function getCopy(isImages) {
 }
 
 /**
- * The `accept` an upload button needs for the allowed kinds.
+ * The MIME types the allowed kinds stand for.
  *
  * @param {string[]} kinds Kinds of file.
- * @returns {string|undefined} Comma-separated MIME types, or undefined for any file.
+ * @returns {string[]|null} MIME types, or null for any file.
  */
-function acceptFor(kinds) {
+function mimeTypesFor(kinds) {
 	if (!kinds.length) {
-		return undefined;
+		return null;
 	}
 
 	return CONFIG.kinds
 		.filter((kind) => kinds.includes(kind.value))
-		.flatMap((kind) => kind.mimeTypes ?? [])
-		.join(',');
+		.flatMap((kind) => kind.mimeTypes ?? []);
 }
 
 /**
@@ -260,9 +292,34 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 		},
 		[refresh],
 	);
-	const { uploads, addFiles, dismiss, retry, clearDone } = useUploads({
+	const {
+		uploads,
+		addFiles: queueFiles,
+		dismiss,
+		retry,
+		clearDone,
+	} = useUploads({
 		onUploaded,
 	});
+
+	/*
+	 * Only files of the allowed kinds are uploaded. The file dialog is told what to accept, but a
+	 * drop, or "All files" in the dialog, is not, and a file the picker cannot show would land in the
+	 * library unseen. The rest are named in a notice instead.
+	 */
+	const mimeTypes = useMemo(() => mimeTypesFor(kinds), [kinds]);
+	const accept = mimeTypes?.join(',');
+	const [rejected, setRejected] = useState([]);
+	const addFiles = useCallback(
+		(fileList) => {
+			const files = Array.from(fileList ?? []);
+			const isAllowed = (file) => !mimeTypes || mimeTypes.includes(file.type);
+
+			setRejected(files.filter((file) => !isAllowed(file)).map((file) => file.name));
+			queueFiles(files.filter(isAllowed));
+		},
+		[mimeTypes, queueFiles],
+	);
 
 	// The details panel follows the open file, a module-level value the screen also uses. The
 	// picker starts from its own and leaves nothing behind.
@@ -340,7 +397,6 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	}, [selected, onSelect]);
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
-	const accept = acceptFor(kinds);
 	const maxSize = Number(CONFIG.upload.maxUploadFileSize) || 0;
 
 	// As the design has it: what is missing, how to add it, and how big it may be.
@@ -363,7 +419,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 							accept={accept}
 							multiple={false}
 							icon={null}
-							label={__('Select files', 'admin-redesign-exploration')}
+							label={copy.select}
 						/>
 						{maxSize > 0 && (
 							<p className="admin-redesign-media-picker__hint">
@@ -417,6 +473,14 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 			empty,
 		],
 	);
+
+	// Nothing while the first batch loads, and nothing for an empty library: the empty state says it.
+	let countLabel = '';
+	if (selected) {
+		countLabel = copy.selected(1);
+	} else if (!isLoading && totalItems > 0) {
+		countLabel = copy.showing(items.length, totalItems);
+	}
 
 	const isUploading = uploads.some(
 		(upload) => upload.status === 'uploading' || upload.status === 'error',
@@ -498,6 +562,16 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 				)}
 			</div>
 
+			{rejected.length > 0 && (
+				<Notice
+					className="admin-redesign-media-picker__notice"
+					status="warning"
+					onRemove={() => setRejected([])}
+				>
+					{copy.rejected(rejected)}
+				</Notice>
+			)}
+
 			<PickerFooter
 				start={
 					isUploading ? (
@@ -505,7 +579,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 					) : (
 						// Polite, so a batch loaded by scrolling is announced by its new count.
 						<span className="admin-redesign-media-picker__count" aria-live="polite">
-							{!isLoading && (selected ? copy.selected(1) : copy.showing(items.length, totalItems))}
+							{countLabel}
 						</span>
 					)
 				}
@@ -515,9 +589,36 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 					</Button>
 				}
 			/>
+			<PickerSnackbars />
 		</div>
 	);
 };
+
+/**
+ * The page's snackbars, drawn again inside the picker.
+ *
+ * The details panel reports through the page's snackbars ("URL copied", a failed save), but the
+ * boot shell's list sits in a layout that isolates its stacking, so no z-index lifts it over a
+ * modal. This list reads the same `core/notices` store from inside the modal, and
+ * `media-picker.css` hides the shell's copy while the picker is open, so each notice shows once.
+ *
+ * @returns {object} The snackbar list.
+ */
+function PickerSnackbars() {
+	const notices = useSelect((select) => select(noticesStore).getNotices(), []);
+	const snackbars = useMemo(
+		() => notices.filter(({ type }) => type === 'snackbar').slice(-3),
+		[notices],
+	);
+	const { removeNotice } = useDispatch(noticesStore);
+	return (
+		<SnackbarList
+			className="admin-redesign-media-picker__snackbars"
+			notices={snackbars}
+			onRemove={removeNotice}
+		/>
+	);
+}
 
 /**
  * The picker, once core's attachment fields have loaded.

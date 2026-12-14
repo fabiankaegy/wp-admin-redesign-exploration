@@ -24,6 +24,17 @@ import './site-icon-control.css';
 
 const IMAGE_KINDS = ['image'];
 
+/**
+ * The smallest square size of an attachment that still covers the 64px preview on a 2x screen:
+ * WordPress's own thumbnail, which is a square crop. The original only when there is none, since a
+ * cropped icon can be thousands of pixels across.
+ *
+ * @param {object} attachment REST attachment record.
+ * @returns {string} Image URL.
+ */
+const previewUrl = (attachment) =>
+	attachment?.media_details?.sizes?.thumbnail?.source_url ?? attachment?.source_url ?? '';
+
 /*
  * The picker and the cropper are most of the library and an image editor, and the form needs
  * neither until the button is pressed. They load on first use, and a hover or focus on the button
@@ -60,7 +71,7 @@ export default function buildSiteIconControl(config = {}) {
 				if (!iconId || picked?.id === iconId) {
 					return null;
 				}
-				return select('core').getMedia(iconId, { context: 'view' })?.source_url ?? null;
+				return previewUrl(select('core').getMedia(iconId, { context: 'view' })) || null;
 			},
 			[iconId, picked],
 		);
@@ -73,7 +84,7 @@ export default function buildSiteIconControl(config = {}) {
 		const commit = useCallback(
 			(attachment) => {
 				setModal(null);
-				setPicked({ id: attachment.id, url: attachment.source_url });
+				setPicked({ id: attachment.id, url: previewUrl(attachment) });
 				onChange(field.setValue({ item: data, value: attachment.id }));
 			},
 			[data, field, onChange],
@@ -187,9 +198,7 @@ export default function buildSiteIconControl(config = {}) {
 									title={modalTitle}
 									attachment={modal.attachment}
 									size={size}
-									onBack={() =>
-										setModal({ step: 'library', initialId: modal.attachment.id })
-									}
+									onBack={() => setModal({ step: 'library', initialId: modal.attachment.id })}
 									onCropped={commit}
 									onClose={close}
 								/>
