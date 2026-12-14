@@ -482,6 +482,12 @@ class DashboardScreen extends AbstractInPlaceScreen {
 					'link'     => get_comment_link( $comment ),
 					'canEdit'  => $can_edit,
 					'editUrl'  => $can_edit ? admin_url( 'comment.php?action=editcomment&c=' . $comment->comment_ID ) : '',
+					// Core's own moderation actions take these, so the hooks they fire are core's.
+					'nonces'   => $can_edit ? [
+						'approve' => wp_create_nonce( 'approve-comment_' . $comment->comment_ID ),
+						'delete'  => wp_create_nonce( 'delete-comment_' . $comment->comment_ID ),
+					] : null,
+					'extraActions' => $can_edit ? self::get_extra_comment_actions( $comment ) : [],
 				];
 
 				if ( count( $comments ) === $total ) {
@@ -497,6 +503,23 @@ class DashboardScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * Row actions plugins add to a comment through `comment_row_actions`, which the app shows
+	 * after its own. Core's keys are left out: the app draws those itself.
+	 *
+	 * @param \WP_Comment $comment Comment.
+	 *
+	 * @return string[] Action links, as the plugins print them.
+	 */
+	private static function get_extra_comment_actions( \WP_Comment $comment ): array {
+		$core = [ 'approve', 'unapprove', 'reply', 'edit', 'spam', 'unspam', 'trash', 'untrash', 'delete', 'view', 'quickedit' ];
+
+		/** This filter is documented in wp-admin/includes/class-wp-comments-list-table.php */
+		$actions = (array) apply_filters( 'comment_row_actions', array_fill_keys( $core, '' ), $comment );
+
+		return array_values( array_filter( array_map( 'strval', array_diff_key( $actions, array_flip( $core ) ) ) ) );
+	}
+
+	/**
 	 * Activity: scheduled posts, recent posts, recent comments, and the moderation counts.
 	 *
 	 * @return array<string, mixed>
@@ -509,9 +532,23 @@ class DashboardScreen extends AbstractInPlaceScreen {
 			'recent'      => self::get_activity_posts( 'publish', 'DESC', 5 ),
 			'comments'    => self::get_activity_comments( 5 ),
 			'canModerate' => current_user_can( 'moderate_comments' ),
-			'pending'     => current_user_can( 'moderate_comments' ) ? (int) $counts->moderated : 0,
+			// The counts core lists under its comments, as the Comments screen's views.
+			'counts'      => [
+				'all'      => (int) $counts->all,
+				'mine'     => (int) get_comments(
+					[
+						'user_id' => get_current_user_id(),
+						'count'   => true,
+						'status'  => 'all',
+					]
+				),
+				'moderated' => (int) $counts->moderated,
+				'approved' => (int) $counts->approved,
+				'spam'     => (int) $counts->spam,
+				'trash'    => (int) $counts->trash,
+			],
 			'commentsUrl' => admin_url( 'edit-comments.php' ),
-			'pendingUrl'  => admin_url( 'edit-comments.php?comment_status=moderated' ),
+			'userId'      => get_current_user_id(),
 		];
 	}
 
@@ -609,6 +646,8 @@ class DashboardScreen extends AbstractInPlaceScreen {
 	 * @return void
 	 */
 	protected function render_server_markup(): void {
+		self::render_admin_email_notice();
+
 		echo '<div id="' . esc_attr( self::LEGACY_ELEMENT_ID ) . '" hidden>';
 
 		$welcome = self::get_welcome();
@@ -637,7 +676,59 @@ class DashboardScreen extends AbstractInPlaceScreen {
 			}
 		}
 
+		self::render_control_forms();
+
 		echo '</div>';
+	}
+
+	/**
+	 * Each widget's Configure form, the one the classic screen draws at `?edit=<widget>`.
+	 *
+	 * Printed up front so Configure opens inside the card. The form posts to `index.php` as on
+	 * the classic screen: a POST is not this page's, so core's `wp_dashboard_setup()` saves it
+	 * and redirects back here.
+	 *
+	 * @return void
+	 */
+	private static function render_control_forms(): void {
+		global $wp_dashboard_control_callbacks;
+
+		foreach ( array_keys( (array) $wp_dashboard_control_callbacks ) as $widget_id ) {
+			printf( '<div class="admin-redesign-dashboard-control" data-control="%s">', esc_attr( (string) $widget_id ) );
+			_wp_dashboard_control_callback( '', [ 'id' => (string) $widget_id ] );
+			echo '</div>';
+		}
+	}
+
+	/**
+	 * The notice core shows after "Remind me later" on the admin email check, adopted with the
+	 * other notices. Same window as core's: a minute.
+	 *
+	 * @return void
+	 */
+	private static function render_admin_email_notice(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading, not writing.
+		if ( empty( $_GET['admin_email_remind_later'] ) ) {
+			return;
+		}
+
+		/** This filter is documented in wp-login.php */
+		$interval = (int) apply_filters( 'admin_email_remind_interval', 3 * DAY_IN_SECONDS );
+		$passed   = time() - ( (int) get_option( 'admin_email_lifespan' ) - $interval );
+
+		if ( $passed < MINUTE_IN_SECONDS ) {
+			wp_admin_notice(
+				sprintf(
+					/* translators: %s: Human-readable time interval. */
+					__( 'The admin email verification page will reappear after %s.' ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's own string.
+					human_time_diff( time() + $interval )
+				),
+				[
+					'type'        => 'success',
+					'dismissible' => true,
+				]
+			);
+		}
 	}
 
 	/**
@@ -714,13 +805,11 @@ class DashboardScreen extends AbstractInPlaceScreen {
 				}
 			}
 
-			// Core always lays out at least the first two columns; empty ones collapse here.
-			if ( $column ) {
-				$columns[] = [
-					'context' => $context,
-					'widgets' => $column,
-				];
-			}
+			// Every context, empty ones too: the app shows as many columns as fit, as core does.
+			$columns[] = [
+				'context' => $context,
+				'widgets' => $column,
+			];
 		}
 
 		return [
@@ -732,7 +821,9 @@ class DashboardScreen extends AbstractInPlaceScreen {
 			'nonces'          => [
 				'postboxes' => wp_create_nonce( 'closedpostboxes' ),
 				'welcome'   => wp_create_nonce( 'welcome-panel-nonce' ),
+				'order'     => wp_create_nonce( 'meta-box-order' ),
 			],
+			'hasControl'      => array_keys( (array) ( $GLOBALS['wp_dashboard_control_callbacks'] ?? [] ) ),
 			'columns'         => $columns,
 			'widgets'         => (object) $widgets,
 			'welcome'         => self::get_welcome(),

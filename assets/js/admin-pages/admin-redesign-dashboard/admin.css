@@ -11,15 +11,14 @@
 }
 
 /* ── Columns ──
- * One column per meta box context the user has boxes in, as on the classic screen. They wrap
- * when the page gets too narrow for each to keep a readable width.
+ * As many columns as fit (see use-layout.js), each a stack of cards. A column with nothing in it
+ * shows where a widget can go, as core's empty columns do.
  */
 
 .admin-redesign-dashboard__columns {
-	align-items: start;
 	display: grid;
 	gap: var(--wpds-dimension-gap-xl, 24px);
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+	grid-template-columns: repeat(var(--admin-redesign-dashboard-columns, 2), minmax(0, 1fr));
 }
 
 .admin-redesign-dashboard__columns[hidden] {
@@ -27,9 +26,74 @@
 }
 
 .admin-redesign-dashboard__column {
+	align-content: start;
 	display: grid;
 	gap: var(--wpds-dimension-gap-xl, 24px);
 	min-inline-size: 0;
+}
+
+/* A hidden card still has its slot; the slot shouldn't take a gap. */
+.admin-redesign-dashboard__slot:has(> .admin-redesign-dashboard-card[hidden]) {
+	display: none;
+}
+
+.admin-redesign-dashboard__column.is-empty {
+	border: 1px dashed var(--wpds-color-stroke-surface-neutral, #ddd);
+	border-radius: var(--wpds-border-radius-lg, 8px);
+	min-block-size: 160px;
+	position: relative;
+}
+
+.admin-redesign-dashboard__column.is-empty::before {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	content: attr(data-empty-label);
+	font-size: 13px;
+	inset: 0;
+	place-content: center;
+	position: absolute;
+	text-align: center;
+}
+
+.admin-redesign-dashboard-is-dragging .admin-redesign-dashboard__column.is-empty {
+	background: var(--wpds-color-background-surface-brand, #ebeffa);
+	border-color: var(--wpds-color-stroke-interactive-brand, #3858e9);
+}
+
+/* ── Dragging ── */
+
+body.admin-redesign-dashboard-is-dragging {
+	cursor: grabbing;
+	user-select: none;
+}
+
+body.admin-redesign-dashboard-is-dragging iframe {
+	/* An iframe under the pointer would swallow its moves. */
+	pointer-events: none;
+}
+
+.admin-redesign-dashboard-card.is-dragging {
+	background: var(--wpds-color-background-surface-brand, #ebeffa);
+	border: 1px dashed var(--wpds-color-stroke-interactive-brand, #3858e9);
+}
+
+.admin-redesign-dashboard-card.is-dragging > * {
+	opacity: 0.35;
+}
+
+.admin-redesign-dashboard-ghost {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	border-radius: var(--wpds-border-radius-md, 4px);
+	box-shadow: var(--wpds-shadow-outer-md, 0 4px 12px rgba(0, 0, 0, 0.15));
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: 13px;
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	padding: 8px 12px;
+	pointer-events: none;
+	position: fixed;
+	z-index: 100000;
 }
 
 /* ── Card ── */
@@ -49,10 +113,47 @@
 .admin-redesign-dashboard-card__header {
 	align-items: center;
 	display: flex;
-	gap: var(--wpds-dimension-gap-sm, 8px);
+	gap: var(--wpds-dimension-gap-xs, 4px);
 	min-block-size: 52px;
 	padding-block: var(--wpds-dimension-padding-xs, 4px);
 	padding-inline: var(--wpds-dimension-padding-2xl, 24px) var(--wpds-dimension-padding-md, 12px);
+	position: relative;
+}
+
+.admin-redesign-dashboard-card__handle {
+	align-items: center;
+	background: none;
+	block-size: 32px;
+	border: 0;
+	border-radius: var(--wpds-border-radius-sm, 2px);
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	cursor: grab;
+	display: flex;
+	inline-size: 20px;
+	inset-block-start: 50%;
+	inset-inline-start: 2px;
+	position: absolute;
+	transform: translateY(-50%);
+	justify-content: center;
+	opacity: 0;
+	padding: 0;
+	touch-action: none;
+	transition: opacity 0.15s ease-out;
+}
+
+.admin-redesign-dashboard-card__handle svg {
+	fill: currentColor;
+}
+
+.admin-redesign-dashboard-card:is(:hover, :focus-within) .admin-redesign-dashboard-card__handle,
+.admin-redesign-dashboard-card.is-dragging .admin-redesign-dashboard-card__handle {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.admin-redesign-dashboard-card__handle {
+		opacity: 1;
+	}
 }
 
 .admin-redesign-dashboard-card:not(.is-closed) .admin-redesign-dashboard-card__header {
@@ -114,6 +215,36 @@
 	font-size: 13px;
 	line-height: 1.5;
 	overflow-x: auto;
+}
+
+/* A widget whose own text colours don't survive the dark layer reads on a light surface. */
+.admin-redesign-dashboard-card.has-light-body .admin-redesign-dashboard-card__body {
+	background: #fff;
+	border-end-end-radius: calc(var(--wpds-border-radius-lg, 8px) - 1px);
+	border-end-start-radius: calc(var(--wpds-border-radius-lg, 8px) - 1px);
+	color: #1e1e1e;
+	color-scheme: light;
+}
+
+/* ── Configure ── */
+
+.admin-redesign-dashboard-configure[hidden] {
+	display: none;
+}
+
+.admin-redesign-dashboard-configure .dashboard-widget-control-form .submit {
+	display: inline-block;
+	margin: 0 var(--wpds-dimension-gap-md, 12px) 0 0;
+	padding: 0;
+}
+
+.admin-redesign-dashboard-configure__cancel {
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.admin-redesign-dashboard-card__content[hidden] {
+	display: none;
 }
 
 /* ── Shared bits ── */
@@ -275,6 +406,18 @@
 	margin: 0;
 }
 
+/* Core's own `#dashboard_right_now` layout (floats, half widths) gives way to the grid; the
+ * plugins' item icons, which hang off the same id, stay. */
+#dashboard-widgets #dashboard_right_now.admin-redesign-dashboard-glance__compat ul {
+	margin: 0;
+}
+
+#dashboard-widgets #dashboard_right_now.admin-redesign-dashboard-glance__compat li {
+	float: none;
+	margin: 0;
+	width: auto;
+}
+
 .admin-redesign-dashboard-glance__version,
 .admin-redesign-dashboard-glance__privacy {
 	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
@@ -362,6 +505,50 @@
 	.admin-redesign-dashboard-comment__actions {
 		opacity: 1;
 	}
+}
+
+.admin-redesign-dashboard-comment__extra a {
+	display: inline-block;
+	font-size: 12px;
+	padding: 4px 8px;
+}
+
+.admin-redesign-dashboard-reply {
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+	margin-block-start: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-dashboard-reply .components-base-control__field {
+	margin-block-end: 0;
+}
+
+.admin-redesign-dashboard-reply__actions {
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-dashboard-counts {
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 12px;
+	gap: 4px 14px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-dashboard-counts li {
+	margin: 0;
+}
+
+.admin-redesign-dashboard-counts a {
+	text-decoration: none;
+}
+
+.admin-redesign-dashboard-counts__number {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-variant-numeric: tabular-nums;
 }
 
 /* ── Quick Draft ── */
@@ -611,4 +798,28 @@
 
 .admin-redesign-dashboard-welcome__legacy .welcome-panel-close {
 	display: none;
+}
+
+/* Core's secondary `.button` in a classic widget keeps the accent at full strength, too dark to
+ * read on a dark card. It takes the readable step of the accent, as the page's own buttons do. */
+body.admin-redesign-scheme-dark .admin-redesign-dashboard-legacy:not(.is-light) :is(.button, .button-secondary):not(.button-primary, .button-link) {
+	background: transparent;
+	border-color: var(--wpds-color-stroke-interactive-brand);
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+.admin-redesign-dashboard__light-notices:empty {
+	display: none;
+}
+
+.admin-redesign-dashboard__light-notices {
+	color-scheme: light;
+	display: grid;
+	gap: var(--wpds-dimension-gap-md, 12px);
+}
+
+.admin-redesign-dashboard .admin-redesign-dashboard__light-notices > * {
+	background: #fff;
+	color: #1e1e1e;
+	margin: 0;
 }

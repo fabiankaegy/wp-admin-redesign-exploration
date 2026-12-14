@@ -44,13 +44,16 @@ const GlanceWidget = () => {
 			)}
 
 			{list(glance.extra).length > 0 && (
-				<ul className="admin-redesign-dashboard-glance__extra">
-					{list(glance.extra).map((html, index) => (
-						// A plugin's own markup, printed as core prints it, in the order it was added.
-						// eslint-disable-next-line react/no-array-index-key, react/no-danger
-						<li key={index} dangerouslySetInnerHTML={{ __html: html }} />
-					))}
-				</ul>
+				// Core's widget id: plugins scope their item icons to `#dashboard_right_now li`.
+				<div id="dashboard_right_now" className="admin-redesign-dashboard-glance__compat">
+					<ul className="admin-redesign-dashboard-glance__extra">
+						{list(glance.extra).map((html, index) => (
+							// A plugin's own markup, printed as core prints it, in the order it was added.
+							// eslint-disable-next-line react/no-array-index-key, react/no-danger
+							<li key={index} dangerouslySetInnerHTML={{ __html: html }} />
+						))}
+					</ul>
+				</div>
 			)}
 
 			<p className="admin-redesign-dashboard-glance__version">
