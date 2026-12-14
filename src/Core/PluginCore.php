@@ -32,6 +32,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\PrivacySettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ReadingSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\MediaScreen::class,
+		\AdminRedesign\Admin\BootPages\MediaNewScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginInstallScreen::class,
 		\AdminRedesign\Admin\BootPages\ThemeInstallScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,

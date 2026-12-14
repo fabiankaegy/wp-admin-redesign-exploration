@@ -327,6 +327,13 @@ class Constants {
 	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
+	 * Settings record key for Media → Add Media File.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_MEDIA_NEW = 'media_new';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string
