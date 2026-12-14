@@ -1,0 +1,1 @@
+var e;function t(t){if(!e)try{e=new Intl.NumberFormat(document.documentElement.lang||void 0)}catch{e=new Intl.NumberFormat}return e.format(Number(t)||0)}export{t};

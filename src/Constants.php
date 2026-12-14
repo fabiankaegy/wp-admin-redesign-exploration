@@ -286,6 +286,13 @@ class Constants {
 	public const SCREEN_UPDATES = 'updates';
 
 	/**
+	 * Settings record key for the Dashboard.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_DASHBOARD = 'dashboard';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string
