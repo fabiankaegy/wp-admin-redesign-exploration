@@ -26,7 +26,14 @@ assets/js/
 │   ├── meta-fields.jsx       # registered meta as cells + inline editors (+ .css)
 │   ├── meta-form.jsx         # which control a meta entry edits through
 │   ├── media-control.jsx     # wp.media picker for an attachment-ID meta field
-│   └── entity-screen.css     # CSS shared by the plugins and themes screens
+│   ├── entity-screen.css     # CSS shared by the plugins and themes screens
+│   └── directory/            # shared by Add Plugins and Add Themes
+│       ├── use-directory.js  # a directory's lists and details, kept per REST path
+│       ├── lists.jsx         # the directory's lists as the header's views row
+│       ├── favorites-form.jsx # whose WordPress.org favorites to show
+│       ├── rating.jsx        # a rating out of five
+│       ├── upload-modal.jsx  # core's upload form, with a drop area
+│       └── directory.css     # the page column, search row, action, facts, upload dialog
 ├── admin-pages/              # `adminPagesDir` — one subdirectory per boot page
 │   ├── list/                 # boot page "list" — ONE bundle, N screens
 │   │   ├── content.jsx       # exports `stage`
@@ -70,14 +77,22 @@ assets/js/
 │   ├── admin-redesign-plugin-install/ # Plugins → Add Plugin, in place on plugin-install.php
 │   │   ├── content.jsx       # exports `stage` — tabs, search, the card grid, pagination, URL state
 │   │   ├── route.js          # exports `route`
-│   │   ├── admin.css         # the cards, the details drawer, the upload dialog
+│   │   ├── admin.css         # the cards and the details drawer
 │   │   ├── config.js         # window.adminRedesignPluginInstall reader
-│   │   ├── use-directory.js  # the directory's lists and details, kept per path
 │   │   ├── use-plugin-actions.js # install, activate, update, and what changed since the list was read
 │   │   ├── plugin-card.jsx   # a plugin as a card, and its skeleton
 │   │   ├── plugin-action.jsx # the one button that applies, or "Active"
-│   │   ├── details-drawer.jsx # banner, facts, the directory's sections as tabs, tags
-│   │   └── upload-modal.jsx  # core's upload form, with a drop area
+│   │   └── details-drawer.jsx # banner, facts, the directory's sections as tabs, tags
+│   ├── admin-redesign-theme-install/ # Appearance → Add Theme, in place on theme-install.php
+│   │   ├── content.jsx       # exports `stage` — tabs, search, the screenshot grid, pagination, URL state
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards, the Feature Filter, the details drawer
+│   │   ├── config.js         # window.adminRedesignThemeInstall reader
+│   │   ├── use-theme-actions.js # install, activate, and what changed since the list was read
+│   │   ├── theme-card.jsx    # a theme as a card, and its skeleton
+│   │   ├── theme-action.jsx  # the one button that applies, or "Active"
+│   │   ├── feature-filter.jsx # core's Feature Filter as a menu
+│   │   └── details-drawer.jsx # screenshot, facts, description, features
 │   ├── media/                # boot page "media" (replaces upload.php)
 │   │   ├── content.jsx       # exports `stage` — the library beside the details panel
 │   │   ├── route.js          # exports `route`

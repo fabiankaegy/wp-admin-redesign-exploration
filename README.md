@@ -59,6 +59,7 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Add Plugins | `plugin-install.php` | An exploration: the plugin directory as cards, with search, a plugin's details in a drawer, and install, activate and update without leaving the page. Rendered in place, so the URL stays the same. |
 | Themes | `themes.php` | A grid with the active theme first. |
+| Add Themes | `theme-install.php` | An exploration: the theme directory as a grid of screenshots, with search, the Feature Filter, a theme's details in a drawer, and install and activate without leaving the page. Rendered in place, so the URL stays the same. |
 | Dashboard | `index.php` | An exploration: core's widgets rewritten (At a Glance, Activity with reply, moderation and undo, Quick Draft that saves blocks, Site Health, Events and News, Welcome), and every plugin widget shown in a card in compatibility mode. Drag-and-drop or keyboard moves across up to four columns, Configure inside the card, and the same order, hidden and collapsed boxes as the classic screen. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
 
@@ -125,6 +126,16 @@ The lists and the details come from core's `plugins_api()`, so the `plugins_api`
 Themes show as a grid with the active theme first, each card carrying its status, a Site Editor link, the version and the author.
 
 ![The Themes screen as a grid with the active theme first](docs/screenshots/themes.png)
+
+## The Add Themes screen
+
+Appearance → Add Theme shows the theme directory as a grid of screenshots. The views row has the directory's lists: Popular, Latest, Block Themes and Favorites. Search looks for a keyword, an author or a tag, and Features is core's Feature Filter: tick a subject, a feature or a layout and whichever list or search is showing narrows to the themes that have it. Each card has the theme's screenshot, name and author, and one button: Install, then Activate. Activating asks first, because it changes the site for its visitors at once. A theme that cannot run on this site says why and keeps its button disabled.
+
+Clicking a card opens the theme's details in a drawer: the screenshot, version, rating, requirements, the description and the features it is tagged with, which search the directory. Preview opens the directory's demo of the theme in a new tab; once the theme is installed, Live Preview opens it on this site's own content, in the Site Editor or the Customizer. Upload theme opens the same dialog as Upload plugin and hands the .zip file to core's own installer.
+
+![The Add Themes screen with the Popular list as a grid of theme screenshots, each with an Install or Activate button](docs/screenshots/add-themes.png)
+
+The lists and the details come from core's `themes_api()`, so the `themes_api`, `themes_api_args` and `themes_api_result` filters apply, as does `install_themes_table_api_args_{$browse}`. Installing runs core's `Theme_Upgrader`, as the classic screen's ajax handler does. A tab a plugin adds through `install_themes_tabs` shows in the views row as a link to the classic screen, where the plugin draws it. On multisite the screen is left alone, because themes are installed from the network admin.
 
 ## How the screens behave
 
@@ -369,6 +380,9 @@ Post lists read core's own `/wp/v2/<rest_base>` route, extended through its `adm
 | `/admin-dataviews/plugins/update` | POST | `update_plugins` and an update is available |
 | `/admin-dataviews/plugin-directory` | GET | `install_plugins` |
 | `/admin-dataviews/plugin-directory/{slug}` | GET | `install_plugins` |
+| `/admin-dataviews/theme-directory` | GET | `install_themes` |
+| `/admin-dataviews/theme-directory/{slug}` | GET | `install_themes` |
+| `/admin-dataviews/theme-directory/{slug}/install` | POST | `install_themes` |
 | `/admin-dataviews/themes/activate` | POST | `switch_themes` and the theme is allowed on the site |
 | `/admin-dataviews/themes/update` | POST | `update_themes` |
 | `/admin-dataviews/themes/{stylesheet}` | DELETE | `delete_themes`, not active, not a parent theme |
@@ -2807,8 +2821,8 @@ npm run seed          # empties the site, then adds the same posts, pages, users
 **Visual check.** `npm run test:visual` opens every boot screen in each colour scheme the plugin
 offers (Default, Paper, Stone, Night, Slate), the Posts split view included, and compares it with
 the baseline in `tests/visual/__screenshots__/<scheme>/`. The version badge, dates and the
-environment-dependent parts of Site Health and Updates are masked. Add Plugins is not in the
-check: what it shows is the plugin directory's, which changes by the hour. Each screen also gets a check
+environment-dependent parts of Site Health and Updates are masked. Add Plugins and Add Themes are not in the
+check: what they show is the directories', which change by the hour. Each screen also gets a check
 that holds in any scheme: no large near-black area inside the content on Paper and Stone, and no
 large near-white area in the chrome on Default, Night and Slate. Images and the post preview are
 exempt, because they show the site's own content. The Visual workflow runs the same check on every

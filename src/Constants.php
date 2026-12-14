@@ -86,6 +86,16 @@ class Constants {
 	public const REST_ROUTE_PLUGIN_DIRECTORY = 'admin-dataviews/plugin-directory';
 
 	/**
+	 * REST route base for the Add Themes screen, relative to the namespace.
+	 *
+	 * Core has no REST route that searches the theme directory or installs from it, so these
+	 * answer from `themes_api()` and `Theme_Upgrader`. Activating is `REST_ROUTE_THEMES`.
+	 *
+	 * @var string
+	 */
+	public const REST_ROUTE_THEME_DIRECTORY = 'admin-dataviews/theme-directory';
+
+	/**
 	 * Default `restPath` for a registered term list — the full path the client requests.
 	 *
 	 * @var string
@@ -308,6 +318,13 @@ class Constants {
 	 * @var string
 	 */
 	public const SCREEN_PLUGIN_INSTALL = 'plugin_install';
+
+	/**
+	 * Settings record key for Appearance → Add Theme.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
 	 * Slug of the generated boot page that renders Settings → General in place.

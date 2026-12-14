@@ -1,44 +1,18 @@
 /**
- * Reads from the plugin directory, through `REST\PluginDirectoryController`.
+ * Reads from a directory on WordPress.org (plugins, themes), through this plugin's REST routes.
  *
- * Answers are kept, so going back to a list or a page already seen is instant. `forget()` drops
- * them when the screen opens, and `refresh()` after an install or an activation: what the other
- * cards say about the plugins they require is out of date by then.
+ * Answers are kept by path, so going back to a list or a page already seen is instant. `forget()`
+ * drops them when a screen opens, and `refresh()` after an install or an activation: what the
+ * other cards say about where things stand on this site is out of date by then.
  */
 
 import { useCallback, useEffect, useState } from '@wordpress/element';
-import { addQueryArgs } from '@wordpress/url';
 import apiFetch from '@wordpress/api-fetch';
-
-import { CONFIG } from './config';
 
 const cache = new Map();
 
 /** Drop every kept answer. */
 export const forget = () => cache.clear();
-
-/**
- * The request for a list.
- *
- * @param {object} query `{ tab, search, type, page, user? }`.
- * @returns {string} REST path.
- */
-export const listPath = ({ tab, search, type, page, user }) =>
-	addQueryArgs(CONFIG.directoryPath, {
-		tab,
-		page,
-		search: tab === 'search' ? search : undefined,
-		type: tab === 'search' ? type : undefined,
-		user: tab === 'favorites' ? user : undefined,
-	});
-
-/**
- * The request for one plugin's details.
- *
- * @param {string} slug Directory slug.
- * @returns {string} REST path.
- */
-export const detailsPath = (slug) => `${CONFIG.directoryPath}/${encodeURIComponent(slug)}`;
 
 /**
  * A directory answer, by path.
@@ -106,7 +80,7 @@ export default function useDirectory(path) {
 				cache.set(path, data);
 				setState((current) => (current.path === path ? { path, data } : current));
 			})
-			// The list on screen is still right about everything but the plugin just changed.
+			// The list on screen is still right about everything but the item just changed.
 			.catch(() => {});
 	}, [path]);
 

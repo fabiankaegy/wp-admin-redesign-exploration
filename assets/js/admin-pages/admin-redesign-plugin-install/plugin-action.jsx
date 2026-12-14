@@ -47,7 +47,7 @@ const PluginAction = ({ item, busy, onAct, size = 'compact' }) => {
 
 	if (!action) {
 		return (
-			<span className="admin-redesign-plugin-install__status">
+			<span className="admin-redesign-directory__status">
 				<Icon icon={check} size={20} />
 				{__('Active', 'admin-redesign-exploration')}
 			</span>
@@ -56,12 +56,12 @@ const PluginAction = ({ item, busy, onAct, size = 'compact' }) => {
 
 	// Installed, and nothing this person may do about it.
 	if (item.state === 'installed' && !item.canAct && !item.blocked) {
-		return <span className="admin-redesign-plugin-install__status">{__('Installed', 'admin-redesign-exploration')}</span>;
+		return <span className="admin-redesign-directory__status">{__('Installed', 'admin-redesign-exploration')}</span>;
 	}
 
 	return (
 		<Button
-			className="admin-redesign-plugin-install__action"
+			className="admin-redesign-directory__action"
 			variant={action.variant}
 			size={size}
 			isBusy={!!busy}
