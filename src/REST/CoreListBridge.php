@@ -88,6 +88,7 @@ class CoreListBridge implements ModuleInterface {
 	public function register_post_types(): void {
 		foreach ( array_keys( Lists::registry()->all() ) as $post_type ) {
 			add_filter( "rest_{$post_type}_query", [ $this, 'filter_query' ], 10, 2 );
+			add_filter( "rest_prepare_{$post_type}", [ $this, 'drop_empty_row' ] );
 
 			register_rest_field(
 				$post_type,
@@ -204,6 +205,32 @@ class CoreListBridge implements ModuleInterface {
 		}
 
 		return $row;
+	}
+
+	/**
+	 * Leave the row extras out of a response that has none, rather than send them as `null`.
+	 *
+	 * The list's rows and every other fetch of the same post (the preview editor's, a block's)
+	 * share one record in core-data. A later response that carries the key as `null` would wipe
+	 * the row's extras, its edit link with them; core-data keeps a key a response leaves out.
+	 *
+	 * @param mixed $response The response.
+	 *
+	 * @return mixed
+	 */
+	public function drop_empty_row( $response ) {
+		if ( ! $response instanceof WP_HTTP_Response ) {
+			return $response;
+		}
+
+		$data = $response->get_data();
+
+		if ( is_array( $data ) && array_key_exists( self::PARAM, $data ) && null === $data[ self::PARAM ] ) {
+			unset( $data[ self::PARAM ] );
+			$response->set_data( $data );
+		}
+
+		return $response;
 	}
 
 	/**

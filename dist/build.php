@@ -109,6 +109,7 @@ Pages::register(
 			'rest_preload' => array(
 				'/wp/v2/entity-fields?kind=postType&name=attachment',
 				'/wp/v2/entity-actions?kind=postType&name=attachment',
+				'/wp/v2/types?context=view',
 			),
 			'routes'       => array(
 				array(

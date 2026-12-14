@@ -28,14 +28,14 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useMemo, useRef } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
-import { EditorProvider } from '@wordpress/editor';
-import { BlockPreview } from '@wordpress/block-editor';
-import { useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
+import { useEntityRecord } from '@wordpress/core-data';
 
 import { CONFIG } from './config';
 import { renderedTitle } from './fields';
 import useTemplateId from './use-template-id';
-import { PREVIEW_SETTINGS, Placeholder } from './preview-shared';
+import { Placeholder } from './preview-shared';
+import { LazyPaneCanvas } from './lazy-preview';
+import useFrameSettled from './use-frame-settled';
 
 /**
  * How long a selection has to settle before the canvas re-renders.
@@ -44,36 +44,6 @@ import { PREVIEW_SETTINGS, Placeholder } from './preview-shared';
  * the threshold where a deliberate click feels delayed and well above a key-repeat interval.
  */
 const SELECTION_DEBOUNCE_MS = 150;
-
-/**
- * The canvas itself: the template's blocks when there is a template, the post's own otherwise.
- *
- * Both hooks are called unconditionally with a possibly-undefined id, which is what core's own
- * `PostPreviewContainer` does — `useEntityBlockEditor` tolerates it and returns an empty list.
- *
- * @param {object} props            Component props.
- * @param {object} props.post       The post record.
- * @param {object} [props.template] The `wp_template` record rendering it, if any.
- * @returns {object} The canvas.
- */
-const PreviewCanvas = ({ post, template }) => {
-	const [postBlocks] = useEntityBlockEditor('postType', post.type, { id: post.id });
-	const [templateBlocks] = useEntityBlockEditor('postType', template?.type, {
-		id: template?.id,
-	});
-
-	const blocks = template && templateBlocks?.length ? templateBlocks : postBlocks;
-
-	if (!blocks?.length) {
-		return <Placeholder>{__('This item has no content to preview.', 'admin-redesign-exploration')}</Placeholder>;
-	}
-
-	return (
-		<BlockPreview.Async>
-			<BlockPreview blocks={blocks} />
-		</BlockPreview.Async>
-	);
-};
 
 /**
  * Preview canvas for one row.
@@ -129,6 +99,28 @@ const PreviewPane = ({ item }) => {
 	// so this only has to reject the empty one it returns while resolving.
 	const post = useMemo(() => (editedRecord?.id ? editedRecord : null), [editedRecord]);
 
+	/*
+	 * What the canvas draws: the selected record once it and its template have resolved, and
+	 * until then the one it drew last, so moving to a row that is not loaded yet keeps the last
+	 * preview on screen instead of blanking it or drawing the content without its template. The
+	 * swap is a cut, not a fade: holding an arrow key moves through rows faster than any fade.
+	 * Set during render (React's derived-state pattern), so there is no frame in between.
+	 */
+	const [shown, setShown] = useState(null);
+	const isTemplateResolved = undefined !== template;
+
+	if (
+		hasResolved &&
+		post &&
+		isTemplateResolved &&
+		(shown?.post !== post || shown?.template !== template)
+	) {
+		setShown({ post, template });
+	}
+
+	// The canvas reveals its first preview once, finished, rather than as it draws.
+	const [frameRef, frame] = useFrameSettled();
+
 	// The canvas scrolls and outlives the selection, so a new row starts back at its top.
 	const canvasRef = useRef(null);
 
@@ -144,6 +136,12 @@ const PreviewPane = ({ item }) => {
 		);
 	}
 
+	const loading = (
+		<div className="admin-redesign__preview-loading" aria-hidden="true">
+			<Spinner />
+		</div>
+	);
+
 	const title = renderedTitle(settledItem ?? item) || __('(no title)', 'admin-redesign-exploration');
 	const editUrl = (settledItem ?? item)?.editUrl;
 
@@ -156,18 +154,22 @@ const PreviewPane = ({ item }) => {
 				 * whole page and scrolls with it instead of stopping at the first screenful.
 				 */}
 				<div className="admin-redesign__preview-document">
-					{!hasResolved || !post ? (
-						<div className="admin-redesign__preview-loading" aria-hidden="true">
+					<div ref={frameRef} className="admin-redesign__preview-frame" data-preview-frame={frame}>
+						{shown ? (
+							<LazyPaneCanvas
+								post={shown.post}
+								template={shown.template ?? undefined}
+								fallback={loading}
+							/>
+						) : (
+							loading
+						)}
+					</div>
+
+					{'settling' === frame && (
+						<div className="admin-redesign__preview-loading is-over-frame" aria-hidden="true">
 							<Spinner />
 						</div>
-					) : (
-						<EditorProvider
-							post={post}
-							settings={PREVIEW_SETTINGS}
-							__unstableTemplate={template}
-						>
-							<PreviewCanvas post={post} template={template} />
-						</EditorProvider>
 					)}
 
 					{/*

@@ -54,7 +54,7 @@ import {
 } from './config';
 import { canEditMeta } from '../../admin-shared/meta-fields';
 import { getViewConfig } from './layouts';
-import { metaControl, metaDraftValue } from '../../admin-shared/meta-form';
+import { metaControl, metaDraftValue, usesElements } from '../../admin-shared/meta-form';
 import { renderedTitle } from './fields';
 import useSaveRow from './save-row';
 

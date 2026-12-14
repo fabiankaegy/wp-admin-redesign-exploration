@@ -106,7 +106,12 @@ export function viewToQueryArgs(view) {
  */
 export function viewToRecordsQuery(view) {
 	return {
-		context: 'edit',
+		/*
+		 * No `context`: core-data requests post types with `context=edit` already (the entity's
+		 * `baseURLParams`), and naming it here files the rows under an `edit` context that
+		 * `useEntityRecord()` never reads. Every grid card's live preview then fetched its post
+		 * again, one request per card, for a record the page already held.
+		 */
 		// Core's author and featured image fields render from the embedded records.
 		_embed: 'author,wp:featuredmedia',
 		page: view.page ?? 1,
