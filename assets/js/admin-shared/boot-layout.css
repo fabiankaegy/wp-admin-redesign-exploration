@@ -17,9 +17,11 @@
 
 /*
  * In a fully dark scheme the page paints its own surface from the dark tokens
- * (see color-scheme.jsx), instead of showing the boot stage's light one.
+ * (see color-scheme.jsx), instead of showing the boot stage's light one. Not
+ * the list's split view: there the page is the backdrop between two panels,
+ * and it keeps the scheme's backdrop colour like the frame around it.
  */
-body.admin-redesign-scheme-dark .admin-redesign-boot {
+body.admin-redesign-scheme-dark .admin-redesign-boot:not(.admin-redesign-boot--split) {
 	background: var(--wpds-color-background-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral);
 }
