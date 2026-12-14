@@ -35,7 +35,7 @@ Or download a tagged version's zip from [Releases](https://github.com/fabiankaeg
 
 - **DataViews Instead Of edit.php.** A table, grid and split-view DataViews app replaces the classic list table for every post type that has one: server-side search, sort, pagination and filters, with the view state round-tripped through the URL.
 - **Custom Post Types, Out Of The Box.** Every UI-visible, REST-visible post type is discovered on `init` and gets its own screen (submenu, redirect, REST scope and menu highlighting included) with no registration call at all.
-- **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` finally has a way back to the list you came from.
+- **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` is drawn the same way, with a way back to the list you came from and the fields plugins add to it kept.
 - **Registered Meta Becomes Real Columns.** A post type's own labelled `register_post_meta` keys, and a taxonomy's own `register_term_meta` keys, become columns, numeric sorts, enum filters and capability-gated inline edits, from one shared derivation. Colours draw as swatches, attachment IDs as images, and on a post list one of those images is promotable to the grid's large card treatment.
 - **Built On WordPress 7.2's Entity Config.** Post lists read core records from `/wp/v2`, and their fields and actions come from core's entity fields and actions registries, so core's own cells and actions (trash, restore, rename, revisions) are used, and a field or action another plugin registers shows up with no code. The view configuration is core's too.
 - **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and twelve more cover discovery, legacy columns, block assets, preview loading and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
@@ -55,6 +55,7 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | --- | --- | --- |
 | Post lists | `edit.php` | Table, grid and a split view with a live preview of the selected post. Search, sort and every filter run on the server, and the URL keeps the view. |
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
+| Term editor | `term.php` | One term on its own page: the same form as the split view, with whatever plugins add to Edit Category and Edit Tag below it, saved the classic way. Rendered in place, so the URL stays the same. |
 | Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Add Plugins | `plugin-install.php` | An exploration: the plugin directory as cards, with search, a plugin's details in a drawer, and install, activate and update without leaving the page. Rendered in place, so the URL stays the same. |
@@ -96,6 +97,8 @@ The list layout works like the Site Editor's Pages screen, beside the admin menu
 Categories, Tags and custom taxonomies open as a list of terms with the selected term's form on the right.
 
 ![The Categories screen with the term list on the left and the selected category's form on the right](docs/screenshots/categories.png)
+
+A term's own page, `term.php` (Edit Category, Edit Tag, and every link core and plugins point at it), is drawn the same way: the term's name in the header, a link back to the exact list you came from, View and Delete, and the split view's form as a section. Fields plugins print on the classic screen, such as Yoast SEO's term box or an ACF field group, follow as sections of their own. See [The single term editor](#the-single-term-editor).
 
 ## The media library
 
@@ -210,6 +213,7 @@ A replaced screen redirects to its DataViews page, and `?classic=1` always wins.
 /wp-admin/edit.php?classic=1
 /wp-admin/edit.php?post_type=recipe&classic=1
 /wp-admin/edit-tags.php?taxonomy=category&classic=1
+/wp-admin/term.php?taxonomy=category&tag_ID=1&classic=1
 /wp-admin/upload.php?classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
@@ -318,7 +322,7 @@ The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_
 | --- | --- | --- |
 | Post types | "Use DataViews for Posts", one per discovered post type | The post type slug, e.g. `recipe` |
 | Taxonomies | One per discovered taxonomy | `taxonomy_{slug}` |
-| Admin screens | Plugins, Themes | `plugins`, `themes` |
+| Admin screens | Plugins, Themes, the core screens drawn in place, and the term editor | `plugins`, `themes`, …, `term_edit` |
 
 All toggles live in one option, `admin_redesign_settings`, registered with `register_setting()` and exposed on `/wp/v2/settings`. Values are the strings `'1'` and `'0'`. Read them through the settings class:
 
@@ -782,6 +786,41 @@ the arg is already on.
 The value is validated before it is printed: it has to pass `wp_validate_redirect()` and its own
 `page` arg has to be this taxonomy's term screen. Anything else falls back to the screen's base URL,
 which is still a better answer than nothing.
+
+On the boot term editor the link is the header's "All Categories" button (the taxonomy's `all_items` label), with the same validation. The classic screen keeps the link above its form.
+
+### The single term editor
+
+`term.php` is a boot page rendered in place, drawn by the term screens' own page in an edit mode
+(`TermEditScreen`, `term-editor.jsx`). It takes a term whose taxonomy has a term screen that is
+switched on, for a user who may `edit_term` it. Anything else, a POST, and `?classic=1` get core's
+screen. It has its own switch under Settings → Admin DataViews.
+
+The form is the split view's (`useTermForm()` and `TermFormBody` in `term-form.jsx`): name, slug,
+parent, description and the registered meta, saved to `/wp/v2/{rest_base}/{id}`. Everything plugins
+print on the classic screen is printed too, as core prints it, inside core's own `edittag` form:
+
+| Hook | Where it lands |
+| --- | --- |
+| `{$taxonomy}_term_edit_form_tag` | On the form tag |
+| `{$taxonomy}_term_edit_form_top` | Sections, split at its headings |
+| `{$taxonomy}_edit_form_fields` | One "More fields" section, its rows as fields |
+| `{$taxonomy}_edit_form` | Sections, split at its headings. A classic meta box that opens with its title becomes a section under that title. |
+| `{$taxonomy}_pre_edit_form` and the deprecated `edit_category_form_fields` family | Printed where core prints them |
+
+The page moves that form in rather than copying it, so scripts bound to it keep working, and
+`admin_enqueue_scripts( 'term.php' )`, `load-term.php` and `admin_notices` run as on the classic
+screen. One Save does both writes: the form over REST, then, when a plugin field changed, the plugin
+form to `edit-tags.php` with core's `editedtag` action and nonce. Core runs `wp_update_term()`, the
+`edit_term` and `edited_{$taxonomy}` callbacks save their fields, and the redirect comes back here
+with core's message as a snackbar. The submission goes through `requestSubmit()`, so plugin `submit`
+handlers run first: ACF checks its required fields there and shows what is missing in place.
+
+Core's own `#name`, `#slug`, `#parent` and `#description` are in the plugin form too, hidden, and
+kept in step with the page's form both ways, because plugin scripts read and write them by id.
+Yoast SEO's analysis reads them for its snippet preview, its snippet editor writes the slug, and it
+moves its description editor into core's description row, where it stays hidden: the description is
+edited in the form.
 
 ### Writes go to core
 
