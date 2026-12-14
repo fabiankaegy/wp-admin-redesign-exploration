@@ -76,6 +76,16 @@ class Constants {
 	public const REST_ROUTE_THEMES = 'admin-dataviews/themes';
 
 	/**
+	 * REST route base for the Add Plugins screen's reads, relative to the namespace.
+	 *
+	 * Core has no REST route that searches the plugin directory, so these two answer from
+	 * `plugins_api()`. Installing and activating stay on core's `/wp/v2/plugins`.
+	 *
+	 * @var string
+	 */
+	public const REST_ROUTE_PLUGIN_DIRECTORY = 'admin-dataviews/plugin-directory';
+
+	/**
 	 * Default `restPath` for a registered term list — the full path the client requests.
 	 *
 	 * @var string
@@ -291,6 +301,13 @@ class Constants {
 	 * @var string
 	 */
 	public const SCREEN_DASHBOARD = 'dashboard';
+
+	/**
+	 * Settings record key for Plugins → Add Plugin.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PLUGIN_INSTALL = 'plugin_install';
 
 	/**
 	 * Slug of the generated boot page that renders Settings → General in place.

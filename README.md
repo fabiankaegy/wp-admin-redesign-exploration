@@ -57,6 +57,7 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
 | Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
+| Add Plugins | `plugin-install.php` | An exploration: the plugin directory as cards, with search, a plugin's details in a drawer, and install, activate and update without leaving the page. Rendered in place, so the URL stays the same. |
 | Themes | `themes.php` | A grid with the active theme first. |
 | Dashboard | `index.php` | An exploration: core's widgets rewritten (At a Glance, Activity with reply, moderation and undo, Quick Draft that saves blocks, Site Health, Events and News, Welcome), and every plugin widget shown in a card in compatibility mode. Drag-and-drop or keyboard moves across up to four columns, Configure inside the card, and the same order, hidden and collapsed boxes as the classic screen. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
@@ -108,6 +109,16 @@ Files dropped anywhere on the screen upload through the same queue the block edi
 Each plugin is a row with an on and off switch, its icon, description, version and author. A pending update shows as a badge beside the version, and bulk activate, deactivate and delete work on the selection.
 
 ![The Plugins screen as a table with toggle switches, plugin icons, descriptions, versions and authors](docs/screenshots/plugins.png)
+
+## The Add Plugins screen
+
+Plugins → Add Plugin shows the plugin directory as cards. The views row has the directory's lists: Featured, Popular, Recommended and Favorites. Search looks for a keyword, an author or a tag. Each card has the plugin's icon, author, description, rating, installs and last update, and one button: Install, then Activate, or Update when the installed version is behind. A plugin that cannot run on this site, or that needs another plugin first, says why and keeps its button disabled.
+
+Clicking a card opens the plugin's details in a drawer: banner, version, requirements, and the directory's sections (description, FAQ, changelog, screenshots, reviews) as tabs. Its tags search the directory. Upload plugin opens a dialog that takes a .zip file by click or by drop and hands it to core's own installer.
+
+![The Add Plugins screen with the Popular list as a grid of plugin cards, each with an Install button](docs/screenshots/add-plugins.png)
+
+The lists and the details come from core's `plugins_api()`, so the `plugins_api`, `plugins_api_args` and `plugins_api_result` filters apply, as do `install_plugins_table_api_args_{$tab}` and `plugin_install_description`. A tab a plugin adds through `install_plugins_tabs` shows in the views row as a link to the classic screen, where the plugin draws it. The plugin information dialog that other screens open (`tab=plugin-information`) stays core's. On multisite the screen is left alone, because plugins are installed from the network admin.
 
 ## The themes screen
 
@@ -356,6 +367,8 @@ Post lists read core's own `/wp/v2/<rest_base>` route, extended through its `adm
 | `/admin-dataviews/saved-filters` | GET, POST | The post type's `edit_posts` |
 | `/admin-dataviews/saved-filters/{id}` | PUT, DELETE | The post type's `edit_posts` |
 | `/admin-dataviews/plugins/update` | POST | `update_plugins` and an update is available |
+| `/admin-dataviews/plugin-directory` | GET | `install_plugins` |
+| `/admin-dataviews/plugin-directory/{slug}` | GET | `install_plugins` |
 | `/admin-dataviews/themes/activate` | POST | `switch_themes` and the theme is allowed on the site |
 | `/admin-dataviews/themes/update` | POST | `update_themes` |
 | `/admin-dataviews/themes/{stylesheet}` | DELETE | `delete_themes`, not active, not a parent theme |
@@ -2794,7 +2807,8 @@ npm run seed          # empties the site, then adds the same posts, pages, users
 **Visual check.** `npm run test:visual` opens every boot screen in each colour scheme the plugin
 offers (Default, Paper, Stone, Night, Slate), the Posts split view included, and compares it with
 the baseline in `tests/visual/__screenshots__/<scheme>/`. The version badge, dates and the
-environment-dependent parts of Site Health and Updates are masked. Each screen also gets a check
+environment-dependent parts of Site Health and Updates are masked. Add Plugins is not in the
+check: what it shows is the plugin directory's, which changes by the hour. Each screen also gets a check
 that holds in any scheme: no large near-black area inside the content on Paper and Stone, and no
 large near-white area in the chrome on Default, Night and Slate. Images and the post preview are
 exempt, because they show the site's own content. The Visual workflow runs the same check on every

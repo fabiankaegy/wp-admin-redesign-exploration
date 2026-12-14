@@ -67,6 +67,17 @@ assets/js/
 │   │   ├── view-url.js       # this screen's codec, built on the shared factory
 │   │   ├── use-plugins.js    # core-data root/plugin read + resolution invalidation
 │   │   └── slots.js          # this screen's SlotFills
+│   ├── admin-redesign-plugin-install/ # Plugins → Add Plugin, in place on plugin-install.php
+│   │   ├── content.jsx       # exports `stage` — tabs, search, the card grid, pagination, URL state
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards, the details drawer, the upload dialog
+│   │   ├── config.js         # window.adminRedesignPluginInstall reader
+│   │   ├── use-directory.js  # the directory's lists and details, kept per path
+│   │   ├── use-plugin-actions.js # install, activate, update, and what changed since the list was read
+│   │   ├── plugin-card.jsx   # a plugin as a card, and its skeleton
+│   │   ├── plugin-action.jsx # the one button that applies, or "Active"
+│   │   ├── details-drawer.jsx # banner, facts, the directory's sections as tabs, tags
+│   │   └── upload-modal.jsx  # core's upload form, with a drop area
 │   ├── media/                # boot page "media" (replaces upload.php)
 │   │   ├── content.jsx       # exports `stage` — the library beside the details panel
 │   │   ├── route.js          # exports `route`
