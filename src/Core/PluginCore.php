@@ -30,6 +30,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\PermalinkSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PrivacySettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ReadingSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\MediaScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
 		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\SiteHealthScreen::class,

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Admin Redesign Exploration
  * Plugin URI:        https://github.com/fabiankaegy/wp-admin-redesign-exploration
- * Description:       An exploration of what wp-admin could feel like on the WordPress design system: DataViews screens for posts, pages, terms, plugins and themes, and a matching skin for the classic screens, toolbar and admin menu.
+ * Description:       An exploration of what wp-admin could feel like on the WordPress design system: DataViews screens for posts, pages, terms, media, plugins and themes, and a matching skin for the classic screens, toolbar and admin menu.
  * Version:           0.4.2
  * Author:            Fabian Kägy
  * Author URI:        https://fabian-kaegy.com
