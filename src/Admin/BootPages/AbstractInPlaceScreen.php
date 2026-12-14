@@ -185,6 +185,7 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 		add_filter( $handle . '_style_dependencies', [ $this, 'filter_style_dependencies' ] );
 		add_action( $handle . '_init', [ $this, 'enqueue_config' ] );
 		add_filter( BootPreload::preload_filter( $handle ), [ $this, 'preload_first_batch' ] );
+		add_filter( 'admin_redesign_shell_files', fn ( array $files ): array => [ ...$files, $this->screen_file() ] );
 	}
 
 	/**

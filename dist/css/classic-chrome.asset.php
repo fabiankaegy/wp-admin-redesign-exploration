@@ -1,1 +1,1 @@
-<?php return array( 'dependencies' => array(), 'version' => 'ee0398cbeb11ebb026e7897af27a0095', 'source' => 'assets/css/classic-chrome.css' );
+<?php return array( 'dependencies' => array(), 'version' => '364f03432c5dd0ad1dacd2d1716c266d', 'source' => 'assets/css/classic-chrome.css' );

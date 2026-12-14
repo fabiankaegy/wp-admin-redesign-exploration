@@ -91,12 +91,9 @@
     "file": "assets/plus-vvcq02Kj.js",
     "name": "plus"
   },
-  "_preview-shared-CkmAhWEF.js": {
-    "file": "assets/preview-shared-CkmAhWEF.js",
-    "name": "preview-shared",
-    "imports": [
-      "_dataviews-screen-Dyg-Be_c.js"
-    ]
+  "_preview-shared-DMTHEsxw.js": {
+    "file": "assets/preview-shared-DMTHEsxw.js",
+    "name": "preview-shared"
   },
   "_record-drawer-Dh_SDzdR.js": {
     "file": "assets/record-drawer-Dh_SDzdR.js",
@@ -107,8 +104,8 @@
       "_close-C0GfDY_m.js"
     ]
   },
-  "_refresh-chrome-De-lkWkx.js": {
-    "file": "assets/refresh-chrome-De-lkWkx.js",
+  "_refresh-chrome-CbsQhdVE.js": {
+    "file": "assets/refresh-chrome-CbsQhdVE.js",
     "name": "refresh-chrome"
   },
   "_schema-form-DnrXuWB6.js": {
@@ -160,7 +157,7 @@
       "_views-nav-DZjzYxwt.js",
       "_use-notices-D69D8WNx.js",
       "_use-row-extras-CuTw0ftw.js",
-      "_refresh-chrome-De-lkWkx.js",
+      "_refresh-chrome-CbsQhdVE.js",
       "_check-UdIfOWoc.js",
       "_close-C0GfDY_m.js",
       "_pencil-CiXNNo4s.js",
@@ -209,7 +206,6 @@
       "_plus-vvcq02Kj.js",
       "_color-scheme-DvESKtN9.js",
       "_slots-CMZ2rdQ1.js",
-      "_preview-shared-CkmAhWEF.js",
       "_dataviews-screen-Dyg-Be_c.js",
       "_entity-config-DMa-FQlX.js",
       "_style-CZsbGK-V.js",
@@ -217,6 +213,7 @@
       "_pencil-CiXNNo4s.js",
       "_use-notices-D69D8WNx.js",
       "_views-nav-DZjzYxwt.js",
+      "_preview-shared-DMTHEsxw.js",
       "_dataform-D5MKqSCn.js"
     ],
     "dynamicImports": [
@@ -227,12 +224,12 @@
     ]
   },
   "assets/js/admin-pages/admin-redesign-list/preview-editor.jsx": {
-    "file": "assets/preview-editor-D8T6ZeIU.js",
+    "file": "assets/preview-editor-2tE8H0wm.js",
     "name": "preview-editor",
     "src": "assets/js/admin-pages/admin-redesign-list/preview-editor.jsx",
     "isDynamicEntry": true,
     "imports": [
-      "_preview-shared-CkmAhWEF.js"
+      "_preview-shared-DMTHEsxw.js"
     ]
   },
   "assets/js/admin-pages/admin-redesign-list/route.js": {
@@ -310,7 +307,7 @@
       "_views-nav-DZjzYxwt.js",
       "_slots-CMZ2rdQ1.js",
       "_use-notices-D69D8WNx.js",
-      "_refresh-chrome-De-lkWkx.js",
+      "_refresh-chrome-CbsQhdVE.js",
       "_style-CZsbGK-V.js",
       "_layout-registry-DG_99NiR.js",
       "_confirm-modal-DanEu5uK.js"
@@ -395,6 +392,18 @@
     "name": "modules/admin-redesign-settings/route",
     "src": "assets/js/admin-pages/admin-redesign-settings/route.js",
     "isEntry": true
+  },
+  "assets/js/admin-pages/admin-redesign-shell/content.jsx": {
+    "file": "modules/admin-redesign-shell/content.js",
+    "name": "modules/admin-redesign-shell/content",
+    "src": "assets/js/admin-pages/admin-redesign-shell/content.jsx",
+    "isEntry": true,
+    "imports": [
+      "_refresh-chrome-CbsQhdVE.js"
+    ],
+    "css": [
+      "modules/admin-redesign-shell/content.css"
+    ]
   },
   "assets/js/admin-pages/admin-redesign-site-health/content.jsx": {
     "file": "modules/admin-redesign-site-health/content.js",

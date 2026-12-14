@@ -1,0 +1,6 @@
+{
+	"title": "Admin",
+	"capability": "read",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

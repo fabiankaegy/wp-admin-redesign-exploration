@@ -230,6 +230,24 @@ Pages::register(
 			),
 		),
 		array(
+			'slug'         => 'admin-redesign-shell',
+			'capability'   => 'read',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-shell',
+					'has_content' => true,
+					'has_route'   => false,
+				),
+			),
+		),
+		array(
 			'slug'         => 'admin-redesign-site-health',
 			'capability'   => 'view_site_health_checks',
 			'modes'        => array(
@@ -718,6 +736,49 @@ function admin_redesign_get_admin_redesign_settings_wp_admin_menu_items() {
  */
 function admin_redesign_admin_redesign_settings_wp_admin_render_page() {
 	Pages::get( 'admin-redesign-settings-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-shell-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_shell_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-shell-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-shell-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_shell_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-shell-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-shell-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_shell_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-shell-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-shell-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_shell_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-shell-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-shell-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_shell_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-shell-wp-admin' )->render_page();
 }
 
 /**
