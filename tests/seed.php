@@ -83,6 +83,31 @@ foreach (
 }
 delete_option( 'new_admin_email' );
 
+/*
+ * The same plugins and themes everywhere. Each WordPress download bundles its own set (the
+ * release zip CI installs ships Akismet and three default themes, a local wp-env can hold more),
+ * and the Plugins and Themes screens list whatever is installed. Keep this plugin and Hello Dolly,
+ * and the active theme with the three current defaults.
+ */
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+require_once ABSPATH . 'wp-admin/includes/file.php';
+require_once ABSPATH . 'wp-admin/includes/theme.php';
+
+// The checkout's folder name varies (worktrees), so match this plugin by its main file.
+foreach ( array_keys( get_plugins() ) as $plugin_file ) {
+	if ( 'admin-redesign-exploration.php' !== basename( $plugin_file ) && 'hello.php' !== $plugin_file ) {
+		deactivate_plugins( $plugin_file, true );
+		delete_plugins( [ $plugin_file ] );
+	}
+}
+
+$keep_themes = [ get_stylesheet(), get_template(), 'twentytwentyfive', 'twentytwentyfour', 'twentytwentythree' ];
+foreach ( array_keys( wp_get_themes() ) as $stylesheet ) {
+	if ( ! in_array( $stylesheet, $keep_themes, true ) ) {
+		delete_theme( $stylesheet );
+	}
+}
+
 wp_update_user(
 	[
 		'ID'           => 1,
