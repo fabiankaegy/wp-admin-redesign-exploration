@@ -1,0 +1,41 @@
+name: Visual
+
+# Pull requests: every boot screen in every colour scheme against the committed baselines in
+# tests/visual/__screenshots__, on content from tests/seed.php. See "Visual check" in the README.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    env:
+      # The WordPress the baselines were taken on. `latest` would move under them.
+      WP_ENV_CORE: https://wordpress.org/wordpress-7.2.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx wp-env start
+      - run: npm run seed
+      - run: npm run test:visual
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
