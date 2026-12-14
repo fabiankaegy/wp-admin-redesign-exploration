@@ -2693,6 +2693,48 @@ list bundle serves every registered post type and one terms bundle every taxonom
 Playground blueprint and the zip download use. Run `npm run build && bin/package.sh <dir>` to get
 the same package locally.
 
+### Visual check and load timings
+
+Both run against a local wp-env seeded with fixed content, inside Playwright's Linux Docker image,
+so they need Docker and a running env:
+
+```bash
+npm run wp-env start
+npm run seed          # empties the site, then adds the same posts, pages, users and images every time
+```
+
+**Visual check.** `npm run test:visual` opens every boot screen in each colour scheme the plugin
+offers (Default, Paper, Stone, Night, Slate), the Posts split view included, and compares it with
+the baseline in `tests/visual/__screenshots__/<scheme>/`. The version badge, dates and the
+environment-dependent parts of Site Health and Updates are masked. Each screen also gets a check
+that holds in any scheme: no large near-black area inside the content on Paper and Stone, and no
+large near-white area in the chrome on Default, Night and Slate. Images and the post preview are
+exempt, because they show the site's own content. The Visual workflow runs the same check on every
+pull request; a failing run uploads the report with the expected, actual and diff images.
+
+After a change you meant to make, regenerate the baselines and commit them with it:
+
+```bash
+npm run test:visual:update
+npm run test:visual:update -- --grep "posts-split"   # only some screens
+```
+
+The baselines come from WordPress 7.2 (the workflow pins it with `WP_ENV_CORE`) and from the amd64
+image GitHub's runners use, so on Apple silicon the check runs emulated and takes a minute or two.
+`npx playwright show-report` opens the last run's report.
+
+**Load timings.** `npm run perf:timing` reports, for each boot screen, the median cold-load time
+from navigation start to the first byte, DOMContentLoaded and the first row, card, field or
+settings section. It is a report, not a check: the numbers are too noisy to fail a build on, so
+compare two runs on the same machine. Turn `SCRIPT_DEBUG` off first, or it measures unminified
+scripts. `RUNS` sets the runs per screen (5), and `LATENCY` adds a round trip in milliseconds to
+every request, to model a remote server:
+
+```bash
+npx wp-env run cli wp config set SCRIPT_DEBUG false --raw
+RUNS=9 LATENCY=150 npm run perf:timing
+```
+
 ### Releases
 
 Releases are managed with [Changesets](https://github.com/changesets/changesets). A pull request
