@@ -164,6 +164,24 @@ Pages::register(
 			),
 		),
 		array(
+			'slug'         => 'admin-redesign-plugin-install',
+			'capability'   => 'install_plugins',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-plugin-install',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
 			'slug'         => 'admin-redesign-plugins',
 			'capability'   => 'activate_plugins',
 			'modes'        => array(
@@ -296,6 +314,24 @@ Pages::register(
 					'name'        => 'index',
 					'path'        => '/',
 					'dir'         => 'modules/admin-redesign-terms',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
+			'slug'         => 'admin-redesign-theme-install',
+			'capability'   => 'install_themes',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-theme-install',
 					'has_content' => true,
 					'has_route'   => true,
 				),
@@ -628,6 +664,49 @@ function admin_redesign_admin_redesign_options_general_wp_admin_render_page() {
 }
 
 /**
+ * Register a route for the admin-redesign-plugin-install-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_plugin_install_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-plugin-install-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-plugin-install-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_plugin_install_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-plugin-install-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-plugin-install-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_plugin_install_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-plugin-install-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-plugin-install-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_plugin_install_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-plugin-install-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-plugin-install-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_plugin_install_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-plugin-install-wp-admin' )->render_page();
+}
+
+/**
  * Register a route for the admin-redesign-plugins-wp-admin page.
  *
  * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
@@ -926,6 +1005,49 @@ function admin_redesign_get_admin_redesign_terms_wp_admin_menu_items() {
  */
 function admin_redesign_admin_redesign_terms_wp_admin_render_page() {
 	Pages::get( 'admin-redesign-terms-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-theme-install-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_theme_install_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-theme-install-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-theme-install-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_theme_install_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-theme-install-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-theme-install-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_theme_install_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-theme-install-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-theme-install-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_theme_install_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-theme-install-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-theme-install-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_theme_install_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-theme-install-wp-admin' )->render_page();
 }
 
 /**

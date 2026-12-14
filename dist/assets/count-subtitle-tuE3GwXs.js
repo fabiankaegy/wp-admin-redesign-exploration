@@ -1,0 +1,1 @@
+var{useRef:e}=window.wp.element,{__:t}=window.wp.i18n,{jsx:n}=window.ReactJSXRuntime;function r({isLoading:r,label:i}){let a=e(null);r||(a.current=i);let o=r?a.current??t(`Loading…`,`admin-redesign-exploration`):i;return n(`span`,{className:`admin-redesign-boot-header__count`,"aria-live":`polite`,"aria-busy":r||void 0,"data-loading":r||void 0,children:o})}export{r as t};

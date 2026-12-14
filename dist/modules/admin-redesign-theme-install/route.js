@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignThemeInstall?.title||e(`Add Themes`,`admin-redesign-exploration`)};export{t as route};
