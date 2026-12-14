@@ -55,7 +55,7 @@ class BootSnapshot implements ModuleInterface {
 	 *
 	 * @var string
 	 */
-	private const READY = '.dataviews-view-table tbody tr, .dataviews-view-grid__card, .dataviews-view-list__item, .dataviews-view-picker-grid__card, .dataviews-no-results, .dataforms-layouts-regular__field, .dataforms-layouts-panel__field';
+	public const READY = '.dataviews-view-table tbody tr, .dataviews-view-grid__card, .dataviews-view-list__item, .dataviews-view-picker-grid__card, .dataviews-no-results, .dataforms-layouts-regular__field, .dataforms-layouts-panel__field';
 
 	/**
 	 * The handle of the boot page being rendered, once one initializes.

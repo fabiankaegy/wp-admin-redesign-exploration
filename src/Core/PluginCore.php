@@ -49,6 +49,7 @@ class PluginCore {
 		\AdminRedesign\Admin\ClassicListNotice::class,
 		\AdminRedesign\Admin\ColorSchemes::class,
 		\AdminRedesign\Admin\ScreenManager::class,
+		\AdminRedesign\Admin\Shell::class,
 		\AdminRedesign\Admin\TermEditReturnLink::class,
 		\AdminRedesign\Admin\TermScreenManager::class,
 		\AdminRedesign\Admin\VersionBadge::class,

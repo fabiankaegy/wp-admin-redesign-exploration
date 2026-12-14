@@ -87,10 +87,19 @@ assets/js/
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
-│   └── settings/             # boot page "settings" (Settings → Admin DataViews)
-│       ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
-│       ├── route.js          # exports `route`
-│       └── admin.css
+│   ├── settings/             # boot page "settings" (Settings → Admin DataViews)
+│   │   ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
+│   └── admin-redesign-shell/ # the app shell: not a screen, the one route every screen renders in
+│       ├── content.jsx       # exports `stage` (the current screen's) and `start()` (the bootstrap)
+│       ├── navigate.js       # fetch a screen's document, prepare it, commit it; links, back and forward
+│       ├── document.js       # what is taken from a fetched document, and when
+│       ├── menu.jsx          # the admin menu, rendered from the server's markup
+│       ├── overlay.js        # a screen's last frame, painted the moment a navigation starts
+│       ├── urls.js           # which URLs are boot screens; what makes two URLs the same screen
+│       ├── store.js          # the shell's state, shared by the menu and the stage
+│       └── shell.css         # the busy hairline and the veil
 ```
 
 `admin-shared/` is deliberately OUTSIDE `admin-pages/`: `adminPagesDir` treats every
@@ -128,6 +137,27 @@ from `window.adminRedesignList` / `…Terms`, which `ListScreen::get_app_config(
 taxonomy's term item under every post type it is attached to — so one page slug can have several
 admin hook suffixes. The page slug is the same under every parent, so it alone picks the screen; see
 the class docblock.
+
+## The app shell
+
+`admin-redesign-shell/` is built like a page but never shown as one. `AdminRedesign\Admin\Shell`
+swaps each screen's generated bootstrap for a call to its `start()`, which mounts core's boot app
+with a single route whose content module is the shell's own. The shell's `stage` renders the
+current screen's `stage`, imported from the URL the screen's document names.
+
+Two rules follow for every screen:
+
+- **Read the config in the entry chunk.** A screen module reads `window.adminRedesign…` once, as
+  it is evaluated, and the shell evaluates a shared module (list, terms, core settings, privacy
+  requests) once per config, under `content.js?instance=N`. Chunks under `dist/assets/` are
+  shared by every instance, so a `config.js` that a lazy chunk imports would be hoisted into one
+  and read once for all of them. Hand a lazy chunk what it needs as props, as
+  `card-preview.jsx` hands `preview-editor.jsx` the post type. After a build,
+  `grep -o "window.adminRedesign[A-Za-z]*" dist/assets/*.js` should list only the colour scheme
+  and the list's preview settings.
+- **Nothing direct in `#wpbody-content` may be a `div`.** The generated page hides every `div`
+  there but its mount, which is why the shell's hairline and veil, like the snapshot's host, are
+  custom elements.
 
 ## Build output
 
