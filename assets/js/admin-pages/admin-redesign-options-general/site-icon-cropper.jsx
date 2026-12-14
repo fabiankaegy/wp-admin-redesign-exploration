@@ -12,7 +12,9 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
+import { useDispatch } from '@wordpress/data';
+import { store as coreStore } from '@wordpress/core-data';
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice } from '@wordpress/components';
 import {
@@ -41,6 +43,38 @@ import '@wordpress/image-editor/build-style/style.css';
  * same amount of zoom at any level.
  */
 const ZOOM_FACTOR = 1.2;
+
+/** What core's `/edit` route can write; it refuses any other type with a 400. */
+const EDITABLE_TYPES = [
+	'image/jpeg',
+	'image/png',
+	'image/gif',
+	'image/webp',
+	'image/avif',
+	'image/heic',
+];
+
+/**
+ * Why core would refuse to crop this attachment, said before any work goes into the crop.
+ *
+ * @param {object} attachment The attachment's REST record, with the library's `permissions`.
+ * @returns {string} The reason, or empty when it can be cropped.
+ */
+const whyNotCroppable = (attachment) => {
+	if (attachment.permissions?.update === false) {
+		return __(
+			'You can’t crop this image, because you can’t edit it. Go back and choose one of your own, or upload one.',
+			'admin-redesign-exploration',
+		);
+	}
+	if (!EDITABLE_TYPES.includes(attachment.mime_type)) {
+		return __(
+			'This type of image can’t be cropped. Go back and choose a JPEG, PNG, GIF, WebP, AVIF or HEIC image.',
+			'admin-redesign-exploration',
+		);
+	}
+	return '';
+};
 
 /**
  * The image editor's edit as `/edit` modifiers, in the order the server applies them.
@@ -78,19 +112,55 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 	const controller = useImageEditor({ state, onChange: setState });
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState('');
+	const { invalidateResolutionForStoreSelector } = useDispatch(coreStore);
+
+	// Closing the modal mid-save cancels the step: a crop that lands afterwards must not set the
+	// icon, or close a picker opened since. The server still makes the attachment.
+	const isMounted = useRef(true);
+	useEffect(() => {
+		isMounted.current = true;
+		return () => {
+			isMounted.current = false;
+		};
+	}, []);
 
 	const output = getOutputSize(state);
 	const side = output ? Math.round(Math.min(output.width, output.height)) : 0;
 	const isSmall = side > 0 && side < size;
+	const blocked = whyNotCroppable(attachment);
 
 	const save = async () => {
 		const edit = getImageEdit(state);
-		const modifiers = edit ? toModifiers(edit) : [];
 
-		// The whole image is already the square: nothing to crop.
-		if (!modifiers.length) {
-			onCropped(attachment);
+		// No image loaded (still loading, or it failed): nothing to judge the crop against.
+		if (!edit) {
 			return;
+		}
+
+		const modifiers = toModifiers(edit);
+		const { naturalWidth = 0, naturalHeight = 0 } = state.image ?? {};
+
+		if (!modifiers.length) {
+			// The whole image is already the square: nothing to crop.
+			if (naturalWidth === naturalHeight) {
+				onCropped(attachment);
+				return;
+			}
+
+			/*
+			 * Nearly square, such as 2000 × 1999: the editor reads a crop that close to the whole
+			 * image as no crop at all, so ask for the centred square outright.
+			 */
+			const side = Math.min(naturalWidth, naturalHeight);
+			modifiers.push({
+				type: 'crop',
+				args: {
+					left: ((naturalWidth - side) / 2 / naturalWidth) * 100,
+					top: ((naturalHeight - side) / 2 / naturalHeight) * 100,
+					width: (side / naturalWidth) * 100,
+					height: (side / naturalHeight) * 100,
+				},
+			});
 		}
 
 		setIsSaving(true);
@@ -103,8 +173,16 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				data: { src: attachment.source_url, modifiers },
 			});
 
-			onCropped(cropped);
+			// A new attachment: every cached library batch is now out of date.
+			invalidateResolutionForStoreSelector('getEntityRecords');
+
+			if (isMounted.current) {
+				onCropped(cropped);
+			}
 		} catch (requestError) {
+			if (!isMounted.current) {
+				return;
+			}
 			setError(
 				requestError?.message ||
 					__('The image could not be cropped.', 'admin-redesign-exploration'),
@@ -190,12 +268,20 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 					showGrid="interactive"
 					focusOnMount
 					disabled={isSaving}
+					onImageError={() =>
+						setError(
+							__(
+								'This image could not be loaded for cropping. Go back and choose another.',
+								'admin-redesign-exploration',
+							),
+						)
+					}
 				/>
 			</div>
 
-			{error && (
-				<Notice status="error" isDismissible={false}>
-					{error}
+			{(error || blocked) && (
+				<Notice status={error ? 'error' : 'warning'} isDismissible={false}>
+					{error || blocked}
 				</Notice>
 			)}
 
@@ -250,7 +336,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 							variant="primary"
 							onClick={save}
 							isBusy={isSaving}
-							disabled={isSaving || !output}
+							disabled={isSaving || !output || !!blocked}
 							accessibleWhenDisabled
 						>
 							{__('Crop and use', 'admin-redesign-exploration')}

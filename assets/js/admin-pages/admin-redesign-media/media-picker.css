@@ -199,16 +199,11 @@
 
 /*
  * Snackbars inside the picker (`PickerSnackbars`), over the footer's start where the page's own
- * would sit. The page's list is hidden while the picker is open: it is stacked under the modal.
+ * would sit.
  */
 .admin-redesign-media-picker__snackbars.components-snackbar-list {
 	inset-block-end: 72px;
 	inset-inline-start: var(--admin-redesign-media-picker-gutter);
 	position: absolute;
 	width: auto;
-}
-
-body:has(.admin-redesign-media-picker-modal)
-	.components-snackbar-list:not(.admin-redesign-media-picker__snackbars) {
-	display: none;
 }

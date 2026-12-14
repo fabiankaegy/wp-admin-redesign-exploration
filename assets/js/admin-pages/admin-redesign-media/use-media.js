@@ -233,7 +233,12 @@ export default function useMedia(view, batches = 1) {
 	return {
 		items,
 		totalItems: total,
-		hasMore: hasFirst && hasAll && items.length < total,
+		/*
+		 * By the batches asked for, not the files shown: with a duplicate dropped above, the list
+		 * stays one short of the total for good, and asking for one more batch then asks core for
+		 * a page past the last, which it refuses with a 400 that took the whole library down.
+		 */
+		hasMore: hasFirst && hasAll && batches * query.per_page < total,
 		isLoading: !hasFirst,
 		isLoadingMore: hasFirst && !hasAll,
 		hasLoaded: hasLoaded.current,

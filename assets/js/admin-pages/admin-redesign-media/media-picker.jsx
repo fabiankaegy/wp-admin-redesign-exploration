@@ -42,6 +42,7 @@ import {
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
+import { store as coreStore } from '@wordpress/core-data';
 import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
 
 import useEntityConfig from '../../admin-shared/entity-config';
@@ -64,6 +65,7 @@ import './admin.css';
 import './media-picker.css';
 
 const SCROLL_ROOT = '.admin-redesign-media-picker__scroll';
+const NOTICE_CONTEXT = 'admin-redesign/media-picker';
 const PREVIEW_SIZE = 120;
 const DATAVIEWS_CONFIG = { perPageSizes: PER_PAGE_SIZES };
 const NO_ACTIONS = [];
@@ -232,6 +234,26 @@ function mimeTypesFor(kinds) {
 }
 
 /**
+ * The file extensions the server takes for those MIME types, from its own map (`jpg|jpeg|jpe` to
+ * `image/jpeg`). A file's extension is the fallback when the browser reports no type, or its own
+ * name for one (`image/vnd.microsoft.icon` for `.ico`); the server checks the file again anyway.
+ *
+ * @param {string[]|null} mimeTypes Allowed MIME types, or null for any.
+ * @returns {string[]|null} Extensions without the dot, or null for any.
+ */
+function extensionsFor(mimeTypes) {
+	if (!mimeTypes) {
+		return null;
+	}
+
+	return Object.entries(CONFIG.upload?.allowedMimeTypes ?? {})
+		.filter(([, mimeType]) => mimeTypes.includes(mimeType))
+		.flatMap(([extensions]) => extensions.split('|'));
+}
+
+const extensionOf = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '');
+
+/**
  * The picker's library: the header, the grid, the details beside it while open, and the footer.
  *
  * @param {object}   props             Component props.
@@ -250,7 +272,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	const [selection, setSelection] = useState(() => (initialId ? [String(initialId)] : []));
 	const [batches, setBatches] = useState(1);
 	const [showDetails, setShowDetails] = useState(false);
-	const { notifySuccess, notifyError } = useNotices();
+	const { notifySuccess, notifyError } = useNotices(NOTICE_CONTEXT);
 
 	const copy = useMemo(() => getCopy(kinds.length === 1 && kinds[0] === 'image'), [kinds]);
 
@@ -284,11 +306,22 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 		useMedia(queryView, batches);
 
 	// A file uploaded here is almost always the one being picked, so it is picked as it arrives.
+	// Not once the picker has closed: the open file is shared, and a picker opened since owns it.
+	const isMounted = useRef(true);
+	useEffect(() => {
+		isMounted.current = true;
+		return () => {
+			isMounted.current = false;
+		};
+	}, []);
 	const onUploaded = useCallback(
 		(attachment) => {
 			refresh();
-			setOpenFile(attachment.id);
-			setSelection([String(attachment.id)]);
+
+			if (isMounted.current) {
+				setOpenFile(attachment.id);
+				setSelection([String(attachment.id)]);
+			}
 		},
 		[refresh],
 	);
@@ -308,17 +341,19 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	 * library unseen. The rest are named in a notice instead.
 	 */
 	const mimeTypes = useMemo(() => mimeTypesFor(kinds), [kinds]);
-	const accept = mimeTypes?.join(',');
+	const extensions = useMemo(() => extensionsFor(mimeTypes), [mimeTypes]);
+	const accept = mimeTypes && [...mimeTypes, ...extensions.map((ext) => `.${ext}`)].join(',');
 	const [rejected, setRejected] = useState([]);
 	const addFiles = useCallback(
 		(fileList) => {
 			const files = Array.from(fileList ?? []);
-			const isAllowed = (file) => !mimeTypes || mimeTypes.includes(file.type);
+			const isAllowed = (file) =>
+				!mimeTypes || mimeTypes.includes(file.type) || extensions.includes(extensionOf(file.name));
 
 			setRejected(files.filter((file) => !isAllowed(file)).map((file) => file.name));
 			queueFiles(files.filter(isAllowed));
 		},
-		[mimeTypes, queueFiles],
+		[mimeTypes, extensions, queueFiles],
 	);
 
 	// The details panel follows the open file, a module-level value the screen also uses. The
@@ -388,7 +423,38 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 		setOpenFile(last.length ? Number(last[0]) : null);
 	}, []);
 
-	const selected = items.find((item) => String(item.id) === selection[0]);
+	/*
+	 * The selected file, even when it is not in the rows loaded: the current icon from long ago,
+	 * or the file picked before the crop step, now that Back has reset the search and the batches.
+	 * Read on its own then, so it can still be used and shown in the details.
+	 */
+	const listed = items.find((item) => String(item.id) === selection[0]);
+	const unlistedId = !listed && selection[0] ? Number(selection[0]) : 0;
+	const [unlisted, canUpdate, canDelete] = useSelect(
+		(select) => {
+			if (!unlistedId) {
+				return [null, false, false];
+			}
+			const store = select(coreStore);
+			const can = (action) =>
+				!!store.canUser(action, { kind: 'postType', name: 'attachment', id: unlistedId });
+			return [
+				store.getEntityRecord('postType', 'attachment', unlistedId, {
+					context: 'edit',
+					_embed: 'author,wp:attached-to',
+				}) ?? null,
+				can('update'),
+				can('delete'),
+			];
+		},
+		[unlistedId],
+	);
+	const fallback = useMemo(
+		() => unlisted && { ...unlisted, permissions: { update: canUpdate, delete: canDelete } },
+		[unlisted, canUpdate, canDelete],
+	);
+	const selected = listed ?? fallback;
+	const panelItems = useMemo(() => (fallback ? [...items, fallback] : items), [items, fallback]);
 
 	const confirm = useCallback(() => {
 		if (selected) {
@@ -550,7 +616,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 				</div>
 				{showDetails && (
 					<DetailsPanel
-						items={items}
+						items={panelItems}
 						selectedCount={selection.length}
 						fields={fields}
 						onClose={() => setShowDetails(false)}
@@ -595,27 +661,30 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 };
 
 /**
- * The page's snackbars, drawn again inside the picker.
+ * The picker's own snackbars, drawn inside the modal.
  *
- * The details panel reports through the page's snackbars ("URL copied", a failed save), but the
- * boot shell's list sits in a layout that isolates its stacking, so no z-index lifts it over a
- * modal. This list reads the same `core/notices` store from inside the modal, and
- * `media-picker.css` hides the shell's copy while the picker is open, so each notice shows once.
+ * The details panel reports through snackbars ("URL copied", a failed save). The page's list sits
+ * in a layout that isolates its stacking, so no z-index lifts it over a modal; the picker sends its
+ * notices to a context of its own and draws them here instead. Whatever is left when it closes
+ * goes with it.
  *
  * @returns {object} The snackbar list.
  */
 function PickerSnackbars() {
-	const notices = useSelect((select) => select(noticesStore).getNotices(), []);
+	const notices = useSelect((select) => select(noticesStore).getNotices(NOTICE_CONTEXT), []);
 	const snackbars = useMemo(
 		() => notices.filter(({ type }) => type === 'snackbar').slice(-3),
 		[notices],
 	);
-	const { removeNotice } = useDispatch(noticesStore);
+	const { removeNotice, removeAllNotices } = useDispatch(noticesStore);
+
+	useEffect(() => () => removeAllNotices('snackbar', NOTICE_CONTEXT), [removeAllNotices]);
+
 	return (
 		<SnackbarList
 			className="admin-redesign-media-picker__snackbars"
 			notices={snackbars}
-			onRemove={removeNotice}
+			onRemove={(id) => removeNotice(id, NOTICE_CONTEXT)}
 		/>
 	);
 }
