@@ -174,20 +174,25 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	}
 
 	/**
-	 * The config, plus the media frame the Site Icon control opens.
+	 * The config, plus what the Site Icon picker needs.
 	 *
-	 * The classic screen draws Site Icon in PHP and wires it up with `site-icon.js`, so the boot
-	 * page has to bring the same frame (library, then the 512px cropper) itself. Same gate as core:
-	 * only for users who can upload.
+	 * The picker is the boot Media Library in a modal, so it reads the library's own
+	 * `window.adminRedesignMedia`: the kinds of file, the upload limits and the registered fields.
+	 * Same gate as core's Site Icon: only for users who can upload.
 	 *
 	 * @return void
 	 */
 	public function enqueue_config(): void {
 		parent::enqueue_config();
 
-		if ( $this->is_taking_over && current_user_can( 'upload_files' ) ) {
-			wp_enqueue_media();
+		if ( ! $this->is_taking_over || ! current_user_can( MediaScreen::CAPABILITY ) ) {
+			return;
 		}
+
+		wp_add_inline_script(
+			$this->handle() . '-config',
+			'window.' . MediaScreen::CONFIG_VAR . ' = ' . wp_json_encode( MediaScreen::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+		);
 	}
 
 	/**

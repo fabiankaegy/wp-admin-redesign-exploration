@@ -1,0 +1,75 @@
+/**
+ * The Media Library as a picker in a modal (`media-picker.jsx`).
+ *
+ * The library's own stylesheet (`admin.css`) does the grid, the tiles and the details panel; this
+ * fits them into a modal: the modal's body is the picker's full height, the library scrolls inside
+ * its panel, and a footer holds the buttons.
+ */
+
+.admin-redesign-media-picker-modal .components-modal__content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding: 0;
+}
+
+/* The modal's wrapper around its children. */
+.admin-redesign-media-picker-modal .components-modal__content > :last-child {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.admin-redesign-media-picker {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.admin-redesign-media-picker > .admin-redesign-media__panels {
+	block-size: auto;
+	flex: 1;
+	min-block-size: 0;
+	padding: 0 var(--wpds-dimension-padding-lg, 16px);
+}
+
+/* Inside a modal the panels sit on the modal's own surface, so they carry an edge instead. */
+.admin-redesign-media-picker :is(.admin-redesign-media__library, .admin-redesign-media__details) {
+	border: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+}
+
+.admin-redesign-media-picker__scroll {
+	block-size: 100%;
+	overflow: auto;
+	position: relative;
+}
+
+.admin-redesign-media-picker__footer {
+	align-items: center;
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+	display: flex;
+	gap: var(--wpds-dimension-gap-md, 12px);
+	justify-content: space-between;
+	margin-block-start: var(--wpds-dimension-gap-md, 12px);
+	padding: var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-lg, 16px);
+}
+
+.admin-redesign-media-picker__footer-start,
+.admin-redesign-media-picker__footer-end {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-media-picker__count {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-media-picker--status {
+	align-items: center;
+	justify-content: center;
+	min-block-size: 240px;
+}

@@ -333,9 +333,12 @@ class MediaScreen implements ModuleInterface {
 	 * response cannot carry: how to upload, which kinds of file exist, and what else is
 	 * registered on attachments that the screen should offer.
 	 *
+	 * Public, because the library also opens as a picker on other screens (Site Icon on General),
+	 * and the picker reads the same `window.adminRedesignMedia`.
+	 *
 	 * @return array<string, mixed>
 	 */
-	private function get_app_config(): array {
+	public static function get_app_config(): array {
 		return [
 			'pageSlug'      => Constants::MEDIA_PAGE_SLUG,
 			'pageTitle'     => __( 'Media Library', 'admin-redesign-exploration' ),
@@ -599,7 +602,7 @@ class MediaScreen implements ModuleInterface {
 
 		wp_add_inline_script(
 			self::HANDLE . '-config',
-			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $this->get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( self::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
 		);
 
 		wp_enqueue_script( self::HANDLE . '-config' );

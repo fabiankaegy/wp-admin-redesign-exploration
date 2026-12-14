@@ -43,6 +43,7 @@
 		"@wordpress/hooks": "^5.3.0",
 		"@wordpress/html-entities": "^5.3.0",
 		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/image-editor": "^0.2.0",
 		"@wordpress/media-utils": "^6.3.0",
 		"@wordpress/notices": "^6.3.0",
 		"@wordpress/preferences": "^5.3.0",
