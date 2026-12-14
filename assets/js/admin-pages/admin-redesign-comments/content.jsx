@@ -204,7 +204,7 @@ const CommentsStage = () => {
 			contentClassName="admin-redesign-boot-content--flush"
 		>
 			<div className="admin-redesign-screen">
-				<div className="admin-redesign-screen__records">
+				<div className="admin-redesign-screen__records admin-redesign-comments__records">
 					<DataViews
 						data={comments}
 						fields={fields}

@@ -51,8 +51,8 @@
       "_chevron-down-CvbAAzo3.js"
     ]
   },
-  "_dataviews-screen-BbNHrL6b.js": {
-    "file": "assets/dataviews-screen-BbNHrL6b.js",
+  "_dataviews-screen-Dyg-Be_c.js": {
+    "file": "assets/dataviews-screen-Dyg-Be_c.js",
     "name": "dataviews-screen"
   },
   "_download-_ozZalte.js": {
@@ -91,11 +91,11 @@
     "file": "assets/plus-vvcq02Kj.js",
     "name": "plus"
   },
-  "_preview-shared-C9qvdIsp.js": {
-    "file": "assets/preview-shared-C9qvdIsp.js",
+  "_preview-shared-CkmAhWEF.js": {
+    "file": "assets/preview-shared-CkmAhWEF.js",
     "name": "preview-shared",
     "imports": [
-      "_dataviews-screen-BbNHrL6b.js"
+      "_dataviews-screen-Dyg-Be_c.js"
     ]
   },
   "_record-drawer-Dh_SDzdR.js": {
@@ -209,8 +209,8 @@
       "_plus-vvcq02Kj.js",
       "_color-scheme-DvESKtN9.js",
       "_slots-CMZ2rdQ1.js",
-      "_preview-shared-C9qvdIsp.js",
-      "_dataviews-screen-BbNHrL6b.js",
+      "_preview-shared-CkmAhWEF.js",
+      "_dataviews-screen-Dyg-Be_c.js",
       "_entity-config-DMa-FQlX.js",
       "_style-CZsbGK-V.js",
       "_record-drawer-Dh_SDzdR.js",
@@ -227,12 +227,12 @@
     ]
   },
   "assets/js/admin-pages/admin-redesign-list/preview-editor.jsx": {
-    "file": "assets/preview-editor-C3Zh8TKO.js",
+    "file": "assets/preview-editor-Dip7aw-N.js",
     "name": "preview-editor",
     "src": "assets/js/admin-pages/admin-redesign-list/preview-editor.jsx",
     "isDynamicEntry": true,
     "imports": [
-      "_preview-shared-C9qvdIsp.js"
+      "_preview-shared-CkmAhWEF.js"
     ]
   },
   "assets/js/admin-pages/admin-redesign-list/route.js": {
@@ -253,7 +253,7 @@
       "_slots-CMZ2rdQ1.js",
       "_entity-config-DMa-FQlX.js",
       "_use-notices-D69D8WNx.js",
-      "_dataviews-screen-BbNHrL6b.js",
+      "_dataviews-screen-Dyg-Be_c.js",
       "_icon-BARmm3o6.js",
       "_download-_ozZalte.js",
       "_external-Dzm6cq6w.js",
@@ -427,7 +427,7 @@
       "_plus-vvcq02Kj.js",
       "_color-scheme-DvESKtN9.js",
       "_slots-CMZ2rdQ1.js",
-      "_dataviews-screen-BbNHrL6b.js",
+      "_dataviews-screen-Dyg-Be_c.js",
       "_use-notices-D69D8WNx.js",
       "_external-Dzm6cq6w.js",
       "_style-CZsbGK-V.js",
