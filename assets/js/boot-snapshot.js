@@ -7,25 +7,28 @@
  * the screen up piece by piece in front of you.
  *
  * So each screen, once it has finished loading, keeps a copy of what it drew: the mount's markup
- * and the CSS boot injected at runtime for it, in `sessionStorage` under the URL it was loaded
- * from. The next load of that URL paints the copy on its first frame, over the mount, from this
- * script — inline and parser-blocking, before boot has run. When the screen has drawn its own
+ * and the CSS boot injected at runtime for it, in `localStorage`, so a new tab or window opens on
+ * it too. Copies are filed per screen and route, whatever the route's query: the Posts list on
+ * page 3 opens on the copy page 1 left, which has the same layout. The next load of that screen
+ * paints the copy on its first frame, over the mount, from this script — inline and
+ * parser-blocking, before boot has run. When the screen has drawn its own
  * content — its rows, cards or form (`config.ready`), or most of what the copy holds on a screen
  * that has none of those — the copy fades out over it. The data is fresh by then; the copy only
  * ever fills the time it takes to arrive.
  *
  * The copy is inert and lets every pointer event through: it is a picture of the screen, never
- * something to use. A copy from another build (hashed class names change) or another user is
- * ignored, and nothing is stored once the person has started using the screen, so the copy is
- * always the screen as a fresh load draws it.
+ * something to use. Copies are filed under `config.scope`, which changes with the build (hashed
+ * class names change), the user and the login session; each load drops every copy filed under
+ * another scope, and the login page drops them all, so what a list showed does not outlive the
+ * session that saw it. Nothing is stored once the person has started using the screen, so the
+ * copy is always the screen as a fresh load draws it.
  *
  * Printed by `AdminRedesign\Admin\BootSnapshot` inside `<admin-redesign-snapshot>`, as
  * `(function (config) { … })( config )`.
  *
- * @param {object} config         Settings from the server.
- * @param {string} config.version Build fingerprint: a copy from another build is ignored.
- * @param {string} config.scope   User and screen handle the copies are filed under.
- * @param {string} config.ready   Selector that means the screen has drawn its content.
+ * @param {object} config       Settings from the server.
+ * @param {string} config.scope Build, user and login session the copies are filed under.
+ * @param {string} config.ready Selector that means the screen has drawn its content.
  */
 (function (config) {
 	var PREFIX = 'adminRedesignSnapshot:';
@@ -41,7 +44,7 @@
 	var storage;
 
 	try {
-		storage = window.sessionStorage;
+		storage = window.localStorage;
 	} catch (e) {
 		storage = null;
 	}
@@ -50,8 +53,12 @@
 		return;
 	}
 
-	var key = PREFIX + config.scope + ':' + location.pathname + location.search;
-	var cssKey = PREFIX + config.scope + ':css';
+	var namespace = PREFIX + config.scope + ':';
+	var key = namespace + screen();
+	// Runtime CSS by hash, shared by every copy: most of it is the same on every screen.
+	var cssKey = namespace + 'css';
+
+	forgetOtherScopes();
 
 	var snapshotCss = null;
 	var restored = paint();
@@ -138,7 +145,39 @@
 	});
 
 	/**
-	 * Fill the host with this URL's copy, if there is one from this build.
+	 * The screen this load is a visit to: its URL, with boot's route (`p`) cut to its path. The
+	 * route's query is only state — a page, a filter, a search — that leaves the layout as it is.
+	 *
+	 * @return {string} Screen.
+	 */
+	function screen() {
+		var params = new URLSearchParams(location.search);
+		var route = (params.get('p') || '').split('?')[0];
+
+		if ('' === route || '/' === route) {
+			params.delete('p');
+		} else {
+			params.set('p', route);
+		}
+
+		var query = params.toString();
+
+		return location.pathname + (query ? '?' + query : '');
+	}
+
+	/**
+	 * Drop the copies of another build, user or login session.
+	 */
+	function forgetOtherScopes() {
+		Object.keys(storage).forEach(function (stored) {
+			if (0 === stored.indexOf(PREFIX) && 0 !== stored.indexOf(namespace)) {
+				storage.removeItem(stored);
+			}
+		});
+	}
+
+	/**
+	 * Fill the host with this screen's copy, if there is one.
 	 *
 	 * @return {boolean} Whether a copy was painted.
 	 */
@@ -146,12 +185,23 @@
 		var entry = read(key);
 		var css = read(cssKey);
 
-		if (!entry || !css || entry.version !== config.version || css.version !== config.version) {
+		if (!entry || !css) {
 			return false;
 		}
 
+		var text = [];
+
+		for (var i = 0; i < entry.css.length; i++) {
+			// Another tab may have replaced the CSS between this copy's writes.
+			if (!(entry.css[i] in css)) {
+				return false;
+			}
+
+			text.push(css[entry.css[i]]);
+		}
+
 		snapshotCss = document.createElement('style');
-		snapshotCss.textContent = css.text;
+		snapshotCss.textContent = text.join('\n');
 		document.head.appendChild(snapshotCss);
 
 		// Replaces this script too, which is done with by now.
@@ -161,7 +211,7 @@
 	}
 
 	function mount() {
-		return document.querySelector('.boot-layout-container');
+		return document.querySelector('.boot-layout-container:not(#' + host.id + ')');
 	}
 
 	/**
@@ -238,7 +288,7 @@
 	}
 
 	/**
-	 * Store what the screen drew, for the next load of this URL.
+	 * Store what the screen drew, for the next load of this screen.
 	 */
 	function capture() {
 		var root = mount();
@@ -269,7 +319,7 @@
 			node.removeAttribute('for');
 		});
 
-		var css = runtimeStyles
+		var chunks = runtimeStyles
 			.filter(function (style) {
 				return style.isConnected;
 			})
@@ -288,11 +338,46 @@
 				} catch (e) {
 					return '';
 				}
-			})
-			.join('\n');
+			});
 
-		write(cssKey, { version: config.version, text: css });
-		write(key, { version: config.version, html: copy.innerHTML });
+		var stored = read(cssKey) || {};
+		var css = {};
+		var hashes = chunks.map(function (chunk) {
+			var hash = hashOf(chunk);
+			css[hash] = chunk;
+			return hash;
+		});
+
+		// Keep what the other copies use, and nothing they no longer do.
+		Object.keys(storage).forEach(function (name) {
+			var entry = name !== cssKey && name !== key && 0 === name.indexOf(namespace) && read(name);
+
+			(entry && entry.css ? entry.css : []).forEach(function (hash) {
+				if (hash in stored) {
+					css[hash] = stored[hash];
+				}
+			});
+		});
+
+		write(cssKey, css);
+		write(key, { at: Date.now(), css: hashes, html: copy.innerHTML });
+	}
+
+	/**
+	 * A short hash of a string (djb2), to file identical CSS once.
+	 *
+	 * @param {string} text Text.
+	 *
+	 * @return {string} Hash.
+	 */
+	function hashOf(text) {
+		var hash = 5381;
+
+		for (var i = 0; i < text.length; i++) {
+			hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+		}
+
+		return (hash >>> 0).toString(36) + text.length.toString(36);
 	}
 
 	function read(name) {
@@ -304,7 +389,7 @@
 	}
 
 	/**
-	 * Store one value; when the session's storage is full, make room by dropping every copy.
+	 * Store one value; while storage is full, make room by dropping the oldest copy.
 	 *
 	 * @param {string} name  Key.
 	 * @param {object} value Value.
@@ -312,19 +397,29 @@
 	function write(name, value) {
 		var json = JSON.stringify(value);
 
-		try {
-			storage.setItem(name, json);
-		} catch (e) {
-			Object.keys(storage).forEach(function (stored) {
-				if (0 === stored.indexOf(PREFIX)) {
-					storage.removeItem(stored);
-				}
-			});
-
+		for (;;) {
 			try {
 				storage.setItem(name, json);
-			} catch (ignored) {
-				// Too large to keep: this screen boots without a copy.
+				return;
+			} catch (e) {
+				var oldest = null;
+				var oldestAt = Infinity;
+
+				Object.keys(storage).forEach(function (stored) {
+					var entry = stored !== cssKey && stored !== name && 0 === stored.indexOf(namespace) && read(stored);
+
+					if (entry && entry.at < oldestAt) {
+						oldest = stored;
+						oldestAt = entry.at;
+					}
+				});
+
+				if (!oldest) {
+					// Too large to keep: this screen boots without a copy.
+					return;
+				}
+
+				storage.removeItem(oldest);
 			}
 		}
 	}

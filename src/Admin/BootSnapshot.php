@@ -4,9 +4,13 @@
  *
  * A boot screen's HTML is an empty mount, so navigating to one cross-fades (core's admin view
  * transition) into an empty content area and then builds the screen up in front of the person:
- * frame, toolbar, rows, preview. Each screen keeps a copy of what it drew last time, per URL in
- * the tab's session storage, and paints it on its first frame until its own content is on screen.
- * See `assets/js/boot-snapshot.js` for the browser half.
+ * frame, toolbar, rows, preview. Each screen keeps a copy of what it drew last time, per screen in
+ * the browser's local storage, and paints it on its first frame until its own content is on
+ * screen. See `assets/js/boot-snapshot.js` for the browser half.
+ *
+ * Copies hold what the screen listed, so they are filed under a scope that changes with the
+ * build, the user and the login session, and the login page — where logging out and an expired
+ * session both land — deletes them all.
  *
  * Printed on `all_admin_notices`, the last output core makes inside `#wpbody-content` before the
  * page callback prints the mount, so the copy sits right before the mount and shares its
@@ -40,6 +44,13 @@ class BootSnapshot implements ModuleInterface {
 	private const HOST_ID = 'admin-redesign-snapshot';
 
 	/**
+	 * The prefix of every key the copies are stored under; the script's `PREFIX`.
+	 *
+	 * @var string
+	 */
+	private const STORAGE_PREFIX = 'adminRedesignSnapshot:';
+
+	/**
 	 * What means a screen has drawn its content: rows, cards, list items, an empty result, a form.
 	 *
 	 * @var string
@@ -54,12 +65,13 @@ class BootSnapshot implements ModuleInterface {
 	private ?string $handle = null;
 
 	/**
-	 * Only in single-site wp-admin, where the boot pages render.
+	 * In single-site wp-admin, where the boot pages render, and on the login page, which forgets
+	 * their copies.
 	 *
 	 * @return bool
 	 */
 	public function can_register(): bool {
-		return is_admin() && ! is_network_admin();
+		return ( is_admin() && ! is_network_admin() ) || 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' );
 	}
 
 	/**
@@ -68,6 +80,12 @@ class BootSnapshot implements ModuleInterface {
 	 * @return void
 	 */
 	public function register(): void {
+		add_action( 'login_head', [ $this, 'print_forget' ] );
+
+		if ( ! is_admin() ) {
+			return;
+		}
+
 		foreach ( BootPreload::page_handles() as $handle ) {
 			add_action(
 				$handle . '_init',
@@ -139,6 +157,10 @@ class BootSnapshot implements ModuleInterface {
 	/**
 	 * Print the host and the script that fills it, right before the page callback prints the mount.
 	 *
+	 * The host carries the mount's class, so the copy matches every rule scoped to
+	 * `.boot-layout-container` — the stage's colour in a dark scheme, the Media screen's panels —
+	 * as the live screen does. Nothing styles that class itself.
+	 *
 	 * @return void
 	 */
 	public function print_host(): void {
@@ -149,17 +171,39 @@ class BootSnapshot implements ModuleInterface {
 		}
 
 		$config = [
-			'version' => $this->version(),
-			'scope'   => get_current_user_id() . ':' . $this->handle,
-			'ready'   => self::READY,
+			'scope' => $this->scope(),
+			'ready' => self::READY,
 		];
 
 		printf(
-			'<admin-redesign-snapshot id="%1$s" inert aria-hidden="true"><script>%2$s(%3$s);</script></admin-redesign-snapshot>',
+			'<admin-redesign-snapshot id="%1$s" class="boot-layout-container" inert aria-hidden="true"><script>%2$s(%3$s);</script></admin-redesign-snapshot>',
 			esc_attr( self::HOST_ID ),
 			rtrim( $script, "; \n" ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own script.
 			wp_json_encode( $config ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON for a script.
 		);
+	}
+
+	/**
+	 * Delete every copy: whoever logs in next starts without the last session's screens.
+	 *
+	 * @return void
+	 */
+	public function print_forget(): void {
+		printf(
+			'<script>try{Object.keys(localStorage).forEach(function(k){if(0===k.indexOf(%1$s)){localStorage.removeItem(k);}});}catch(e){}</script>',
+			wp_json_encode( self::STORAGE_PREFIX ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON for a script.
+		);
+	}
+
+	/**
+	 * What the copies are filed under: the build, the user and the login session, hashed so the
+	 * key says nothing about any of them. A copy from another build doesn't fit its hashed class
+	 * names; one from another user or session isn't theirs to see.
+	 *
+	 * @return string
+	 */
+	private function scope(): string {
+		return substr( wp_hash( $this->version() . '|' . get_current_user_id() . '|' . wp_get_session_token() ), 0, 12 );
 	}
 
 	/**
