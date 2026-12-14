@@ -22,17 +22,15 @@
  *   `useEntityBlockEditor` below are only reached once a card has actually intersected.
  * - `BlockPreview.Async` (used exactly as the split view's canvas uses it) keeps the
  *   parse-and-render off the interaction that made the card intersect.
+ * - The canvas itself (`preview-editor.jsx`) loads with the block editor, the first time a card
+ *   needs one: a list that opens on the table never loads either.
  * - Leaving the intersection margin tears the live preview back down to the cheap fallback
  *   rather than keeping every previously-seen card's editor mounted for the rest of the session.
  */
 
-import { useMemo, useState } from '@wordpress/element';
-import { EditorProvider } from '@wordpress/editor';
-import { BlockPreview } from '@wordpress/block-editor';
-import { useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
+import { useState } from '@wordpress/element';
 
-import { CONFIG } from './config';
-import { PREVIEW_SETTINGS } from './preview-shared';
+import { LazyCardCanvas } from './lazy-preview';
 import useCardIntersection from './use-card-intersection';
 
 /**
@@ -50,13 +48,6 @@ export const LIVE_PREVIEW_FIELD_ID = 'livePreviewMedia';
  * serves both.
  */
 const INTERSECTION_ROOT_MARGIN = '400px 0px';
-
-/**
- * The width `BlockPreview` renders the blocks at before scaling the result down to the card —
- * the same idea as the split view's canvas, at a size that suits a template-free content column
- * rather than a full page layout.
- */
-const PREVIEW_VIEWPORT_WIDTH = 1200;
 
 /**
  * The plain media: the item's own featured image, or — when it has neither an image nor any
@@ -93,36 +84,6 @@ const CardFallback = ({ item }) => {
 };
 
 /**
- * The live canvas: one card's own content blocks, once its record has resolved.
- *
- * @param {object} props        Component props.
- * @param {object} props.item   Row, for the fallback this fails through to.
- * @param {number} props.postId The item's id, read out separately so the hooks below take a
- * stable primitive rather than the row object.
- * @returns {object} The canvas, or the fallback while resolving or when there is nothing to draw.
- */
-const CardCanvas = ({ item, postId }) => {
-	const { editedRecord, hasResolved } = useEntityRecord('postType', CONFIG.postType, postId);
-	const [blocks] = useEntityBlockEditor('postType', CONFIG.postType, { id: postId });
-
-	// `EditorProvider` wants a post object; core-data hands back a stable reference per record,
-	// so this only has to reject the empty one it returns while resolving.
-	const post = useMemo(() => (editedRecord?.id ? editedRecord : null), [editedRecord]);
-
-	if (!hasResolved || !post || !blocks?.length) {
-		return <CardFallback item={item} />;
-	}
-
-	return (
-		<EditorProvider post={post} settings={PREVIEW_SETTINGS}>
-			<BlockPreview.Async>
-				<BlockPreview blocks={blocks} viewportWidth={PREVIEW_VIEWPORT_WIDTH} />
-			</BlockPreview.Async>
-		</EditorProvider>
-	);
-};
-
-/**
  * The live preview's lazy shell: the cheap fallback until the card nears the viewport.
  *
  * @param {object} props      Component props.
@@ -135,7 +96,7 @@ const LiveCardPreview = ({ item }) => {
 	return (
 		<div ref={nodeRef} className="admin-redesign__card-preview">
 			{isIntersecting && item?.id ? (
-				<CardCanvas item={item} postId={item.id} />
+				<LazyCardCanvas postId={item.id} fallback={() => <CardFallback item={item} />} />
 			) : (
 				<CardFallback item={item} />
 			)}
