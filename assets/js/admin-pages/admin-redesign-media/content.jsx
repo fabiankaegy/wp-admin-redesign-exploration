@@ -106,11 +106,14 @@ function useGridColumns(ref, previewSize, layoutType) {
 
 		// The bar of ticked files sticks under the search bar, so it needs that bar's height.
 		const bar = new ResizeObserver(([entry]) => {
-			host.style.setProperty(
-				'--admin-redesign-media-toolbar-size',
-				// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
-				`${Math.floor(entry.borderBoxSize[0].blockSize)}px`,
-			);
+			// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
+			const size = `${Math.floor(entry.borderBoxSize[0].blockSize)}px`;
+
+			// Only when it changes: every element under the host inherits this, and Safari works
+			// out the style of all of them again whenever it is written.
+			if (host.style.getPropertyValue('--admin-redesign-media-toolbar-size') !== size) {
+				host.style.setProperty('--admin-redesign-media-toolbar-size', size);
+			}
 		});
 
 		const sizes = new ResizeObserver(([entry]) => {
@@ -120,7 +123,10 @@ function useGridColumns(ref, previewSize, layoutType) {
 				Math.floor((width + ASSUMED_GAP) / (previewSize + ASSUMED_GAP)),
 			);
 
-			host.style.setProperty('--admin-redesign-media-columns', String(columns));
+			// On the grid itself, and not inherited (`@property` in admin.css). On the host it
+			// was inherited by every element of every tile, and Safari worked out the style of
+			// all of them again each time the count changed: about 50 ms for 300 tiles.
+			entry.target.style.setProperty('--admin-redesign-media-columns', String(columns));
 		});
 
 		// The grid element is DataViews' to create and replace (loading, empty, a layout
@@ -147,9 +153,9 @@ function useGridColumns(ref, previewSize, layoutType) {
 			observed = grid;
 
 			if (grid) {
+				// Marks the grid as laid out by admin.css. Set once: nothing restyles for it later.
+				grid.setAttribute('data-media-columns', '');
 				sizes.observe(grid, { box: 'border-box' });
-			} else {
-				host.style.removeProperty('--admin-redesign-media-columns');
 			}
 		};
 
@@ -277,6 +283,10 @@ const Panels = ({ library, details }) => {
 			>
 				{library}
 				{state !== 'closed' && details}
+				{/* Keeps the library from becoming the last child when the details leave. Safari
+				    works out the style of the whole library again when that changes: about
+				    45 ms for 300 tiles. */}
+				<span hidden />
 			</div>
 		</div>
 	);
@@ -684,7 +694,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	);
 
 	const library = (
-		<div className="admin-redesign-media__library">
+		<div className="admin-redesign-media__library" data-layout={view.type}>
 			<AdminPageLayout
 				title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
 				subtitle={subtitle}
