@@ -13,6 +13,7 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 import { applyFilters } from '@wordpress/hooks';
 import { FormToggle } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
@@ -36,7 +37,7 @@ import { isThisPlugin, syncChrome } from './sync-chrome';
  * @returns {string} Plain text.
  */
 export function headerText(value) {
-	return String(value ?? '').replace(/<[^>]*>/g, '');
+	return decodeEntities(String(value ?? '').replace(/<[^>]*>/g, ''));
 }
 
 /**
@@ -236,7 +237,7 @@ export default function getFields() {
 				const uri = item?.plugin_uri;
 
 				return (
-					<span className="admin-redesign-screen__name">
+					<span className="admin-redesign-screen__name" dir="auto">
 						{uri ? (
 							<a href={uri} target="_blank" rel="noreferrer noopener">
 								{name}
@@ -261,12 +262,14 @@ export default function getFields() {
 			render: function DescriptionField({ item }) {
 				const description = pluginDescription(item);
 
+				// No line at all rather than a lone dash under the name: the description sits in
+				// the primary column, where a placeholder reads as content.
 				if (!description) {
-					return <span className="admin-redesign-screen__empty">—</span>;
+					return null;
 				}
 
 				return (
-					<span className="admin-redesign-screen__description">
+					<span className="admin-redesign-screen__description" dir="auto">
 						{description}
 					</span>
 				);
