@@ -23,7 +23,7 @@ import { addQueryArgs, getFilename } from '@wordpress/url';
 import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
 import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
-import { useIsOpenFile } from './open-file';
+import { useIsOpenFile, useIsPickedFile } from './open-file';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -164,10 +164,18 @@ export function formatOf(item) {
  *
  * @param {object} props    Component props.
  * @param {number} props.id Attachment ID.
- * @returns {object|null} The mark, for the open file.
+ * @returns {object} The marks: open, and picked in a picker that takes several files.
  */
 function OpenMark({ id }) {
-	return useIsOpenFile(id) ? <span data-media-open="" hidden /> : null;
+	const isOpen = useIsOpenFile(id);
+	const isPicked = useIsPickedFile(id);
+
+	return (
+		<>
+			{isOpen && <span data-media-open="" hidden />}
+			{isPicked && <span data-media-picked="" hidden />}
+		</>
+	);
 }
 
 /**

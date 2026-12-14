@@ -40,7 +40,7 @@ import {
 	SnackbarList,
 	Spinner,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
 import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
@@ -55,7 +55,7 @@ import useUploads, { UploadQueueProvider, isUpload, uploadToRow } from './use-up
 import UploadStatus from './upload-status';
 import DetailsPanel from './details-panel';
 import { getDefaultLayouts } from './layouts';
-import { setOpenFile } from './open-file';
+import { setOpenFile, setPickedFiles } from './open-file';
 import { KIND_FIELD, PER_PAGE_SIZES } from './view-url';
 import { ASSUMED_GAP, AddMediaButton, LoadMore, useGridColumns } from './library-parts';
 import { PickerFooter, PickerHeader } from './picker-frame';
@@ -70,6 +70,12 @@ const PREVIEW_SIZE = 120;
 const DATAVIEWS_CONFIG = { perPageSizes: PER_PAGE_SIZES };
 const NO_ACTIONS = [];
 const getItemId = (item) => String(item.id);
+// How a picked file that is not among the rows loaded is read. View context for an actor who cannot
+// edit others' files: core refuses the edit context for them.
+const RECORD_QUERY = {
+	context: CONFIG.capabilities?.editOthers === false ? 'view' : 'edit',
+	_embed: 'author,wp:attached-to',
+};
 const isAttachment = (item) => !isUpload(item);
 
 /**
@@ -263,13 +269,30 @@ const extensionOf = (name) => (name.includes('.') ? name.split('.').pop().toLowe
  * @param {string}   props.selectLabel The confirm button's text.
  * @param {Function} props.onSelect    Called with the chosen attachment record.
  * @param {Function} props.onClose     Close the modal.
- * @param {number}   props.initialId   A file to start with selected, such as the current value.
+ * @param {number|number[]} props.initialId A file, or files, to start with selected, such as the
+ *                                         current value.
+ * @param {boolean}  props.multiple    Whether several files can be picked at once.
  * @returns {object} The picker.
  */
-const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose, initialId }) => {
+const PickerStage = ({
+	coreFields,
+	kinds,
+	title,
+	selectLabel,
+	onSelect,
+	onClose,
+	initialId,
+	multiple,
+}) => {
 	const fields = useMemo(() => getFields({ coreFields }), [coreFields]);
 	const [view, setView] = useState(initialView);
-	const [selection, setSelection] = useState(() => (initialId ? [String(initialId)] : []));
+	const [initialIds] = useState(() =>
+		[]
+			.concat(initialId ?? [])
+			.map(Number)
+			.filter(Boolean),
+	);
+	const [selection, setSelection] = useState(() => initialIds.map(String));
 	const [batches, setBatches] = useState(1);
 	const [showDetails, setShowDetails] = useState(false);
 	const { notifySuccess, notifyError } = useNotices(NOTICE_CONTEXT);
@@ -319,11 +342,14 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 			refresh();
 
 			if (isMounted.current) {
+				const id = String(attachment.id);
 				setOpenFile(attachment.id);
-				setSelection([String(attachment.id)]);
+				setSelection((current) =>
+					multiple ? [...current.filter((entry) => entry !== id), id] : [id],
+				);
 			}
 		},
-		[refresh],
+		[refresh, multiple],
 	);
 	const {
 		uploads,
@@ -359,10 +385,16 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	// The details panel follows the open file, a module-level value the screen also uses. The
 	// picker starts from its own and leaves nothing behind.
 	useEffect(() => {
-		setOpenFile(initialId || null);
+		setOpenFile(initialIds[initialIds.length - 1] || null);
 
 		return () => setOpenFile(null);
-	}, [initialId]);
+	}, [initialIds]);
+
+	// Several picked files are marked on their tiles (see `setPickedFiles`).
+	useEffect(() => {
+		setPickedFiles(multiple ? selection : []);
+	}, [multiple, selection]);
+	useEffect(() => () => setPickedFiles([]), []);
 
 	const recordsRef = useRef(null);
 	useGridColumns(recordsRef, PREVIEW_SIZE, view.type);
@@ -410,18 +442,39 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 		];
 	}, [items, uploads]);
 
-	// One file: a click picks it, and ticking a second box moves the pick rather than adding to it.
-	const onClickItem = useCallback((item) => {
-		setOpenFile(item.id);
-		startTransition(() => setSelection([getItemId(item)]));
-	}, []);
+	/*
+	 * One file: a click picks it, and ticking a second box moves the pick rather than adding to it.
+	 * Several: a click adds the file, or takes it back out, and the ticks are kept as they are.
+	 */
+	const onClickItem = useCallback(
+		(item) => {
+			const id = getItemId(item);
 
-	const onChangeSelection = useCallback((next) => {
-		const last = next.length ? [next[next.length - 1]] : [];
+			if (!multiple) {
+				setOpenFile(item.id);
+				startTransition(() => setSelection([id]));
+				return;
+			}
 
-		setSelection(last);
-		setOpenFile(last.length ? Number(last[0]) : null);
-	}, []);
+			// The open file is marked as picked too, so one taken back out is not left open.
+			const next = selection.includes(id)
+				? selection.filter((entry) => entry !== id)
+				: [...selection, id];
+			setOpenFile(next.length ? Number(next[next.length - 1]) : null);
+			setSelection(next);
+		},
+		[multiple, selection],
+	);
+
+	const onChangeSelection = useCallback(
+		(next) => {
+			const kept = multiple || !next.length ? next : [next[next.length - 1]];
+
+			setSelection(kept);
+			setOpenFile(kept.length ? Number(kept[kept.length - 1]) : null);
+		},
+		[multiple],
+	);
 
 	/*
 	 * The selected file, even when it is not in the rows loaded: the current icon from long ago,
@@ -430,8 +483,9 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	 * for an actor who cannot edit others' files: the current icon is often someone else's, and
 	 * core refuses the edit context for it.
 	 */
-	const listed = items.find((item) => String(item.id) === selection[0]);
-	const unlistedId = !listed && selection[0] ? Number(selection[0]) : 0;
+	const focusId = selection[selection.length - 1];
+	const listed = items.find((item) => String(item.id) === focusId);
+	const unlistedId = !listed && focusId ? Number(focusId) : 0;
 	const [unlisted, canUpdate, canDelete] = useSelect(
 		(select) => {
 			if (!unlistedId) {
@@ -441,10 +495,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 			const can = (action) =>
 				!!store.canUser(action, { kind: 'postType', name: 'attachment', id: unlistedId });
 			return [
-				store.getEntityRecord('postType', 'attachment', unlistedId, {
-					context: CONFIG.capabilities?.editOthers === false ? 'view' : 'edit',
-					_embed: 'author,wp:attached-to',
-				}) ?? null,
+				store.getEntityRecord('postType', 'attachment', unlistedId, RECORD_QUERY) ?? null,
 				can('update'),
 				can('delete'),
 			];
@@ -458,11 +509,44 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	const selected = listed ?? fallback;
 	const panelItems = useMemo(() => (fallback ? [...items, fallback] : items), [items, fallback]);
 
-	const confirm = useCallback(() => {
-		if (selected) {
-			onSelect(selected);
+	/*
+	 * Several files are handed back in the order they were picked. Those not among the rows loaded
+	 * (the current gallery's images, say, after a search) are read on their own first.
+	 */
+	const [isResolving, setIsResolving] = useState(false);
+	const confirm = useCallback(async () => {
+		if (!multiple) {
+			if (selected) {
+				onSelect(selected);
+			}
+			return;
 		}
-	}, [selected, onSelect]);
+
+		const byId = new Map(items.map((item) => [String(item.id), item]));
+		setIsResolving(true);
+		try {
+			const records = await Promise.all(
+				selection.map(
+					(id) =>
+						byId.get(id) ??
+						resolveSelect(coreStore).getEntityRecord(
+							'postType',
+							'attachment',
+							Number(id),
+							RECORD_QUERY,
+						),
+				),
+			);
+			if (isMounted.current) {
+				onSelect(records.filter(Boolean));
+			}
+		} finally {
+			if (isMounted.current) {
+				setIsResolving(false);
+			}
+		}
+	}, [multiple, selected, items, selection, onSelect]);
+	const canConfirm = multiple ? selection.length > 0 && !isResolving : !!selected;
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 	const maxSize = Number(CONFIG.upload.maxUploadFileSize) || 0;
@@ -485,7 +569,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 						<AddMediaButton
 							onFiles={addFiles}
 							accept={accept}
-							multiple={false}
+							multiple={multiple}
 							icon={null}
 							label={copy.select}
 						/>
@@ -544,7 +628,9 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 
 	// Nothing while the first batch loads, and nothing for an empty library: the empty state says it.
 	let countLabel = '';
-	if (selected) {
+	if (multiple && selection.length) {
+		countLabel = copy.selected(selection.length);
+	} else if (selected) {
 		countLabel = copy.selected(1);
 	} else if (!isLoading && totalItems > 0) {
 		countLabel = copy.showing(items.length, totalItems);
@@ -562,7 +648,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 						onFiles={addFiles}
 						variant="tertiary"
 						accept={accept}
-						multiple={false}
+						multiple={multiple}
 						icon={uploadIcon}
 						label={copy.upload}
 					/>
@@ -652,7 +738,13 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 					)
 				}
 				end={
-					<Button variant="primary" onClick={confirm} disabled={!selected} accessibleWhenDisabled>
+					<Button
+						variant="primary"
+						onClick={confirm}
+						disabled={!canConfirm}
+						isBusy={isResolving}
+						accessibleWhenDisabled
+					>
 						{selectLabel || __('Select', 'admin-redesign-exploration')}
 					</Button>
 				}
@@ -700,7 +792,9 @@ function PickerSnackbars() {
  * @param {string}   [props.selectLabel] The confirm button's text.
  * @param {Function} props.onSelect    Called with the chosen attachment's REST record.
  * @param {Function} props.onClose     Close the modal.
- * @param {number}   [props.initialId] A file to start with selected.
+ * @param {number|number[]} [props.initialId] A file, or files, to start with selected.
+ * @param {boolean}  [props.multiple] Whether several files can be picked; `onSelect` then gets an
+ *                                    array of records.
  * @returns {object} The picker.
  */
 export default function MediaPicker({ kinds = [], ...props }) {

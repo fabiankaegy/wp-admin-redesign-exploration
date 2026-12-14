@@ -1,7 +1,8 @@
 /**
  * Vite config for admin-redesign.
  *
- * The plugin ships no blocks and no editor entries. Almost every asset it owns
+ * The plugin ships no blocks and one editor entry, `js/editor-media-upload` (a classic script that
+ * swaps the editor's media modal for the boot Media Library). Almost every asset it owns
  * belongs to a `@wordpress/boot` admin screen and is emitted as Script Modules;
  * `input` is the stylesheets that load outside a boot bundle: one
  * for the classic `edit.php` table, one for the classic-chrome frame that
@@ -55,6 +56,7 @@ const config: ViteUserConfig = {
 				'css/version-badge': './assets/css/version-badge.css',
 				'css/chrome-skin-toolbar': './assets/css/chrome-skin-toolbar.css',
 				'css/chrome-skin-menu': './assets/css/chrome-skin-menu.css',
+				'js/editor-media-upload': './assets/js/editor/media-upload.jsx',
 			},
 			output: {
 				entryFileNames: '[name].js',
