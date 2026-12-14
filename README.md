@@ -38,8 +38,9 @@ Or download a tagged version's zip from [Releases](https://github.com/fabiankaeg
 - **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` finally has a way back to the list you came from.
 - **Registered Meta Becomes Real Columns.** A post type's own labelled `register_post_meta` keys, and a taxonomy's own `register_term_meta` keys, become columns, numeric sorts, enum filters and capability-gated inline edits, from one shared derivation. Colours draw as swatches, attachment IDs as images, and on a post list one of those images is promotable to the grid's large card treatment.
 - **Built On WordPress 7.2's Entity Config.** Post lists read core records from `/wp/v2`, and their fields and actions come from core's entity fields and actions registries, so core's own cells and actions (trash, restore, rename, revisions) are used, and a field or action another plugin registers shows up with no code. The view configuration is core's too.
-- **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and eleven more cover discovery, legacy columns, block assets and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
+- **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and twelve more cover discovery, legacy columns, block assets, preview loading and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
 - **Saved Filters Per Editor.** Named filter sets stored in user meta, capped and operator-validated server-side, applied, renamed, updated, and deleted from the list header.
+- **One Application, Not A Page Per Screen.** The boot screens share one running app. The admin menu is rendered in the browser, and moving between screens swaps the stage instead of loading a page, with the menu answering at the click and the screen's last frame painted while its document arrives.
 - **Never A Dead End.** `?classic=1` always returns the classic table, a per-post-type and per-taxonomy toggle turns any screen off, and a WordPress build without the boot script module cleanly no-ops.
 
 ## What it is for
@@ -121,6 +122,20 @@ Themes show as a grid with the active theme first, each card carrying its status
 Discovery runs on `init` at priority 20. A post type gets a list when it has `show_ui`, `show_in_menu` and `show_in_rest`. Built-in post types other than `post` and `page` are left out, because none of them lists at `edit.php`. A taxonomy gets a term screen on the same three conditions, plus at least one UI-visible post type to sit under. `link_category` is always excluded.
 
 REST is a hard requirement. Row actions, quick edit and every term write go through core's own `/wp/v2/{rest_base}` endpoints, so a post type without REST would render and then fail on every save.
+
+### Opening on the last frame
+
+A boot screen's HTML is an empty mount, so without help every visit would cross-fade into an empty content area and then build the screen up in front of the editor. Instead, each screen keeps a copy of what it drew on its last load, in the browser's local storage, and paints it on the first frame of the next visit, in any tab. Copies are filed per screen and route, ignoring the route's query, so the Posts list on page 3 or with a filter opens on the copy page 1 left. Core's admin view transition then cross-fades into a finished screen. When the live screen has drawn its rows, cards or form, the copy fades out over it. The copy is inert and lets clicks through, and any click or key press removes it at once. Copies are filed under a key that changes with the build, the user and the login session. Each load deletes copies filed under any other key, and the login page, where logging out and expired sessions land, deletes them all. Nothing is stored once the editor has started using the screen. A screen's first visit in a login session has no copy and loads as before.
+
+Preview canvases follow the same idea: a preview iframe stays hidden behind its spinner, or behind the card's tint in the grid, until its document has drawn and its template parts have loaded. It then fades in once, finished. Moving to a row whose record isn't loaded yet keeps the previous preview on screen until the new one is ready.
+
+### One application
+
+The boot screens run as one application. A screen still answers its own URL with its own document, so reloads, bookmarks and new tabs work as before. But the document boots a shell instead of the screen alone. The shell mounts core's boot app once, renders the admin menu itself, and moves between screens without loading a page.
+
+Clicking a link to another boot screen does three things at once. The menu's current item moves. If the screen has been seen before, its last frame is painted over the stage. And the shell asks the server for the screen's own URL in the background. It takes from that document only what the page lacks, which is the screen's stylesheets and scripts, its config, its preloaded REST responses, and the toolbar and menu as that screen has them. Then the stage swaps. React, core's packages and the data stores are already running, so the swap takes 15 to 35 ms on a local site once the document is in, against 230 to 430 ms for the same click as a page load. The request starts when the pointer rests on a link for 80 ms, so the document is usually back by the click.
+
+Screens that aren't boot pages, such as the dashboard, the editor and other plugins' screens, are still page loads. See [The app shell](#the-app-shell).
 
 ### Search, sort and filters on the server
 
@@ -267,6 +282,7 @@ A field (or action) registered for the post type with WordPress 7.2's `wp_regist
 | `admin_redesign_legacy_columns` | `$enabled, $post_type` | Turn off classic column translation for post lists. |
 | `admin_redesign_term_legacy_columns` | `$enabled, $taxonomy` | Turn off classic column translation for term screens. |
 | `admin_redesign_load_all_block_assets` | `$load` | Stop loading every block's editor script in the split-view preview. |
+| `admin_redesign_list_eager_editor_stack` | `$eager, $layout, $post_type` | Whether a list loads the block editor's preview assets on page load. By default only a list that opens on a layout with a preview does. |
 | `admin_redesign_classic_chrome` | `$enabled` | Turn off the frame the plugin gives classic admin screens. |
 | `admin_redesign_chrome_skin` | `$enabled` | Keep core's toolbar and admin menu instead of the design-system restyle. |
 | `admin_redesign_version_badge` | `$enabled` | Turn off the floating version badge that replaces the hidden admin footer. |
@@ -836,12 +852,22 @@ Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Sea
 filter are query arguments, so totals are exact at any library size.
 
 The library loads in batches of the view's page size (48 by default) rather than pages. The next
-batch is requested when the end of the list comes within about a screen of the viewport, and a "Load
-more" button does the same from the keyboard. Each batch is its own cached request. Changing the
+batch is requested when the end of the list comes within 200px of the bottom of the screen, once the
+grid has settled on its column count, and a "Load more" button does the same from the keyboard. Each batch is its own cached request. Changing the
 search, a filter or the sort starts again from the first batch. The number of batches loaded and the
 scroll offset are kept in `sessionStorage` against the current query, and restored only on a back,
 forward or reload navigation; arriving from the menu starts at the top. Everything loaded stays in
 the DOM, so a session that scrolls through many thousands of files will grow heavy.
+
+The first batch is preloaded into the page, so the first tiles don't wait on a REST request. The
+server resolves the page size and sort the way the app does: from the URL, then the remembered view,
+then the defaults. A search or a filter in the URL isn't preloaded and is fetched as usual, and so is
+a query changed through `adminRedesign.mediaQuery`.
+
+Grid thumbnails are fetched at the size the tile is drawn at. DataViews asks every grid tile for a
+900px image whatever its size, which made core's thumbnail fetch the `large` size for a 140px tile.
+The screen asks for the smallest registered size that covers the square tile at the screen's pixel
+density: `medium` on a standard screen, `medium_large` on a 2x one.
 
 ### Fields and actions come from core
 
@@ -1974,11 +2000,22 @@ what makes the preview show the header, footer and everything else the reader wi
 - Selection changes are debounced 150ms, so arrowing through the list doesn't parse a document per
   keypress. Below a ~960px *container* width the preview stands down and the list goes full-width.
 
-Two things the screen has to do to make this work, both in `ListScreen`:
+What the screen does to make this work, all in `ListScreen`:
 
-- `previewSettings` in the config payload is `get_block_editor_settings()` trimmed to `styles`,
-  `__experimentalFeatures` and `__unstableResolvedAssets` — the three keys that carry the visual
-  result, rather than the whole payload on a list screen.
+- **The preview's assets load only when a view needs them.** A list that opens on the table loads
+  no block library, no block editor assets and no preview settings. The first time the view
+  switches to the grid or the split view, `editor-stack.js` fetches the same screen with
+  `?admin_redesign_editor=1`, which renders it with those assets enqueued, and adds the scripts and
+  styles the page doesn't have yet, in the order the server printed them. Only then does the list
+  import `preview-editor.jsx`, the chunk that parses and renders blocks. A list that *opens* on the
+  grid or the split view (from the URL, the actor's remembered layout or the site's default view)
+  enqueues them on page load as before. `admin_redesign_list_eager_editor_stack` overrides the
+  choice. `wp-editor` and `wp-block-editor` are on every boot page regardless, because core's boot
+  renders from them.
+- The preview settings (`window.adminRedesignListPreviewSettings`, printed with those assets) are
+  `get_block_editor_settings()` trimmed to `styles`, `__experimentalFeatures` and
+  `__unstableResolvedAssets`: the three keys that carry the visual result, rather than the whole
+  payload on a list screen.
 - **Core blocks are registered explicitly.** Depending on `wp-block-library` only *defines* the
   block types — `wp.blockLibrary.registerCoreBlocks()` is a function every editor screen calls from
   its own bootstrap, and nothing calls it for you. With an empty registry `parse()` returns `[]` for
@@ -2571,6 +2608,56 @@ is the difference between degraded and broken.
 The REST routes and the settings registration still load — they are useful to other clients and
 harmless on their own — and the settings screen registers its page only when boot is available.
 
+## The app shell
+
+`Admin\Shell` turns the boot screens into one application. Each screen's document still comes from the screen's own request. The shell replaces the generated page's bootstrap, so that the document mounts core's boot app with one route whose stage is the shell's (`assets/js/admin-pages/admin-redesign-shell`). That stage renders whichever screen is current.
+
+Switch it off with the `admin_redesign_app_shell` filter. Every screen then boots on its own, as a document.
+
+```php
+add_filter( 'admin_redesign_app_shell', '__return_false' );
+```
+
+### How a navigation runs
+
+1. A click on a same-origin wp-admin link is the shell's when the URL looks like a boot screen: its `page` starts with `admin-redesign-`, or its file is one a boot screen draws in place (`users.php`, `options-general.php`, the `admin_redesign_shell_files` filter). URLs with `action`, `_wpnonce` or `classic` are left to the browser, and so are modified clicks, downloads and links with a `target`.
+2. The menu's current item moves at the click. The screen's last frame is painted over the stage if this page has shown the screen before. A hairline along the top of the stage appears after 150 ms.
+3. The shell fetches the URL, or reuses a document fetched in the last 30 seconds. Resting the pointer on a link for 80 ms, pressing it or focusing it starts the fetch early. Any write through `wp.apiFetch` discards every fetched document, because a write changes what the server would render.
+4. From the document it adds the stylesheets and classic scripts the page lacks, in the server's order, and waits for them. It sets the screen's `window.adminRedesign…` config and evaluates the screen's module.
+5. The commit happens in one tick. The shell switches other screens' stylesheets off, swaps the body classes, `pagenow` and the server markup around the mount, morphs the toolbar, renders the menu the document carries, sets the title, pushes the URL and swaps the stage. The document's preloaded REST responses answer the screen's requests for the next 10 seconds.
+
+A document that turns out not to be a boot screen, a failed request and a module that fails to load all end the same way. The browser loads the URL.
+
+### What the shell assumes about a screen
+
+- The screen prints its config as an inline script that assigns `window.adminRedesign…`. Every screen in this plugin does.
+- The screen's module reads that config once, as it is evaluated. Several screens share a module, so the shell evaluates a module once per config. The first evaluation uses the module's own URL, which the page preloads. Each further config gets the same URL with an `instance` argument. This only works while the config is read in the page's entry chunk and not in a chunk two entries share, which is why the list's lazy preview chunk takes the post type as a prop. The durable fix is to pass config to the stage as props, which means touching every screen's `config.js`.
+- A screen's own state lives in boot's route (`p`). When two screens differ in it, the stage holds the new screen until the router has read the new URL, so a screen never mounts with the last screen's filters.
+
+### The admin menu
+
+The server still prints the menu, and that markup stays the source, because plugins add to it in PHP with their own classes, icons and counts. The shell reads it into a model once per document and renders the same markup with React, so core's CSS and the skin's apply unchanged. The shell decides which item is current, opens flyouts and folds the menu. Core's small-screen handlers are delegated to the `<ul>` and keep working.
+
+The current item's submenu opens under it and the last one's closes as one movement, over 220 ms, so the items below slide to where they are going instead of being somewhere else in the next frame. Both are CSS transitions between two states, on the item's `grid-template-rows`. A click halfway turns the movement around from where it is, and a third item can start before the second has settled. The item that was current keeps its submenu in the menu's flow until it has closed, because a flyout has no height to close from. Settled, every item is where the server's menu has it, to the pixel. With `prefers-reduced-motion`, folded, and in core's small-screen menu, nothing moves.
+
+While the menu is moving under a pointer that isn't, the items passing under it don't show as hovered, and none opens its flyout. They are passing by, not being pointed at.
+
+Core's boot router wraps every URL change in a view transition, a 250 ms cross-fade of the whole page during which the page takes no clicks. Between screens the shell answers that one call itself, so the update runs with nothing captured. Otherwise every second click of a quick run through the menu was lost, and the menu cross-faded with a picture of itself while its submenus were moving. Inside a screen, the router's transitions are untouched.
+
+### Isolated documents
+
+The Media Library processes uploads in the browser, which needs a cross-origin isolated document, and a document's isolation is fixed when it loads. So where the browser supports `Document-Isolation-Policy` and client-side media processing is on, every boot screen is sent with the header. Without that, the library would be the one screen that reloads the page on the way in and on the way out.
+
+### Known limits
+
+- Classic screens and other plugins' screens are page loads, in both directions.
+- Script modules a plugin enqueues for one screen only don't run when that screen is reached by navigation. The import map can't grow after load.
+- Scripts and styles from earlier screens stay loaded. Stylesheets are switched off, scripts keep running.
+- Pointing at a link costs the server one render of that screen.
+- Focus stays on the link that was clicked. The new screen's title is announced.
+- Core paints plugins' SVG menu icons on hover by script, bound at load. The shell repaints them after each render but not on hover.
+- `Admin\Shell` keeps core's user-settings clock (`userSettings.time`) current from each fetched document. Without it, folding the menu a second time in a page that never reloads would be thrown away by the server.
+
 ## Classic chrome
 
 The boot screens get a neutral backdrop behind a white, rounded-corner panel for free, from
@@ -2693,6 +2780,48 @@ list bundle serves every registered post type and one terms bundle every taxonom
 `main` it runs `bin/package.sh` and commits the installable plugin to the `built` branch, which the
 Playground blueprint and the zip download use. Run `npm run build && bin/package.sh <dir>` to get
 the same package locally.
+
+### Visual check and load timings
+
+Both run against a local wp-env seeded with fixed content, inside Playwright's Linux Docker image,
+so they need Docker and a running env:
+
+```bash
+npm run wp-env start
+npm run seed          # empties the site, then adds the same posts, pages, users and images every time
+```
+
+**Visual check.** `npm run test:visual` opens every boot screen in each colour scheme the plugin
+offers (Default, Paper, Stone, Night, Slate), the Posts split view included, and compares it with
+the baseline in `tests/visual/__screenshots__/<scheme>/`. The version badge, dates and the
+environment-dependent parts of Site Health and Updates are masked. Each screen also gets a check
+that holds in any scheme: no large near-black area inside the content on Paper and Stone, and no
+large near-white area in the chrome on Default, Night and Slate. Images and the post preview are
+exempt, because they show the site's own content. The Visual workflow runs the same check on every
+pull request; a failing run uploads the report with the expected, actual and diff images.
+
+After a change you meant to make, regenerate the baselines and commit them with it:
+
+```bash
+npm run test:visual:update
+npm run test:visual:update -- --grep "posts-split"   # only some screens
+```
+
+The baselines come from WordPress 7.2 (the workflow pins it with `WP_ENV_CORE`) and from the amd64
+image GitHub's runners use, so on Apple silicon the check runs emulated and takes a minute or two.
+`npx playwright show-report` opens the last run's report.
+
+**Load timings.** `npm run perf:timing` reports, for each boot screen, the median cold-load time
+from navigation start to the first byte, DOMContentLoaded and the first row, card, field or
+settings section. It is a report, not a check: the numbers are too noisy to fail a build on, so
+compare two runs on the same machine. Turn `SCRIPT_DEBUG` off first, or it measures unminified
+scripts. `RUNS` sets the runs per screen (5), and `LATENCY` adds a round trip in milliseconds to
+every request, to model a remote server:
+
+```bash
+npx wp-env run cli wp config set SCRIPT_DEBUG false --raw
+RUNS=9 LATENCY=150 npm run perf:timing
+```
 
 ### Releases
 

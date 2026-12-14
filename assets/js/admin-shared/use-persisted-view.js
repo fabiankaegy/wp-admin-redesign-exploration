@@ -231,6 +231,23 @@ function persistableFrom(view) {
 }
 
 /**
+ * A fragment's identity for the "already stored?" check.
+ *
+ * Stored preferences make a round trip through PHP, which writes an empty object back as an empty
+ * array: a view with `layout.styles: {}` comes back as `styles: []`. Compared as plain JSON, the two
+ * never match and the screen rewrote an unchanged view on every load. Here an empty array and an
+ * empty object read the same. Only the comparison uses this; what is written is the view itself.
+ *
+ * @param {object} fragment A persistable view fragment.
+ * @returns {string} Comparable JSON.
+ */
+function identityOf(fragment) {
+	return JSON.stringify(fragment, (_key, value) =>
+		value && typeof value === 'object' && Object.keys(value).length === 0 ? null : value,
+	);
+}
+
+/**
  * Persist a screen's view preferences as they change.
  *
  * Call it with the live view; it writes the durable subset, debounced, skipping writes that would
@@ -255,7 +272,7 @@ export default function usePersistedView(key, view) {
 	 * later would never reach them.
 	 */
 	if (writtenRef.current === null) {
-		writtenRef.current = JSON.stringify(persistableFrom(readPersistedView(key) ?? view ?? {}));
+		writtenRef.current = identityOf(persistableFrom(readPersistedView(key) ?? view ?? {}));
 	}
 
 	useEffect(() => {
@@ -263,15 +280,16 @@ export default function usePersistedView(key, view) {
 			return undefined;
 		}
 
-		const next = JSON.stringify(persistableFrom(view));
+		const next = persistableFrom(view);
+		const identity = identityOf(next);
 
-		if (next === writtenRef.current) {
+		if (identity === writtenRef.current) {
 			return undefined;
 		}
 
 		timerRef.current = setTimeout(() => {
-			writtenRef.current = next;
-			void set(PREFERENCES_SCOPE, key, JSON.parse(next));
+			writtenRef.current = identity;
+			void set(PREFERENCES_SCOPE, key, JSON.parse(JSON.stringify(next)));
 		}, WRITE_DEBOUNCE_MS);
 
 		return () => clearTimeout(timerRef.current);
@@ -281,7 +299,7 @@ export default function usePersistedView(key, view) {
 		// `undefined` rather than an empty object: the store's `get` falls back to the scope's
 		// defaults when a value is undefined, so this restores the built-in view rather than
 		// storing "an empty view".
-		writtenRef.current = JSON.stringify({});
+		writtenRef.current = identityOf({});
 		void set(PREFERENCES_SCOPE, key, undefined);
 	}, [key, set]);
 }

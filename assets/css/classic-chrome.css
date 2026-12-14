@@ -169,6 +169,41 @@ body.index-php #wpbody-content > #screen-meta-links {
 	margin: calc(var(--wpds-dimension-padding-xl) * -1) 0 -1px calc(var(--wpds-dimension-padding-xl) * -1);
 }
 
+/* ── Page title ──
+ * A boot page's title sits in its header's 36px title row, 16px below the
+ * stage's top edge and 24px in from its start, at 20px semibold. Core's `h1`
+ * sat 30px down, 22px in, at 23px regular, so moving between a boot screen and
+ * a classic one moved the title. Here the classic `h1` takes the same row: its
+ * `.wrap` starts at the boot header's padding instead of the stage's own (so
+ * the content under it lines up with a boot page's too), and the "Add New"
+ * style button beside the title is as tall as the row, like a header action.
+ *
+ * The update progress screens style their own `h1` as a header (below), and on
+ * a phone core sizes these for touch, so both keep it.
+ */
+@media (min-width: 783px) {
+
+	body:not(:has(.boot-layout-container), .update-php, .admin-redesign-update-progress) #wpbody-content > .wrap {
+		margin-block-start: calc(var(--wpds-dimension-padding-lg) - var(--wpds-dimension-padding-xl));
+		margin-inline-start: calc(var(--wpds-dimension-padding-2xl) - var(--wpds-dimension-padding-xl));
+	}
+
+	body:not(:has(.boot-layout-container), .update-php, .admin-redesign-update-progress) #wpbody-content > .wrap > h1 {
+		font-size: var(--wpds-typography-font-size-xl);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		line-height: 36px;
+		margin: 0 var(--wpds-dimension-gap-sm) var(--wpds-dimension-padding-lg) 0;
+		padding: 0;
+	}
+
+	body:not(:has(.boot-layout-container), .update-php, .admin-redesign-update-progress) #wpbody-content > .wrap > h1 ~ .page-title-action {
+		line-height: 34px;
+		min-block-size: 36px;
+		top: 0;
+		vertical-align: top;
+	}
+}
+
 /* ── Dashboard ──
  * `#dashboard-widgets-wrap` bleeds its two/three-column grid to its own edges
  * with a `-8px` margin — core's gutter trick for the masonry layout, built

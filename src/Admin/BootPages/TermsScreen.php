@@ -7,6 +7,7 @@
 
 namespace AdminRedesign\Admin\BootPages;
 
+use AdminRedesign\Admin\BootPreload;
 use AdminRedesign\Constants;
 use AdminRedesign\Filters;
 use AdminRedesign\Providers\TaxonomyProvider;
@@ -51,6 +52,13 @@ class TermsScreen {
 	 * @var string
 	 */
 	private const HANDLE = self::PAGE_DIR . '-wp-admin';
+
+	/**
+	 * Page sizes the screen offers (`PER_PAGE_SIZES` in `view-url.js`).
+	 *
+	 * @var int[]
+	 */
+	private const PER_PAGE_SIZES = [ 10, 20, 50, 100 ];
 
 	/**
 	 * Window global carrying the config payload.
@@ -746,13 +754,70 @@ class TermsScreen {
 			return;
 		}
 
+		$config = $this->get_app_config();
+
 		wp_register_script( self::HANDLE . '-config', false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
 		wp_add_inline_script(
 			self::HANDLE . '-config',
-			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $this->get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
 		);
 		wp_enqueue_script( self::HANDLE . '-config' );
 
+		$first_batch = self::first_batch_path( $config );
+
+		if ( null !== $first_batch ) {
+			add_filter(
+				BootPreload::preload_filter( self::HANDLE ),
+				static fn ( $paths ): array => array_merge( is_array( $paths ) ? $paths : [], [ $first_batch ] )
+			);
+		}
+
 		$this->enqueue_extra_assets();
+	}
+
+	/**
+	 * The terms path `useTerms()` asks for first, or null when the view is searched or filtered.
+	 *
+	 * Resolved the way `viewFromSearch()` / `getDefaultView()` in `view-url.js` resolve the view and
+	 * `viewToQueryArgs()` in `use-terms.js` turns it into a request: page size and sort from the URL,
+	 * then the actor's remembered view, then the entity view configuration, then the built-in
+	 * default. A request a plugin changes through `adminRedesign.termQueryArgs` misses the preload
+	 * and is asked for as before.
+	 *
+	 * @param array<string, mixed> $config The config payload the app reads.
+	 *
+	 * @return string|null
+	 */
+	private static function first_batch_path( array $config ): ?string {
+		$search = InitialView::search();
+
+		if ( InitialView::is_narrowed( $search ) ) {
+			return null;
+		}
+
+		$remembered = InitialView::remembered( (string) ( $config['pageSlug'] ?: 'terms-' . $config['taxonomy'] ) );
+		$configured = is_array( $config['viewConfig']['default_view'] ?? null ) ? $config['viewConfig']['default_view'] : [];
+		$meta       = array_filter( (array) ( $config['meta'] ?? [] ), static fn ( $entry ): bool => is_array( $entry ) && true === ( $entry['sortable'] ?? false ) );
+		$sortable   = array_merge( [ 'name', 'slug', 'count', 'description', 'id' ], array_column( $meta, 'fieldId' ) );
+		$sort       = InitialView::remembered_sort( $remembered, $sortable );
+
+		$per_page = InitialView::pick(
+			self::PER_PAGE_SIZES,
+			(int) $config['perPageDefault'],
+			InitialView::int( $search['per_page'] ?? 0 ),
+			InitialView::int( $remembered['perPage'] ?? 0 ),
+			InitialView::int( $configured['perPage'] ?? 0 )
+		);
+
+		return add_query_arg(
+			[
+				'taxonomy' => $config['taxonomy'],
+				'page'     => InitialView::page( $search ),
+				'perPage'  => min( $per_page, (int) $config['perPageMax'] ),
+				'orderby'  => InitialView::pick( $sortable, 'name', $search['orderby'] ?? '', $sort['field'] ?? '', $configured['sort']['field'] ?? '' ),
+				'order'    => InitialView::pick( [ 'asc', 'desc' ], 'asc', $search['order'] ?? '', $sort['direction'] ?? '', $configured['sort']['direction'] ?? '' ),
+			],
+			(string) $config['restPath']
+		);
 	}
 }

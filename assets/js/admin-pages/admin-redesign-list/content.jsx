@@ -47,6 +47,7 @@ import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './vi
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
+import { loadPreviewEditor } from './lazy-preview';
 import EditPanel from './edit-panel';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
@@ -123,6 +124,15 @@ function transition(update) {
 		.startViewTransition(() => flushSync(update))
 		.finished.finally(() => root.classList.remove('is-admin-redesign-layout-switch'));
 }
+
+/**
+ * Start loading the preview canvas (the block editor and its chunk) without waiting on it.
+ *
+ * A failure is left for the canvas that needs it: it retries and shows its own fallback.
+ */
+const warmPreviews = () => {
+	loadPreviewEditor().catch(() => {});
+};
 
 const ListStage = ({ coreActions }) => {
 	const navigate = useNavigate();
@@ -323,35 +333,51 @@ const ListStage = ({ coreActions }) => {
 	const isSplitPreview = hasSplitPreview(view.type);
 
 	/*
+	 * A list that opens on the table has no block editor yet, so the first switch to the grid or
+	 * the split view used to wait for it. Load it once the table has drawn and the browser is
+	 * idle; pointing at the layout controls (`onPointerOver` below) starts it sooner.
+	 */
+	useEffect(() => {
+		if (isLoading) {
+			return undefined;
+		}
+
+		if (!window.requestIdleCallback) {
+			const timer = setTimeout(warmPreviews, 1000);
+			return () => clearTimeout(timer);
+		}
+
+		const idle = window.requestIdleCallback(warmPreviews, { timeout: 3000 });
+		return () => window.cancelIdleCallback(idle);
+	}, [isLoading]);
+
+	/*
 	 * Selection is controlled here rather than left to DataViews, because in the split view it
 	 * is not just a bulk-action tally — it is which row the preview pane is showing. The `list`
 	 * layout drives it in `single-required` mode (a plain click selects, and there is no
 	 * deselect), which is exactly the Site Editor's behaviour.
 	 */
-	const [selection, setSelection] = useState([]);
+	const [chosen, setSelection] = useState([]);
+
+	/*
+	 * A split view is never showing nothing: until a row is chosen, or once the chosen row leaves
+	 * the result set — a page change, a new filter, a search — the first row of what is on screen
+	 * is the selection. Derived during render rather than set from an effect, so the pane never
+	 * paints a "select an item" frame before it. Only in the split view, because forcing a
+	 * selection in the table would tick a bulk-action checkbox the actor never clicked.
+	 */
+	const selection = useMemo(() => {
+		if (!isSplitPreview || !items.length || items.some((item) => String(item.id) === chosen[0])) {
+			return chosen;
+		}
+
+		return [String(items[0].id)];
+	}, [isSplitPreview, items, chosen]);
 
 	const selectedItem = useMemo(
 		() => items.find((item) => String(item.id) === selection[0]),
 		[items, selection],
 	);
-
-	/*
-	 * A split view is never showing nothing: when the selected row leaves the result set —
-	 * a page change, a new filter, a search — the first row of what is now on screen takes over.
-	 * Only in the split view, because forcing a selection in the table would tick a bulk-action
-	 * checkbox the actor never clicked.
-	 */
-	useEffect(() => {
-		if (!isSplitPreview || isLoading || !items.length) {
-			return;
-		}
-
-		if (selectedItem) {
-			return;
-		}
-
-		setSelection([String(items[0].id)]);
-	}, [isSplitPreview, isLoading, items, selectedItem]);
 
 	/*
 	 * A layout that shows a field as each row's description line (the list's author) does not
@@ -516,7 +542,16 @@ const ListStage = ({ coreActions }) => {
 				{/* The split view returned early above, so this is only ever the single pane. */}
 				{!error && (
 					<div className="admin-redesign__views">
-						<div className="admin-redesign__records">{dataViews}</div>
+						<div
+							className="admin-redesign__records"
+							onPointerOver={(event) => {
+								if (event.target.closest?.('.dataviews__view-actions button[aria-haspopup]')) {
+									warmPreviews();
+								}
+							}}
+						>
+							{dataViews}
+						</div>
 					</div>
 				)}
 

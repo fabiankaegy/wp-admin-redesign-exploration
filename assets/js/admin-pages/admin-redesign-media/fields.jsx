@@ -270,6 +270,60 @@ function metaField(entry) {
 }
 
 /**
+ * The image width a thumbnail should be fetched at, as core's `config.sizes`.
+ *
+ * DataViews asks every grid tile for an image 900px wide, whatever size the grid draws its tiles
+ * at, and core's thumbnail fetches the smallest registered size at least that wide: `large`, about
+ * 200 KB, for a tile this screen draws at about 140px. So a screen of tiles was tens of megabytes of
+ * pictures shown at an eighth of their width.
+ *
+ * A tile is square and its image covers it, so a landscape image has to be wider than the tile by
+ * its aspect ratio to fill the height. Only ever smaller than what DataViews asked for: the table's
+ * and the list's small sizes stand.
+ *
+ * @param {object} item     Attachment.
+ * @param {object} config   The config DataViews gave the field, `{ sizes }`.
+ * @param {number} tileSize Widest the grid draws a tile, in CSS pixels.
+ * @returns {object} The config to render with.
+ */
+function sizeForTile(item, config, tileSize) {
+	const asked = parseInt(config?.sizes, 10);
+	const { width, height } = item?.media_details ?? {};
+	const ratio = width > 0 && height > 0 ? Math.max(1, width / height) : 1;
+	const needed = Math.ceil(tileSize * ratio * (window.devicePixelRatio || 1));
+
+	return needed < asked ? { ...config, sizes: `${needed}px` } : config;
+}
+
+/**
+ * The fields with the thumbnail fetched at the size the grid's tiles are drawn at (see
+ * `sizeForTile()`).
+ *
+ * Separate from `getFields()` because the tile size is part of the view, and the view is checked
+ * against the fields: the fields cannot wait for it.
+ *
+ * @param {Array<object>} fields   Every field the screen knows.
+ * @param {number}        tileSize Widest the grid draws a tile, in CSS pixels.
+ * @returns {Array<object>} Fields.
+ */
+export function sizeThumbnails(fields, tileSize) {
+	return fields.map((field) => {
+		if (field.id !== 'media_thumbnail' || !field.render) {
+			return field;
+		}
+
+		const Render = field.render;
+
+		return {
+			...field,
+			render: (props) => (
+				<Render {...props} config={sizeForTile(props.item, props.config, tileSize)} />
+			),
+		};
+	});
+}
+
+/**
  * Every field the screen knows.
  *
  * @param {object} options            Options.

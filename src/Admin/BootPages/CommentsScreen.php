@@ -227,6 +227,34 @@ class CommentsScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * Page 1 of `/wp/v2/comments` as `queryFromView()` in `content.jsx` asks for it: the screen
+	 * opens on the classic "All" (approved and pending), newest first, twenty to a page, narrowed
+	 * to one post when `?p=` names one.
+	 *
+	 * @return string|null
+	 */
+	protected function first_batch_path(): ?string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading a filter.
+		$post_id = isset( $_GET['p'] ) ? absint( $_GET['p'] ) : 0;
+		$post    = $post_id ? get_post( $post_id ) : null;
+
+		return add_query_arg(
+			array_filter(
+				[
+					'context'  => 'edit',
+					'page'     => 1,
+					'per_page' => 20,
+					'orderby'  => 'date_gmt',
+					'order'    => 'desc',
+					'status'   => [ 'approve', 'hold' ],
+					'post'     => $post instanceof WP_Post ? $post->ID : null,
+				]
+			),
+			'/wp/v2/comments'
+		);
+	}
+
+	/**
 	 * The payload.
 	 *
 	 * @return array<string, mixed>
