@@ -321,6 +321,15 @@
 
 		var copy = root.cloneNode(true);
 
+		// Markup that isn't the screen's own (a plugin's, moved in from the server) keeps its box and
+		// none of its content: plugin scripts find their nodes by class, and would act on a copy too.
+		var live = root.querySelectorAll('[data-boot-snapshot="skip"]');
+		copy.querySelectorAll('[data-boot-snapshot="skip"]').forEach(function (node, index) {
+			var height = live[index] ? live[index].getBoundingClientRect().height : 0;
+			node.replaceChildren();
+			node.style.minBlockSize = height + 'px';
+		});
+
 		// An iframe would load a blank document into the copy; keep its box and drop the rest.
 		copy.querySelectorAll('iframe').forEach(function (frame) {
 			var box = document.createElement('div');
