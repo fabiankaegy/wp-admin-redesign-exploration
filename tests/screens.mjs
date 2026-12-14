@@ -11,6 +11,7 @@ export const SCREENS = {
 	pages: 'admin.php?page=admin-redesign-page',
 	media: 'admin.php?page=admin-redesign-media',
 	categories: 'edit.php?page=admin-redesign-terms-category',
+	'term-edit': 'term.php?taxonomy=category&tag_ID=12',
 	comments: 'edit-comments.php',
 	users: 'users.php',
 	'user-new': 'user-new.php',
