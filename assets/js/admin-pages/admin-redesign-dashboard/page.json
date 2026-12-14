@@ -1,0 +1,6 @@
+{
+	"title": "Dashboard",
+	"capability": "read",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}
