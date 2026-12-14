@@ -205,3 +205,8 @@
 .admin-redesign-core-settings__action {
 	margin-top: var(--wpds-dimension-gap-lg, 16px);
 }
+
+/* A section that is only a link (Available Tools): the button lines up with the title. */
+.admin-redesign-core-settings__action:first-child {
+	margin-top: 0;
+}

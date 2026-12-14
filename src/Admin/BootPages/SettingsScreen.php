@@ -49,11 +49,20 @@ class SettingsScreen implements ModuleInterface {
 	public const SETTINGS_GROUP = 'admin_redesign';
 
 	/**
-	 * The core Settings screens this plugin draws as boot pages: record key => classic file.
+	 * The core screens this plugin draws in place, on their own file: record key => classic file.
 	 *
 	 * @var array<string, string>
 	 */
-	private const CORE_SETTINGS_SCREENS = [
+	private const IN_PLACE_SCREENS = [
+		Constants::SCREEN_UPDATES            => 'update-core.php',
+		Constants::SCREEN_COMMENTS           => 'edit-comments.php',
+		Constants::SCREEN_TOOLS              => 'tools.php',
+		Constants::SCREEN_EXPORT             => 'export.php',
+		Constants::SCREEN_SITE_HEALTH        => 'site-health.php',
+		Constants::SCREEN_PRIVACY_REQUESTS   => 'export-personal-data.php',
+		Constants::SCREEN_USERS              => 'users.php',
+		Constants::SCREEN_USER_NEW           => 'user-new.php',
+		Constants::SCREEN_PROFILE            => 'profile.php',
 		Constants::SCREEN_OPTIONS_GENERAL    => 'options-general.php',
 		Constants::SCREEN_OPTIONS_WRITING    => 'options-writing.php',
 		Constants::SCREEN_OPTIONS_READING    => 'options-reading.php',
@@ -279,10 +288,10 @@ class SettingsScreen implements ModuleInterface {
 			],
 		];
 
-		foreach ( self::CORE_SETTINGS_SCREENS as $key => $file ) {
+		foreach ( self::IN_PLACE_SCREENS as $key => $file ) {
 			$screens[] = [
 				'key'        => $key,
-				'label'      => self::get_core_settings_label( $key ),
+				'label'      => self::get_in_place_label( $key ),
 				'classicUrl' => admin_url( $file . '?classic=1' ),
 			];
 		}
@@ -291,14 +300,23 @@ class SettingsScreen implements ModuleInterface {
 	}
 
 	/**
-	 * Label of a core Settings screen's switch: core's own menu label.
+	 * Label of an in-place screen's switch: where it is in core's menu.
 	 *
 	 * @param string $key Settings record key.
 	 *
 	 * @return string
 	 */
-	private static function get_core_settings_label( string $key ): string {
+	private static function get_in_place_label( string $key ): string {
 		$labels = [
+			Constants::SCREEN_UPDATES            => __( 'Dashboard → Updates', 'admin-redesign-exploration' ),
+			Constants::SCREEN_COMMENTS           => __( 'Comments', 'admin-redesign-exploration' ),
+			Constants::SCREEN_TOOLS              => __( 'Tools → Available Tools', 'admin-redesign-exploration' ),
+			Constants::SCREEN_EXPORT             => __( 'Tools → Export', 'admin-redesign-exploration' ),
+			Constants::SCREEN_SITE_HEALTH        => __( 'Tools → Site Health', 'admin-redesign-exploration' ),
+			Constants::SCREEN_PRIVACY_REQUESTS   => __( 'Tools → Export and Erase Personal Data', 'admin-redesign-exploration' ),
+			Constants::SCREEN_USERS              => __( 'Users → All Users', 'admin-redesign-exploration' ),
+			Constants::SCREEN_USER_NEW           => __( 'Users → Add User', 'admin-redesign-exploration' ),
+			Constants::SCREEN_PROFILE            => __( 'Users → Profile and Edit User', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_GENERAL    => __( 'Settings → General', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_WRITING    => __( 'Settings → Writing', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_READING    => __( 'Settings → Reading', 'admin-redesign-exploration' ),

@@ -150,6 +150,7 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	 * @return void
 	 */
 	protected function register_extra(): void {
+		parent::register_extra();
 		add_action( 'rest_api_init', [ $this, 'attach_admin_email_confirmation' ] );
 	}
 

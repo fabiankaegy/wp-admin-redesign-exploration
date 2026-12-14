@@ -48,6 +48,14 @@ use AdminRedesign\Framework\ModuleInterface;
  */
 class ColorSchemes implements ModuleInterface {
 
+	/**
+	 * The surface core's boot screens are seeded with on a light scheme.
+	 *
+	 * @var string
+	 */
+	public const LIGHT_SURFACE = '#f8f8f8';
+
+
 	use Module;
 
 	/**
@@ -261,8 +269,13 @@ class ColorSchemes implements ModuleInterface {
 	}
 
 	/**
-	 * Hand a fully dark scheme's seeds to the boot screens, as `window.adminRedesignColorScheme`,
-	 * and make the page dark before anything renders.
+	 * Hand the scheme's seeds to the boot screens, as `window.adminRedesignColorScheme`, and make
+	 * a fully dark scheme dark before anything renders.
+	 *
+	 * Every scheme gets seeds, so a boot screen's theme provider is always the same element and a
+	 * scheme can change under a mounted screen (Profile applies one as it is picked). A light
+	 * scheme's are core's own light seeds, which give the same tokens as core's root provider.
+	 * The dark-only head nodes are marked, so a live switch can swap them.
 	 *
 	 * Printed early in the head: boot screens mount on `DOMContentLoaded` and read it then.
 	 *
@@ -270,23 +283,23 @@ class ColorSchemes implements ModuleInterface {
 	 */
 	public function print_dark_config(): void {
 		$scheme = self::get_current();
+		$dark   = isset( $scheme['surface'] );
 
-		if ( ! isset( $scheme['surface'] ) ) {
-			return;
+		if ( $dark ) {
+			/*
+			 * Dark from the first paint: the browser's own canvas between page loads, and
+			 * `<html>`, which core's stylesheets leave light.
+			 */
+			echo '<meta name="color-scheme" content="dark" data-admin-redesign-scheme />' . "\n";
+			printf( '<style data-admin-redesign-scheme>html{background:%s;}</style>' . "\n", esc_html( $scheme['bg'] ) );
 		}
-
-		/*
-		 * Dark from the first paint: the browser's own canvas between page loads, and
-		 * `<html>`, which core's stylesheets leave light.
-		 */
-		echo '<meta name="color-scheme" content="dark" />' . "\n";
-		printf( '<style>html{background:%s;}</style>' . "\n", esc_html( $scheme['bg'] ) );
 
 		wp_print_inline_script_tag(
 			'window.adminRedesignColorScheme = ' . wp_json_encode(
 				[
-					'primary'    => $scheme['accent'],
-					'background' => $scheme['surface'],
+					'primary'    => $scheme['accent'] ?? '#3858e9',
+					'background' => $dark ? $scheme['surface'] : self::LIGHT_SURFACE,
+					'dark'       => $dark,
 				]
 			) . ';'
 		);

@@ -223,6 +223,69 @@ class Constants {
 	public const SCREEN_OPTIONS_PRIVACY = 'options_privacy';
 
 	/**
+	 * Settings record key for Tools → Available Tools.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_TOOLS = 'tools';
+
+	/**
+	 * Settings record key for Tools → Export.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_EXPORT = 'export';
+
+	/**
+	 * Settings record key for Comments.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_COMMENTS = 'comments';
+
+	/**
+	 * Settings record key for Users → All Users.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_USERS = 'users';
+
+	/**
+	 * Settings record key for Users → Add User.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_USER_NEW = 'user_new';
+
+	/**
+	 * Settings record key for Profile, and Edit User.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PROFILE = 'profile';
+
+	/**
+	 * Settings record key for Tools → Site Health.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_SITE_HEALTH = 'site_health';
+
+	/**
+	 * Settings record key for Tools → Export Personal Data and Erase Personal Data.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PRIVACY_REQUESTS = 'privacy_requests';
+
+	/**
+	 * Settings record key for Dashboard → Updates.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_UPDATES = 'updates';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

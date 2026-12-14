@@ -1,0 +1,6 @@
+{
+	"title": "Site Health",
+	"capability": "view_site_health_checks",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}
