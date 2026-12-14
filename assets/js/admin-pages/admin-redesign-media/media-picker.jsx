@@ -426,7 +426,9 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 	/*
 	 * The selected file, even when it is not in the rows loaded: the current icon from long ago,
 	 * or the file picked before the crop step, now that Back has reset the search and the batches.
-	 * Read on its own then, so it can still be used and shown in the details.
+	 * Read on its own then, so it can still be used and shown in the details. In the view context
+	 * for an actor who cannot edit others' files: the current icon is often someone else's, and
+	 * core refuses the edit context for it.
 	 */
 	const listed = items.find((item) => String(item.id) === selection[0]);
 	const unlistedId = !listed && selection[0] ? Number(selection[0]) : 0;
@@ -440,7 +442,7 @@ const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose,
 				!!store.canUser(action, { kind: 'postType', name: 'attachment', id: unlistedId });
 			return [
 				store.getEntityRecord('postType', 'attachment', unlistedId, {
-					context: 'edit',
+					context: CONFIG.capabilities?.editOthers === false ? 'view' : 'edit',
 					_embed: 'author,wp:attached-to',
 				}) ?? null,
 				can('update'),

@@ -128,6 +128,8 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 	const side = output ? Math.round(Math.min(output.width, output.height)) : 0;
 	const isSmall = side > 0 && side < size;
 	const blocked = whyNotCroppable(attachment);
+	// Nothing to adjust when it cannot be saved; Back stays.
+	const isLocked = isSaving || !!blocked;
 
 	const save = async () => {
 		const edit = getImageEdit(state);
@@ -202,7 +204,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				icon={rotateLeft}
 				label={__('Rotate 90° counter-clockwise', 'admin-redesign-exploration')}
 				showTooltip
-				disabled={isSaving}
+				disabled={isLocked}
 				accessibleWhenDisabled
 				onClick={() => controller.snapRotate90(-1)}
 			/>
@@ -211,7 +213,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				icon={rotateRight}
 				label={__('Rotate 90° clockwise', 'admin-redesign-exploration')}
 				showTooltip
-				disabled={isSaving}
+				disabled={isLocked}
 				accessibleWhenDisabled
 				onClick={() => controller.snapRotate90(1)}
 			/>
@@ -221,7 +223,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				label={__('Flip horizontal', 'admin-redesign-exploration')}
 				showTooltip
 				isPressed={flip.horizontal}
-				disabled={isSaving}
+				disabled={isLocked}
 				accessibleWhenDisabled
 				onClick={() => controller.toggleFlip('horizontal')}
 			/>
@@ -231,7 +233,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				label={__('Flip vertical', 'admin-redesign-exploration')}
 				showTooltip
 				isPressed={flip.vertical}
-				disabled={isSaving}
+				disabled={isLocked}
 				accessibleWhenDisabled
 				onClick={() => controller.toggleFlip('vertical')}
 			/>
@@ -241,7 +243,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				icon={plus}
 				label={__('Zoom in', 'admin-redesign-exploration')}
 				showTooltip
-				disabled={isSaving || zoom >= controller.maxZoom}
+				disabled={isLocked || zoom >= controller.maxZoom}
 				accessibleWhenDisabled
 				onClick={() => zoomBy(ZOOM_FACTOR)}
 			/>
@@ -250,7 +252,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 				icon={lineSolid}
 				label={__('Zoom out', 'admin-redesign-exploration')}
 				showTooltip
-				disabled={isSaving || zoom <= controller.minZoom}
+				disabled={isLocked || zoom <= controller.minZoom}
 				accessibleWhenDisabled
 				onClick={() => zoomBy(1 / ZOOM_FACTOR)}
 			/>
@@ -267,7 +269,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 					controller={controller}
 					showGrid="interactive"
 					focusOnMount
-					disabled={isSaving}
+					disabled={isLocked}
 					onImageError={() =>
 						setError(
 							__(
@@ -300,7 +302,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 						<Button
 							variant="tertiary"
 							onClick={() => controller.reset()}
-							disabled={isSaving || !controller.isDirty}
+							disabled={isLocked || !controller.isDirty}
 							accessibleWhenDisabled
 						>
 							{__('Reset', 'admin-redesign-exploration')}
@@ -336,7 +338,7 @@ export default function SiteIconCropper({ title, attachment, size, onBack, onCro
 							variant="primary"
 							onClick={save}
 							isBusy={isSaving}
-							disabled={isSaving || !output || !!blocked}
+							disabled={isLocked || !output}
 							accessibleWhenDisabled
 						>
 							{__('Crop and use', 'admin-redesign-exploration')}

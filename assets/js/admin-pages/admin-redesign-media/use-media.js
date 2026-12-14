@@ -84,6 +84,15 @@ export function viewToQuery(view) {
 		}
 	});
 
+	/*
+	 * Only the actor's own files when they cannot edit anyone else's. Read in the edit context,
+	 * core leaves out every file the actor cannot edit but still counts it, so the list came back
+	 * empty under "Showing 0 of 280", and loading more fetched one empty batch after another.
+	 */
+	if (CONFIG.capabilities?.editOthers === false) {
+		query.author = [CONFIG.currentUserId];
+	}
+
 	/**
 	 * Filters the `/wp/v2/media` query the Media screen sends for a view.
 	 *
@@ -165,7 +174,8 @@ export default function useMedia(view, batches = 1) {
 			 * second, a common thing after a bulk upload) differently from one query to the next,
 			 * so a file can come back in two batches. Keyed twice, the grid draws it twice and
 			 * React warns. See https://core.trac.wordpress.org/ticket/44349 and
-			 * WordPress/wordpress-develop#10262.
+			 * WordPress/wordpress-develop#10262. `REST\StableMediaOrder` breaks the tie by ID on
+			 * the server; this stays for a site where something else sets the order.
 			 */
 			for (const record of page) {
 				if (!seen.has(record.id)) {

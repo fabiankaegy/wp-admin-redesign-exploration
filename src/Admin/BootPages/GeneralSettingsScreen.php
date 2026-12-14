@@ -178,14 +178,14 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	 *
 	 * The picker is the boot Media Library in a modal, so it reads the library's own
 	 * `window.adminRedesignMedia`: the kinds of file, the upload limits and the registered fields.
-	 * Same gate as core's Site Icon: only for users who can upload.
+	 * Only for users who can use the picker (see `can_pick_site_icon()`).
 	 *
 	 * @return void
 	 */
 	public function enqueue_config(): void {
 		parent::enqueue_config();
 
-		if ( ! $this->is_taking_over || ! current_user_can( MediaScreen::CAPABILITY ) ) {
+		if ( ! $this->is_taking_over || ! self::can_pick_site_icon() ) {
 			return;
 		}
 
@@ -193,6 +193,23 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 			$this->handle() . '-config',
 			'window.' . MediaScreen::CONFIG_VAR . ' = ' . wp_json_encode( MediaScreen::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
 		);
+	}
+
+	/**
+	 * Can the current user choose the Site Icon here?
+	 *
+	 * Core's Site Icon asks only for `upload_files`. The picker also reads the attachment fields
+	 * from core's `/wp/v2/entity-fields`, which asks for the attachment type's `edit_posts`; a user
+	 * without it would open a picker that can only say it is not allowed to load.
+	 *
+	 * @return bool
+	 */
+	private static function can_pick_site_icon(): bool {
+		$attachment = get_post_type_object( 'attachment' );
+
+		return current_user_can( MediaScreen::CAPABILITY )
+			&& null !== $attachment
+			&& current_user_can( $attachment->cap->edit_posts );
 	}
 
 	/**
@@ -204,7 +221,7 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	 */
 	private static function get_site_icon_config(): array {
 		return [
-			'canEdit' => current_user_can( 'upload_files' ),
+			'canEdit' => self::can_pick_site_icon(),
 			'size'    => 512,
 			'url'     => (string) get_site_icon_url( 150 ),
 		];

@@ -71,6 +71,7 @@ class PluginCore {
 		\AdminRedesign\REST\ThemeDirectoryController::class,
 		\AdminRedesign\REST\PluginsController::class,
 		\AdminRedesign\REST\SavedFilters::class,
+		\AdminRedesign\REST\StableMediaOrder::class,
 		\AdminRedesign\REST\TermsController::class,
 		\AdminRedesign\REST\ThemesController::class,
 		\AdminRedesign\TermLists::class,

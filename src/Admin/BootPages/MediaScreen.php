@@ -351,7 +351,9 @@ class MediaScreen implements ModuleInterface {
 			'meta'          => self::get_meta_entries(),
 			'upload'        => self::get_upload_settings(),
 			'capabilities'  => [
-				'upload' => current_user_can( self::CAPABILITY ),
+				'upload'     => current_user_can( self::CAPABILITY ),
+				// Without it the library lists only the actor's own files (see `viewToQuery()`).
+				'editOthers' => current_user_can( get_post_type_object( 'attachment' )->cap->edit_others_posts ),
 			],
 		];
 	}
@@ -577,17 +579,21 @@ class MediaScreen implements ModuleInterface {
 		$orderby  = InitialView::pick( self::SORTABLE, self::SORTABLE[0], $search['orderby'] ?? '', $sort['field'] ?? '' );
 		$order    = InitialView::pick( [ 'desc', 'asc' ], 'desc', $search['order'] ?? '', $sort['direction'] ?? '' );
 
-		$paths[] = add_query_arg(
-			[
-				'context'  => 'edit',
-				'_embed'   => 'author,wp:attached-to',
-				'per_page' => min( $per_page, Constants::PER_PAGE_MAX ),
-				'orderby'  => $orderby,
-				'order'    => $order,
-				'page'     => 1,
-			],
-			'/wp/v2/media'
-		);
+		$args = [
+			'context'  => 'edit',
+			'_embed'   => 'author,wp:attached-to',
+			'per_page' => min( $per_page, Constants::PER_PAGE_MAX ),
+			'orderby'  => $orderby,
+			'order'    => $order,
+			'page'     => 1,
+		];
+
+		// The same scope the app asks for (see `viewToQuery()`), or the preload is never used.
+		if ( ! current_user_can( get_post_type_object( 'attachment' )->cap->edit_others_posts ) ) {
+			$args['author'] = [ get_current_user_id() ];
+		}
+
+		$paths[] = add_query_arg( $args, '/wp/v2/media' );
 
 		return $paths;
 	}
