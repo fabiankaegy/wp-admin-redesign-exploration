@@ -37,6 +37,8 @@ export const CONFIG = {
 	// Authors as filter elements, the current user first as "Mine". Never empty for a logged-in
 	// actor, and possibly only "Mine" — see ListScreen::get_author_elements().
 	authors: Array.isArray(raw.authors) ? raw.authors : [],
+	currentUserId: typeof raw.currentUserId === 'string' ? raw.currentUserId : '',
+	statusCounts: raw.statusCounts && typeof raw.statusCounts === 'object' ? raw.statusCounts : {},
 	// Months this post type has content in, newest first, as `YYYYMM` values. Empty when the site
 	// short-circuited core's own months query — see Providers\DateProvider.
 	dates: Array.isArray(raw.dates) ? raw.dates : [],

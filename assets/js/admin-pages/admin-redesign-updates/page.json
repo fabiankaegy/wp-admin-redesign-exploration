@@ -1,0 +1,6 @@
+{
+	"title": "WordPress Updates",
+	"capability": "update_core",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

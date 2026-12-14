@@ -12,6 +12,9 @@ import './boot-layout.css';
  * @param {object} props                    Component props.
  * @param {string} props.title              Page title shown in the header.
  * @param {object} [props.subtitle]         Secondary header line (counts, status).
+ * @param {object} [props.description]      A sentence under the title saying what the page is for.
+ * @param {object} [props.navigation]       A row under the title, flush with the header's bottom
+ * edge: the list screens' views (All, Mine, each status).
  * @param {object} [props.actions]          Header content aligned to the trailing edge —
  * the list screen puts "Add new", the classic-view link, and the HeaderActions slot here.
  * @param {object} [props.footer]           Footer content, e.g. a save button.
@@ -22,7 +25,7 @@ import './boot-layout.css';
  * @param {object} props.children           Page content.
  * @returns {object} The layout element.
  */
-const AdminPageLayout = ({ title, subtitle, actions, footer, contentClassName, children }) => (
+const AdminPageLayout = ({ title, subtitle, description, navigation, actions, footer, contentClassName, children }) => (
 	<div className="admin-redesign-boot">
 		<header className="admin-redesign-boot-header">
 			<div className="admin-redesign-boot-header__titles">
@@ -32,9 +35,17 @@ const AdminPageLayout = ({ title, subtitle, actions, footer, contentClassName, c
 						{subtitle}
 					</div>
 				)}
+				{description && (
+					<p className="admin-redesign-boot-header__description">{description}</p>
+				)}
 			</div>
 			{actions && (
 				<div className="admin-redesign-boot-header__actions">{actions}</div>
+			)}
+			{navigation && (
+				<nav className="admin-redesign-boot-header__navigation" aria-label={title}>
+					{navigation}
+				</nav>
 			)}
 		</header>
 		<div

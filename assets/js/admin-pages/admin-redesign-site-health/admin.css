@@ -1,0 +1,332 @@
+/* Tools → Site Health. */
+
+.admin-redesign-site-health {
+	display: grid;
+	gap: var(--wpds-dimension-gap-2xl, 32px);
+	max-inline-size: 960px;
+}
+
+.admin-redesign-site-health p {
+	margin: 0;
+}
+
+/* ── Summary ── */
+
+.admin-redesign-site-health__summary {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	border-radius: var(--wpds-border-radius-lg, 8px);
+	display: flex;
+	gap: var(--wpds-dimension-gap-xl, 24px);
+	padding: var(--wpds-dimension-padding-2xl, 24px);
+}
+
+.admin-redesign-site-health__score {
+	block-size: 88px;
+	display: grid;
+	flex: none;
+	inline-size: 88px;
+	place-items: center;
+	position: relative;
+}
+
+.admin-redesign-site-health__ring {
+	block-size: 100%;
+	inline-size: 100%;
+	inset: 0;
+	position: absolute;
+	transform: rotate(-90deg);
+}
+
+.admin-redesign-site-health__ring circle {
+	fill: none;
+	stroke-width: 6;
+}
+
+.admin-redesign-site-health__ring-track {
+	stroke: var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+}
+
+.admin-redesign-site-health__ring-bar {
+	stroke: var(--wpds-color-stroke-surface-neutral, #ddd);
+	stroke-linecap: round;
+	transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.is-good .admin-redesign-site-health__ring-bar {
+	stroke: var(--wpds-color-stroke-surface-success-strong, #00a32a);
+}
+
+.is-improvable .admin-redesign-site-health__ring-bar {
+	stroke: var(--wpds-color-stroke-surface-warning-strong, #dba617);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-redesign-site-health__ring-bar {
+		transition: none;
+	}
+}
+
+.admin-redesign-site-health__score-value {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: 24px;
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+	position: relative;
+}
+
+.admin-redesign-site-health__score-spinner {
+	margin: 0;
+	position: relative;
+}
+
+.admin-redesign-site-health__summary-text {
+	display: grid;
+	gap: var(--wpds-dimension-gap-xs, 4px);
+}
+
+.admin-redesign-site-health__summary-label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-xl, 20px);
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+	line-height: var(--wpds-typography-line-height-sm, 1.4);
+}
+
+.admin-redesign-site-health__summary-detail,
+.admin-redesign-site-health__intro,
+.admin-redesign-site-health__group-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md, 13px);
+	line-height: var(--wpds-typography-line-height-md, 1.5);
+}
+
+.admin-redesign-site-health__counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-xs, 4px) var(--wpds-dimension-gap-lg, 16px);
+	list-style: none;
+	margin: var(--wpds-dimension-gap-sm, 8px) 0 0;
+	padding: 0;
+}
+
+.admin-redesign-site-health__counts li {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral);
+	display: flex;
+	font-size: var(--wpds-typography-font-size-md, 13px);
+	font-variant-numeric: tabular-nums;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+	margin: 0;
+}
+
+/* ── Markers ── */
+
+.admin-redesign-site-health__counts li::before,
+.admin-redesign-site-health__marker {
+	block-size: 8px;
+	border-radius: 50%;
+	content: "";
+	flex: none;
+	inline-size: 8px;
+}
+
+.admin-redesign-site-health__counts .is-critical::before,
+.admin-redesign-site-health__marker.is-critical {
+	background: var(--wpds-color-stroke-surface-error-strong, #d63638);
+}
+
+.admin-redesign-site-health__counts .is-recommended::before,
+.admin-redesign-site-health__marker.is-recommended {
+	background: var(--wpds-color-stroke-surface-warning-strong, #dba617);
+}
+
+.admin-redesign-site-health__counts .is-good::before,
+.admin-redesign-site-health__marker.is-good {
+	background: var(--wpds-color-stroke-surface-success-strong, #00a32a);
+}
+
+/* ── Groups and rows ── */
+
+.admin-redesign-site-health__group {
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-site-health__group-title {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg, 15px);
+	font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+	line-height: var(--wpds-typography-line-height-sm, 1.4);
+	margin: 0;
+}
+
+.admin-redesign-site-health__group .admin-redesign-site-health__list {
+	margin-block-start: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-site-health__list {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	border-radius: var(--wpds-border-radius-lg, 8px);
+	list-style: none;
+	margin: 0;
+	overflow: hidden;
+	padding: 0;
+}
+
+.admin-redesign-site-health__item {
+	margin: 0;
+}
+
+.admin-redesign-site-health__item + .admin-redesign-site-health__item {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+}
+
+.admin-redesign-site-health__trigger {
+	align-items: center;
+	background: none;
+	border: 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	cursor: var(--wpds-cursor-control, pointer);
+	display: flex;
+	font: inherit;
+	font-size: var(--wpds-typography-font-size-md, 13px);
+	gap: var(--wpds-dimension-gap-md, 12px);
+	inline-size: 100%;
+	padding: var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-lg, 16px);
+	text-align: start;
+}
+
+.admin-redesign-site-health__trigger:hover {
+	background: var(--wpds-color-background-surface-neutral-weak, #f6f6f6);
+}
+
+.admin-redesign-site-health__trigger:focus-visible {
+	outline: var(--wpds-border-width-focus, 2px) solid var(--wpds-color-stroke-focus, var(--wp-admin-theme-color));
+	outline-offset: -2px;
+}
+
+.admin-redesign-site-health__item-title {
+	flex: 1;
+	font-weight: 500;
+	min-inline-size: 0;
+}
+
+.admin-redesign-site-health__count {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-site-health__chevron {
+	display: flex;
+	flex: none;
+}
+
+.admin-redesign-site-health__chevron svg {
+	fill: currentColor;
+}
+
+.admin-redesign-site-health__panel {
+	color: var(--wpds-color-foreground-content-neutral);
+	display: grid;
+	font-size: var(--wpds-typography-font-size-md, 13px);
+	gap: var(--wpds-dimension-gap-md, 12px);
+	line-height: var(--wpds-typography-line-height-md, 1.5);
+	padding: 0 var(--wpds-dimension-padding-lg, 16px) var(--wpds-dimension-padding-lg, 16px) 36px;
+}
+
+.admin-redesign-site-health__panel[hidden] {
+	display: none;
+}
+
+/* Core's results are HTML: paragraphs, lists, tables, buttons. */
+.admin-redesign-site-health__description,
+.admin-redesign-site-health__actions {
+	display: grid;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-site-health__description :is(ul, ol) {
+	margin: 0 0 0 1.5em;
+}
+
+.admin-redesign-site-health__description ul {
+	list-style: disc;
+}
+
+.admin-redesign-site-health__description li {
+	margin: 0;
+}
+
+.admin-redesign-site-health__description code {
+	font-size: 12px;
+}
+
+.admin-redesign-site-health__actions {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-md, 12px);
+}
+
+.admin-redesign-site-health__passed {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+	justify-items: start;
+}
+
+.admin-redesign-site-health__passed .admin-redesign-site-health__group {
+	inline-size: 100%;
+}
+
+/* ── Info ── */
+
+.admin-redesign-site-health__search {
+	max-inline-size: 360px;
+}
+
+.admin-redesign-site-health__table {
+	border-collapse: collapse;
+	inline-size: 100%;
+	table-layout: fixed;
+}
+
+.admin-redesign-site-health__table :is(th, td) {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak, #f0f0f0);
+	overflow-wrap: anywhere;
+	padding: var(--wpds-dimension-padding-sm, 8px) var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-sm, 8px) 0;
+	text-align: start;
+	vertical-align: top;
+}
+
+.admin-redesign-site-health__table th {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-weight: 400;
+	inline-size: 35%;
+}
+
+.admin-redesign-site-health__table .components-spinner {
+	margin: 0;
+}
+
+.admin-redesign-site-health__value-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-site-health__value-list li {
+	margin: 0;
+}
+
+@media (max-width: 600px) {
+	.admin-redesign-site-health__summary {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+
+	.admin-redesign-site-health__panel {
+		padding-inline-start: var(--wpds-dimension-padding-lg, 16px);
+	}
+}

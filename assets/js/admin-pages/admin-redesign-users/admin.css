@@ -1,0 +1,30 @@
+/* Users → All Users. */
+
+.dataviews-title-field .admin-redesign-users__name,
+.admin-redesign-users__name {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	text-decoration: none;
+}
+
+.admin-redesign-users__display {
+	color: var(--wpds-color-foreground-content-neutral, #1e1e1e);
+	font-weight: var(--wpds-typography-font-weight-medium, 500);
+}
+
+.admin-redesign-users__name:hover .admin-redesign-users__display {
+	text-decoration: underline;
+}
+
+.admin-redesign-users__login {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+}
+
+.admin-redesign-users__avatar {
+	block-size: 100%;
+	border-radius: 50%;
+	inline-size: 100%;
+	object-fit: cover;
+}
