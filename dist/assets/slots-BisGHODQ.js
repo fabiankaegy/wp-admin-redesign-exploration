@@ -1,1 +1,0 @@
-function e(e={},t={}){let n=new Set([...Object.keys(e),...Object.keys(t)]);for(let r of n)if(e[r]!==t[r])return!1;return!0}var{createSlotFill:t}=window.wp.components;function n(e){let n=t(`${e}.HeaderActions`),r=t(`${e}.PageExtras`);return{HeaderActionsFill:n.Fill,HeaderActionsSlot:n.Slot,PageExtrasFill:r.Fill,PageExtrasSlot:r.Slot}}export{e as n,n as t};

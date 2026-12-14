@@ -1,0 +1,1 @@
+var{useCallback:e}=window.wp.element,{useDispatch:t}=window.wp.data,{store:n}=window.wp.notices;function r(r){let{createSuccessNotice:i,createErrorNotice:a}=t(n);return{notifySuccess:e((e,t)=>i(e,{type:`snackbar`,context:r,...t}),[i,r]),notifyError:e(e=>a(e,{type:`snackbar`,context:r,isDismissible:!0,explicitDismiss:!0}),[a,r])}}export{r as t};

@@ -1,0 +1,1 @@
+function e(e={},t={}){let n=new Set([...Object.keys(e),...Object.keys(t)]);for(let r of n)if(e[r]!==t[r])return!1;return!0}export{e as t};

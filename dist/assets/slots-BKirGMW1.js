@@ -1,0 +1,1 @@
+var{createSlotFill:e}=window.wp.components;function t(t){let n=e(`${t}.HeaderActions`),r=e(`${t}.PageExtras`);return{HeaderActionsFill:n.Fill,HeaderActionsSlot:n.Slot,PageExtrasFill:r.Fill,PageExtrasSlot:r.Slot}}export{t};

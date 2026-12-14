@@ -23,7 +23,7 @@ import { addQueryArgs, getFilename } from '@wordpress/url';
 import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
 import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
-import { useIsOpenFile } from './open-file';
+import { useIsOpenFile, useIsPickedFile } from './open-file';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -164,10 +164,18 @@ export function formatOf(item) {
  *
  * @param {object} props    Component props.
  * @param {number} props.id Attachment ID.
- * @returns {object|null} The mark, for the open file.
+ * @returns {object} The marks: open, and picked in a picker that takes several files.
  */
 function OpenMark({ id }) {
-	return useIsOpenFile(id) ? <span data-media-open="" hidden /> : null;
+	const isOpen = useIsOpenFile(id);
+	const isPicked = useIsPickedFile(id);
+
+	return (
+		<>
+			{isOpen && <span data-media-open="" hidden />}
+			{isPicked && <span data-media-picked="" hidden />}
+		</>
+	);
 }
 
 /**
@@ -213,16 +221,21 @@ function taxonomyField({ restBase, label, canAssign }) {
 		getValue: ({ item }) => (item?.[restBase] ?? []).map(String),
 		// A token is a term's ID when it was picked from the suggestions and its name when it
 		// was typed. Anything that is neither is not a term, and is dropped rather than created.
+		// Once each: typing the name of a term already there gave the same ID twice.
 		setValue: ({ value }) => ({
-			[restBase]: [].concat(value ?? []).flatMap((token) => {
-				const match = terms.find(
-					(term) =>
-						term.value === String(token) ||
-						term.label.toLowerCase() === String(token).trim().toLowerCase(),
-				);
+			[restBase]: [
+				...new Set(
+					[].concat(value ?? []).flatMap((token) => {
+						const match = terms.find(
+							(term) =>
+								term.value === String(token) ||
+								term.label.toLowerCase() === String(token).trim().toLowerCase(),
+						);
 
-				return match ? [Number(match.value)] : [];
-			}),
+						return match ? [Number(match.value)] : [];
+					}),
+				),
+			],
 		}),
 		// One request, shared by the column, the filter and the form. 100 is the route's
 		// ceiling; a taxonomy larger than that still shows and filters by its first hundred.
