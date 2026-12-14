@@ -60,6 +60,12 @@ class LegacySection {
 			return;
 		}
 
+		/*
+		 * A classic meta box opens with its title (Yoast SEO's term box does). Splitting there
+		 * would cut the box open, so the title goes before it, and the box becomes its section.
+		 */
+		$html = (string) preg_replace( '/(<div\b[^>]*\bclass=(["\'])[^"\']*\bpostbox\b[^"\']*\2[^>]*>)\s*(<h[23]\b[^>]*>.*?<\/h[23]>)/is', '$3$1', $html );
+
 		$parts = preg_split( '/(<h[23]\b[^>]*>.*?<\/h[23]>)/is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
 
 		if ( false === $parts ) {
@@ -69,7 +75,7 @@ class LegacySection {
 
 		$lead = (string) array_shift( $parts );
 
-		if ( '' !== trim( wp_strip_all_tags( $lead, true ) ) || preg_match( '/<(input|select|textarea|button)\b/i', $lead ) ) {
+		if ( '' !== trim( wp_strip_all_tags( $lead, true ) ) || self::has_controls( $lead ) ) {
 			self::render( esc_html( $fallback_title ), $fallback_intro, $lead );
 		} elseif ( '' !== trim( $lead ) ) {
 			// Markup with nothing visible in it (a script, a hidden input): keep it in the form.
@@ -88,5 +94,19 @@ class LegacySection {
 
 			self::render( $title, $intro, $content );
 		}
+	}
+
+	/**
+	 * Whether markup has a control someone can see: a hidden input alone (a nonce, a flag a
+	 * plugin carries along) is not a section's worth of fields.
+	 *
+	 * @param string $html Printed output.
+	 *
+	 * @return bool
+	 */
+	private static function has_controls( string $html ): bool {
+		$visible = (string) preg_replace( '/<input\b[^>]*\btype\s*=\s*["\']?hidden\b[^>]*>/i', '', $html );
+
+		return (bool) preg_match( '/<(input|select|textarea|button)\b/i', $visible );
 	}
 }
