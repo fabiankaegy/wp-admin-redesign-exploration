@@ -275,7 +275,8 @@ const PluginInstallStage = () => {
 					<div className="admin-redesign-directory__toolbar">
 						<DataViews.Search label={__('Search plugins', 'admin-redesign-exploration')} />
 						<SelectControl
-							__next40pxDefaultSize
+							// The height of DataViews' search field beside it.
+							size="compact"
 							__nextHasNoMarginBottom
 							hideLabelFromVision
 							label={__('Search by', 'admin-redesign-exploration')}
