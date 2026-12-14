@@ -1,5 +1,11 @@
 # admin-redesign
 
+## 0.4.2
+
+### Patch Changes
+
+- [#18](https://github.com/fabiankaegy/wp-admin-redesign-exploration/pull/18) [`4e3b5e2`](https://github.com/fabiankaegy/wp-admin-redesign-exploration/commit/4e3b5e2746788cffe086031467288742dfdfcec4) Thanks [@fabiankaegy](https://github.com/fabiankaegy)! - The split view's panels now sit on the admin frame itself (no extra inset, an 8px gap like the frame's own margin), and switching into or out of the list layout animates: the list panel morphs to and from the full screen and the preview slides in.
+
 ## 0.4.1
 
 ### Patch Changes
