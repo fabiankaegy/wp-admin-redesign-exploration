@@ -252,6 +252,66 @@
 	padding-inline-start: var(--wpds-dimension-padding-md);
 }
 
+/* ── Reviews: the directory's markup, one block per review. ── */
+
+.admin-redesign-plugin-details__prose .review + .review {
+	border-block-start: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+	margin-block-start: var(--wpds-dimension-gap-xl);
+	padding-block-start: var(--wpds-dimension-gap-xl);
+}
+
+.admin-redesign-plugin-details__prose .review-title-section {
+	align-items: center;
+	column-gap: var(--wpds-dimension-gap-md);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	row-gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-plugin-details__prose .review-title-section h4 {
+	margin: 0;
+}
+
+/* Core's stars are 20px dashicons; beside a 13px title they shout. */
+.admin-redesign-plugin-details__prose .wporg-ratings {
+	display: flex;
+}
+
+.admin-redesign-plugin-details__prose .wporg-ratings .dashicons {
+	block-size: 16px;
+	color: #dba617;
+	font-size: 16px;
+	inline-size: 16px;
+}
+
+.admin-redesign-plugin-details__prose .reviewer-info > p {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	column-gap: var(--wpds-dimension-gap-xs);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: var(--wpds-typography-font-size-sm);
+	margin: var(--wpds-dimension-gap-sm) 0 var(--wpds-dimension-gap-md);
+}
+
+/* The avatar is its own link, before the name's. */
+.admin-redesign-plugin-details__prose .reviewer-info a:has(> .avatar) {
+	display: flex;
+}
+
+.admin-redesign-plugin-details__prose .reviewer-info .avatar {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	block-size: 24px;
+	border-radius: 50%;
+	inline-size: 24px;
+	object-fit: cover;
+}
+
+.admin-redesign-plugin-details__prose .review-body > :last-child {
+	margin-block-end: 0;
+}
+
 /* A screenshot and its caption, and a review and its stars, are the directory's own lists. */
 .admin-redesign-plugin-details__prose ol:has(> li > a > img),
 .admin-redesign-plugin-details__prose ol:has(> li > img) {

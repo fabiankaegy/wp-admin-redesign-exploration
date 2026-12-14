@@ -550,6 +550,12 @@ class PluginDirectoryController implements ModuleInterface {
 		foreach ( $sections as $id => $content ) {
 			$content = trim( wp_kses( (string) $content, self::SECTION_TAGS ) );
 
+			if ( 'reviews' === $id ) {
+				// The directory sends 16px avatars, drawn for a denser page. Ask Gravatar for one
+				// that holds up at 24px on a high-density screen.
+				$content = (string) preg_replace( '~(gravatar\.com/avatar/[^"\'\s]*?[?;&]s=)16\b~', '${1}96', $content );
+			}
+
 			if ( '' === $content || ( 'reviews' === $id && ! $has_ratings ) ) {
 				continue;
 			}
