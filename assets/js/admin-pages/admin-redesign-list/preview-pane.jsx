@@ -28,6 +28,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useMemo, useRef } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
+import { useResizeObserver } from '@wordpress/compose';
 import { useEntityRecord } from '@wordpress/core-data';
 
 import { CONFIG } from './config';
@@ -121,6 +122,13 @@ const PreviewPane = ({ item }) => {
 	// The canvas reveals its first preview once, finished, rather than as it draws.
 	const [frameRef, frame] = useFrameSettled();
 
+	/*
+	 * The canvas's visible height, which the preview draws at least as tall as: a short page's
+	 * theme background then fills the pane, the way the editor canvas does, instead of stopping
+	 * partway down. `BlockPreview` scales it into the iframe's own coordinates.
+	 */
+	const [canvasSizeListener, { height: canvasHeight }] = useResizeObserver();
+
 	// The canvas scrolls and outlives the selection, so a new row starts back at its top.
 	const canvasRef = useRef(null);
 
@@ -136,18 +144,13 @@ const PreviewPane = ({ item }) => {
 		);
 	}
 
-	const loading = (
-		<div className="admin-redesign__preview-loading" aria-hidden="true">
-			<Spinner />
-		</div>
-	);
-
 	const title = renderedTitle(settledItem ?? item) || __('(no title)', 'admin-redesign-exploration');
 	const editUrl = (settledItem ?? item)?.editUrl;
 
 	return (
 		<div className="admin-redesign__preview">
 			<div className="admin-redesign__preview-canvas" ref={canvasRef}>
+				{canvasSizeListener}
 				{/*
 				 * The canvas is the scroller; this is the document inside it. The overlay link
 				 * is positioned against the document rather than the canvas, so it covers the
@@ -155,19 +158,23 @@ const PreviewPane = ({ item }) => {
 				 */}
 				<div className="admin-redesign__preview-document">
 					<div ref={frameRef} className="admin-redesign__preview-frame" data-preview-frame={frame}>
-						{shown ? (
+						{shown && (
 							<LazyPaneCanvas
 								post={shown.post}
 								template={shown.template ?? undefined}
-								fallback={loading}
+								minHeight={canvasHeight}
+								fallback={null}
 							/>
-						) : (
-							loading
 						)}
 					</div>
 
-					{'settling' === frame && (
-						<div className="admin-redesign__preview-loading is-over-frame" aria-hidden="true">
+					{/*
+					 * One spinner for the whole first load: no record yet, the editor loading, the
+					 * iframe drawing. It stays mounted from the first until the preview is revealed,
+					 * so its show-delay runs once instead of restarting with each phase.
+					 */}
+					{'settled' !== frame && (
+						<div className="admin-redesign__preview-loading" aria-hidden="true">
 							<Spinner />
 						</div>
 					)}

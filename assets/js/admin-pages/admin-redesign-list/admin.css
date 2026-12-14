@@ -166,14 +166,24 @@
 
 /* Loading and placeholder states ----------------------------------------- */
 
-/* The spinner waits 150ms before it fades in, so a record that resolves fast never flashes one. */
+/* The spinner waits 150ms before it fades in, so a record that resolves fast never flashes one.
+ * It sits over the frame rather than in the flow: a hidden iframe still has its height, so this
+ * covers the canvas's visible area instead of following the page down. */
 .admin-redesign__preview-loading {
 	align-items: center;
 	animation: admin-redesign-delayed-fade-in 150ms cubic-bezier(0.32, 0.72, 0, 1) 150ms both;
+	block-size: 100%;
 	display: flex;
-	flex: 1;
+	inset-block-start: 0;
+	inset-inline: 0;
 	justify-content: center;
-	min-block-size: 200px;
+	max-block-size: calc(100dvh - 64px);
+	position: absolute;
+}
+
+/* An item with nothing to draw says so; the message replaces the spinner. */
+.admin-redesign__preview-document:has(.admin-redesign__preview-placeholder) .admin-redesign__preview-loading {
+	display: none;
 }
 
 @keyframes admin-redesign-delayed-fade-in {
@@ -203,16 +213,6 @@
 /* The pane's frame wrapper only names the region the hook watches; it adds no box of its own. */
 .admin-redesign__preview-frame {
 	display: contents;
-}
-
-/* While the iframe is hidden it still has its height, so the spinner covers the canvas's
- * visible area instead of following it in the flow. */
-.admin-redesign__preview-loading.is-over-frame {
-	block-size: 100%;
-	inset-block-start: 0;
-	inset-inline: 0;
-	max-block-size: calc(100dvh - 64px);
-	position: absolute;
 }
 
 .admin-redesign__preview-placeholder {

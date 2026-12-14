@@ -14,10 +14,32 @@ import { __ } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { EditorProvider } from '@wordpress/editor';
 import { BlockPreview } from '@wordpress/block-editor';
-import { useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
+import { getBlockBindingsSource, registerBlockBindingsSource } from '@wordpress/blocks';
+import { store as coreStore, useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
 
 import { CONFIG } from './config';
 import { getPreviewSettings, Placeholder } from './preview-shared';
+
+/*
+ * Post Date reads its date through a block binding (`core/post-data`), and with no source by that
+ * name it falls back to `new Date()`: every date in the canvas, the related posts' "a second ago"
+ * included, would read now. The editor's sources are registered by the post and site editors'
+ * own bootstraps through a private API, so on this screen nobody registers them. This is that
+ * source's read half — a preview never writes — keyed on the same block context.
+ */
+if (!getBlockBindingsSource('core/post-data')) {
+	registerBlockBindingsSource({
+		name: 'core/post-data',
+		label: __('Post Data', 'admin-redesign-exploration'),
+		getValues: ({ select, context, bindings }) => {
+			const record = select(coreStore).getEditedEntityRecord('postType', context?.postType, context?.postId);
+
+			return Object.fromEntries(
+				Object.entries(bindings).map(([attribute, { args }]) => [attribute, record?.[args?.field]]),
+			);
+		},
+	});
+}
 
 /**
  * The width `BlockPreview` renders a card's blocks at before scaling the result down to the card:
@@ -32,12 +54,13 @@ const CARD_VIEWPORT_WIDTH = 1200;
  * Both hooks are called unconditionally with a possibly-undefined id, which is what core's own
  * `PostPreviewContainer` does: `useEntityBlockEditor` tolerates it and returns an empty list.
  *
- * @param {object} props            Component props.
- * @param {object} props.post       The post record.
- * @param {object} [props.template] The `wp_template` record rendering it, if any.
+ * @param {object} props             Component props.
+ * @param {object} props.post        The post record.
+ * @param {object} [props.template]  The `wp_template` record rendering it, if any.
+ * @param {number} [props.minHeight] The least height to draw at, in the pane's pixels.
  * @returns {object} The canvas.
  */
-const PreviewBlocks = ({ post, template }) => {
+const PreviewBlocks = ({ post, template, minHeight }) => {
 	const [postBlocks] = useEntityBlockEditor('postType', post.type, { id: post.id });
 	const [templateBlocks] = useEntityBlockEditor('postType', template?.type, {
 		id: template?.id,
@@ -51,7 +74,7 @@ const PreviewBlocks = ({ post, template }) => {
 
 	return (
 		<BlockPreview.Async>
-			<BlockPreview blocks={blocks} />
+			<BlockPreview blocks={blocks} minHeight={minHeight} />
 		</BlockPreview.Async>
 	);
 };
@@ -59,14 +82,15 @@ const PreviewBlocks = ({ post, template }) => {
 /**
  * The split view's canvas, editor included.
  *
- * @param {object} props            Component props.
- * @param {object} props.post       The post record.
- * @param {object} [props.template] The `wp_template` record rendering it, if any.
+ * @param {object} props             Component props.
+ * @param {object} props.post        The post record.
+ * @param {object} [props.template]  The `wp_template` record rendering it, if any.
+ * @param {number} [props.minHeight] The least height to draw at, in the pane's pixels.
  * @returns {object} The canvas.
  */
-export const PaneCanvas = ({ post, template }) => (
+export const PaneCanvas = ({ post, template, minHeight }) => (
 	<EditorProvider post={post} settings={getPreviewSettings()} __unstableTemplate={template}>
-		<PreviewBlocks post={post} template={template} />
+		<PreviewBlocks post={post} template={template} minHeight={minHeight} />
 	</EditorProvider>
 );
 
