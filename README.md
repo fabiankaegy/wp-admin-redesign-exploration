@@ -38,7 +38,7 @@ Or download a tagged version's zip from [Releases](https://github.com/fabiankaeg
 - **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` finally has a way back to the list you came from.
 - **Registered Meta Becomes Real Columns.** A post type's own labelled `register_post_meta` keys, and a taxonomy's own `register_term_meta` keys, become columns, numeric sorts, enum filters and capability-gated inline edits, from one shared derivation. Colours draw as swatches, attachment IDs as images, and on a post list one of those images is promotable to the grid's large card treatment.
 - **Built On WordPress 7.2's Entity Config.** Post lists read core records from `/wp/v2`, and their fields and actions come from core's entity fields and actions registries, so core's own cells and actions (trash, restore, rename, revisions) are used, and a field or action another plugin registers shows up with no code. The view configuration is core's too.
-- **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and eleven more cover discovery, legacy columns, block assets and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
+- **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and twelve more cover discovery, legacy columns, block assets, preview loading and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
 - **Saved Filters Per Editor.** Named filter sets stored in user meta, capped and operator-validated server-side, applied, renamed, updated, and deleted from the list header.
 - **Never A Dead End.** `?classic=1` always returns the classic table, a per-post-type and per-taxonomy toggle turns any screen off, and a WordPress build without the boot script module cleanly no-ops.
 
@@ -266,6 +266,7 @@ A field (or action) registered for the post type with WordPress 7.2's `wp_regist
 | `admin_redesign_legacy_columns` | `$enabled, $post_type` | Turn off classic column translation for post lists. |
 | `admin_redesign_term_legacy_columns` | `$enabled, $taxonomy` | Turn off classic column translation for term screens. |
 | `admin_redesign_load_all_block_assets` | `$load` | Stop loading every block's editor script in the split-view preview. |
+| `admin_redesign_list_eager_editor_stack` | `$eager, $layout, $post_type` | Whether a list loads the block editor's preview assets on page load. By default only a list that opens on a layout with a preview does. |
 | `admin_redesign_classic_chrome` | `$enabled` | Turn off the frame the plugin gives classic admin screens. |
 | `admin_redesign_chrome_skin` | `$enabled` | Keep core's toolbar and admin menu instead of the design-system restyle. |
 | `admin_redesign_version_badge` | `$enabled` | Turn off the floating version badge that replaces the hidden admin footer. |
@@ -1973,11 +1974,22 @@ what makes the preview show the header, footer and everything else the reader wi
 - Selection changes are debounced 150ms, so arrowing through the list doesn't parse a document per
   keypress. Below a ~960px *container* width the preview stands down and the list goes full-width.
 
-Two things the screen has to do to make this work, both in `ListScreen`:
+What the screen does to make this work, all in `ListScreen`:
 
-- `previewSettings` in the config payload is `get_block_editor_settings()` trimmed to `styles`,
-  `__experimentalFeatures` and `__unstableResolvedAssets` — the three keys that carry the visual
-  result, rather than the whole payload on a list screen.
+- **The preview's assets load only when a view needs them.** A list that opens on the table loads
+  no block library, no block editor assets and no preview settings. The first time the view
+  switches to the grid or the split view, `editor-stack.js` fetches the same screen with
+  `?admin_redesign_editor=1`, which renders it with those assets enqueued, and adds the scripts and
+  styles the page doesn't have yet, in the order the server printed them. Only then does the list
+  import `preview-editor.jsx`, the chunk that parses and renders blocks. A list that *opens* on the
+  grid or the split view (from the URL, the actor's remembered layout or the site's default view)
+  enqueues them on page load as before. `admin_redesign_list_eager_editor_stack` overrides the
+  choice. `wp-editor` and `wp-block-editor` are on every boot page regardless, because core's boot
+  renders from them.
+- The preview settings (`window.adminRedesignListPreviewSettings`, printed with those assets) are
+  `get_block_editor_settings()` trimmed to `styles`, `__experimentalFeatures` and
+  `__unstableResolvedAssets`: the three keys that carry the visual result, rather than the whole
+  payload on a list screen.
 - **Core blocks are registered explicitly.** Depending on `wp-block-library` only *defines* the
   block types — `wp.blockLibrary.registerCoreBlocks()` is a function every editor screen calls from
   its own bootstrap, and nothing calls it for you. With an empty registry `parse()` returns `[]` for

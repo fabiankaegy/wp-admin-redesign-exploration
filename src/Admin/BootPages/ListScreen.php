@@ -7,6 +7,7 @@
 
 namespace AdminRedesign\Admin\BootPages;
 
+use AdminRedesign\Admin\BootPreload;
 use AdminRedesign\Constants;
 use AdminRedesign\Filters;
 use AdminRedesign\Providers\MetaProvider;
@@ -54,6 +55,25 @@ class ListScreen {
 	 * @var string
 	 */
 	public const CONFIG_VAR = 'adminRedesignList';
+
+	/**
+	 * Window global carrying the preview canvas's block-editor settings, printed only alongside
+	 * the editor stack (see `enqueue_editor_stack()`), so a table never pays for computing them.
+	 *
+	 * @var string
+	 */
+	public const PREVIEW_SETTINGS_VAR = 'adminRedesignListPreviewSettings';
+
+	/**
+	 * Query arg that asks for the editor stack on this request whatever the layout.
+	 *
+	 * The client fetches its own URL with it when a view first needs a preview and the page did
+	 * not load the stack, then adds the scripts and styles that response has and the page lacks
+	 * (`assets/js/admin-pages/admin-redesign-list/editor-stack.js`).
+	 *
+	 * @var string
+	 */
+	public const EDITOR_STACK_ARG = 'admin_redesign_editor';
 
 	/**
 	 * The most authors embedded in the config payload.
@@ -348,7 +368,6 @@ class ListScreen {
 			 */
 			'frontPageId'          => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0,
 			'postsPageId'          => (int) get_option( 'page_for_posts' ),
-			'previewSettings'      => self::get_preview_settings(),
 			'capabilities'         => [
 				'edit'   => current_user_can( self::get_capability( $post_type ) ),
 				'delete' => $post_type_object instanceof WP_Post_Type
@@ -391,8 +410,10 @@ class ListScreen {
 	}
 
 	/**
-	 * Register the block types in JavaScript so the preview canvas can render them.
+	 * Load what a preview canvas needs: the block editor, the registered blocks and their editor
+	 * assets, and the canvas's settings. Only on a request that previews (`wants_editor_stack()`).
 	 *
+	 * It registers the block types in JavaScript too, so the canvas can render them.
 	 * Enqueuing `wp-block-library` is NOT enough, and the failure is silent. The handle only
 	 * DEFINES the block types — `wp.blockLibrary.registerCoreBlocks` is a function nobody calls
 	 * unless the screen calls it, because every screen that normally wants it (the post editor,
@@ -415,17 +436,24 @@ class ListScreen {
 	 *
 	 * @return void
 	 */
-	private function enqueue_extra_assets(): void {
-		$this->enqueue_media_frame();
-
-		// The same probe `get_preview_settings()` makes, rather than building the whole config
-		// payload again just to read one key out of it — that would run
-		// `get_block_editor_settings()` a second time on every list screen.
+	private function enqueue_editor_stack(): void {
 		if ( ! function_exists( 'get_block_editor_settings' ) || ! class_exists( 'WP_Block_Editor_Context' ) ) {
 			return;
 		}
 
 		wp_enqueue_script( 'wp-block-library' );
+
+		/*
+		 * The canvas's settings ride with the stack rather than in the config payload, so a list
+		 * that never previews never runs `get_block_editor_settings()`. Their own handle, so a
+		 * page that fetches the stack later picks them up with it.
+		 */
+		wp_register_script( self::HANDLE . '-preview-settings', false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
+		wp_add_inline_script(
+			self::HANDLE . '-preview-settings',
+			'window.' . self::PREVIEW_SETTINGS_VAR . ' = ' . wp_json_encode( self::get_preview_settings(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+		);
+		wp_enqueue_script( self::HANDLE . '-preview-settings' );
 
 		/*
 		 * Guarded on `core/paragraph` rather than on a flag of our own: any other screen or
@@ -914,6 +942,112 @@ class ListScreen {
 		);
 		wp_enqueue_script( self::HANDLE . '-config' );
 
-		$this->enqueue_extra_assets();
+		$this->add_rest_preloads();
+		$this->enqueue_media_frame();
+
+		if ( $this->wants_editor_stack() ) {
+			$this->enqueue_editor_stack();
+			return;
+		}
+
+		/*
+		 * A table draws no preview, so it stops here. `wp-editor` and `wp-block-editor` stay
+		 * (core's boot renders `UnsavedChangesWarning` and the save panel from them), but the
+		 * rest of a preview's cost waits until a view needs one: the core block library and its
+		 * registration, `enqueue_block_editor_assets` (every block's editor script and style,
+		 * `wp-format-library`, `wp-block-directory`, every plugin's editor bundle) and
+		 * `get_block_editor_settings()` on the server.
+		 */
 	}
+
+	/**
+	 * Preload what the list asks for before its first row: the post type's registered fields and
+	 * actions (the stage renders once they are in), and the post type collection core-data
+	 * resolves before it can build the records URL. Each is a REST round trip otherwise, one
+	 * after the other.
+	 *
+	 * @return void
+	 */
+	private function add_rest_preloads(): void {
+		$post_type = $this->get_post_type();
+
+		add_filter(
+			BootPreload::preload_filter( self::HANDLE ),
+			static function ( $paths ) use ( $post_type ): array {
+				$paths   = is_array( $paths ) ? $paths : [];
+				$paths[] = '/wp/v2/entity-fields?kind=postType&name=' . $post_type;
+				$paths[] = '/wp/v2/entity-actions?kind=postType&name=' . $post_type;
+				$paths[] = '/wp/v2/types?context=view';
+
+				return $paths;
+			}
+		);
+	}
+
+	/**
+	 * Whether this request loads the editor stack up front: when the view the list opens on
+	 * draws a preview, or when the client asked for it (`EDITOR_STACK_ARG`).
+	 *
+	 * @return bool
+	 */
+	private function wants_editor_stack(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which assets to print.
+		if ( isset( $_GET[ self::EDITOR_STACK_ARG ] ) ) {
+			return true;
+		}
+
+		/**
+		 * Filters whether a list screen loads the block editor on page load.
+		 *
+		 * By default only a list that opens on a layout with a preview (anything but the table)
+		 * does; a table loads it the first time the view switches to one.
+		 *
+		 * @param bool   $eager     Whether to load it on page load.
+		 * @param string $layout    The layout the list opens on.
+		 * @param string $post_type Post type.
+		 */
+		return (bool) apply_filters( 'admin_redesign_list_eager_editor_stack', 'table' !== $this->initial_layout(), $this->initial_layout(), $this->get_post_type() );
+	}
+
+	/**
+	 * The layout the list opens on, resolved the way the client resolves it
+	 * (`viewFromSearch()` / `getDefaultView()` in `view-url.js`): the URL's `layout`, then the
+	 * actor's remembered layout, then the site's configured default, then the table.
+	 *
+	 * Erring towards "not the table" only costs the old behavior, so an unknown value counts.
+	 *
+	 * @return string
+	 */
+	private function initial_layout(): string {
+		global $wpdb;
+
+		// Router search params live inside boot's `p` query arg: `p=/?layout=grid&paged=2`.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading the requested view.
+		$route = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '';
+		$query = (string) wp_parse_url( $route, PHP_URL_QUERY );
+		parse_str( $query, $search );
+
+		if ( ! empty( $search['layout'] ) && is_string( $search['layout'] ) ) {
+			return sanitize_key( $search['layout'] );
+		}
+
+		// `@wordpress/preferences` stores every scope in one user meta row; the key is the JS
+		// side's `PREFERENCE_KEY`.
+		$preferences = get_user_meta( get_current_user_id(), $wpdb->get_blog_prefix() . 'persisted_preferences', true );
+		$remembered  = is_array( $preferences ) ? ( $preferences['admin-redesign/dataviews'][ $this->get_page_slug() . ':2' ]['type'] ?? null ) : null;
+
+		if ( is_string( $remembered ) && '' !== $remembered ) {
+			return sanitize_key( $remembered );
+		}
+
+		// A configured `list` opens as the table; see `getViewConfig()`.
+		$configured = self::get_view_config( $this->get_post_type() )['default_view']['type'] ?? null;
+
+		if ( is_string( $configured ) && '' !== $configured && 'list' !== $configured ) {
+			return sanitize_key( $configured );
+		}
+
+		return 'table';
+	}
+
 }

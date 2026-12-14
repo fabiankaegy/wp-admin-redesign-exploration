@@ -28,14 +28,13 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useMemo, useRef } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
-import { EditorProvider } from '@wordpress/editor';
-import { BlockPreview } from '@wordpress/block-editor';
-import { useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
+import { useEntityRecord } from '@wordpress/core-data';
 
 import { CONFIG } from './config';
 import { renderedTitle } from './fields';
 import useTemplateId from './use-template-id';
-import { PREVIEW_SETTINGS, Placeholder } from './preview-shared';
+import { Placeholder } from './preview-shared';
+import { LazyPaneCanvas } from './lazy-preview';
 
 /**
  * How long a selection has to settle before the canvas re-renders.
@@ -44,36 +43,6 @@ import { PREVIEW_SETTINGS, Placeholder } from './preview-shared';
  * the threshold where a deliberate click feels delayed and well above a key-repeat interval.
  */
 const SELECTION_DEBOUNCE_MS = 150;
-
-/**
- * The canvas itself: the template's blocks when there is a template, the post's own otherwise.
- *
- * Both hooks are called unconditionally with a possibly-undefined id, which is what core's own
- * `PostPreviewContainer` does — `useEntityBlockEditor` tolerates it and returns an empty list.
- *
- * @param {object} props            Component props.
- * @param {object} props.post       The post record.
- * @param {object} [props.template] The `wp_template` record rendering it, if any.
- * @returns {object} The canvas.
- */
-const PreviewCanvas = ({ post, template }) => {
-	const [postBlocks] = useEntityBlockEditor('postType', post.type, { id: post.id });
-	const [templateBlocks] = useEntityBlockEditor('postType', template?.type, {
-		id: template?.id,
-	});
-
-	const blocks = template && templateBlocks?.length ? templateBlocks : postBlocks;
-
-	if (!blocks?.length) {
-		return <Placeholder>{__('This item has no content to preview.', 'admin-redesign-exploration')}</Placeholder>;
-	}
-
-	return (
-		<BlockPreview.Async>
-			<BlockPreview blocks={blocks} />
-		</BlockPreview.Async>
-	);
-};
 
 /**
  * Preview canvas for one row.
@@ -144,6 +113,12 @@ const PreviewPane = ({ item }) => {
 		);
 	}
 
+	const loading = (
+		<div className="admin-redesign__preview-loading" aria-hidden="true">
+			<Spinner />
+		</div>
+	);
+
 	const title = renderedTitle(settledItem ?? item) || __('(no title)', 'admin-redesign-exploration');
 	const editUrl = (settledItem ?? item)?.editUrl;
 
@@ -157,17 +132,9 @@ const PreviewPane = ({ item }) => {
 				 */}
 				<div className="admin-redesign__preview-document">
 					{!hasResolved || !post ? (
-						<div className="admin-redesign__preview-loading" aria-hidden="true">
-							<Spinner />
-						</div>
+						loading
 					) : (
-						<EditorProvider
-							post={post}
-							settings={PREVIEW_SETTINGS}
-							__unstableTemplate={template}
-						>
-							<PreviewCanvas post={post} template={template} />
-						</EditorProvider>
+						<LazyPaneCanvas post={post} template={template} fallback={loading} />
 					)}
 
 					{/*
