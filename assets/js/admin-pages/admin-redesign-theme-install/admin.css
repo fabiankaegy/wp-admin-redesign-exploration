@@ -1,0 +1,204 @@
+/**
+ * Appearance → Add Theme: the screenshot grid, the Feature Filter and the
+ * details drawer. The page column, the search row, the action button and the
+ * upload dialog are shared with Add Plugins (admin-shared/directory).
+ */
+
+/* ── Grid ── */
+
+.admin-redesign-theme-install__grid {
+	display: grid;
+	gap: var(--wpds-dimension-gap-xl);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-theme-install__card {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	overflow: hidden;
+	position: relative;
+	transition: border-color var(--wpds-motion-duration-xs, 100ms) ease-out;
+}
+
+@media (hover: hover) {
+	.admin-redesign-theme-install__card:not(.is-skeleton):hover {
+		border-color: var(--wpds-color-stroke-surface-neutral);
+	}
+}
+
+.admin-redesign-theme-install__card:has(.admin-redesign-theme-install__name button:focus-visible) {
+	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+	outline-offset: 1px;
+}
+
+/* A theme's screenshot is 4:3 by the directory's own rule (1200×900). */
+.admin-redesign-theme-install__screenshot,
+.admin-redesign-theme-details__screenshot {
+	aspect-ratio: 4 / 3;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	position: relative;
+}
+
+.admin-redesign-theme-install__screenshot {
+	border-block-end: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+:is(.admin-redesign-theme-install__screenshot, .admin-redesign-theme-details__screenshot) .admin-redesign-screen__media {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+
+.admin-redesign-theme-install__badge {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border-radius: var(--wpds-border-radius-sm);
+	/* Many screenshots are white; the ring keeps the badge a badge on them. */
+	box-shadow: 0 0 0 var(--wpds-border-width-xs, 1px) var(--wpds-color-stroke-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	inset-block-start: var(--wpds-dimension-padding-sm);
+	inset-inline-start: var(--wpds-dimension-padding-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+	padding: 2px var(--wpds-dimension-padding-xs);
+	position: absolute;
+}
+
+.admin-redesign-theme-install__card-body {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+	min-block-size: 40px;
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-theme-install__heading {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.admin-redesign-theme-install__name {
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+}
+
+.admin-redesign-theme-install__name button {
+	background: none;
+	border: 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	cursor: var(--wpds-cursor-control, pointer);
+	display: block;
+	font: inherit;
+	max-inline-size: 100%;
+	overflow: hidden;
+	padding: 0;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The name's button covers the card, so the whole card opens the details. */
+.admin-redesign-theme-install__name button::after {
+	content: "";
+	inset: 0;
+	position: absolute;
+}
+
+.admin-redesign-theme-install__name button:focus-visible {
+	outline: none;
+}
+
+.admin-redesign-theme-install__author {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+	margin: 2px 0 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-theme-install__card > .admin-redesign-directory__caveat {
+	padding: 0 var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-md);
+}
+
+/* ── Feature Filter ── */
+
+.admin-redesign-theme-install__features {
+	inline-size: min(560px, 80vw);
+	padding: var(--wpds-dimension-padding-sm);
+}
+
+.admin-redesign-theme-install__feature-groups {
+	display: grid;
+	gap: var(--wpds-dimension-gap-xl);
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.admin-redesign-theme-install__feature-groups fieldset {
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	margin: 0;
+	min-inline-size: 0;
+	padding: 0;
+}
+
+.admin-redesign-theme-install__feature-groups legend {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: 11px;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	margin-block-end: var(--wpds-dimension-gap-sm);
+	padding: 0;
+	text-transform: uppercase;
+}
+
+.admin-redesign-theme-install__features-footer {
+	border-block-start: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	justify-content: flex-end;
+	margin-block-start: var(--wpds-dimension-gap-lg);
+	padding-block-start: var(--wpds-dimension-padding-sm);
+}
+
+/* ── Details drawer ── */
+
+.admin-redesign-theme-details__screenshot {
+	border: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-md);
+	overflow: hidden;
+}
+
+.admin-redesign-theme-details__author {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+	margin: 0;
+}
+
+.admin-redesign-theme-details__description {
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md, 1.6);
+	margin: 0;
+	max-inline-size: 70ch;
+	white-space: pre-line;
+}
+
+.admin-redesign-theme-details__actions {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+}

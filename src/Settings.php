@@ -75,6 +75,8 @@ class Settings {
 		Constants::SCREEN_PRIVACY_REQUESTS,
 		Constants::SCREEN_UPDATES,
 		Constants::SCREEN_DASHBOARD,
+		Constants::SCREEN_PLUGIN_INSTALL,
+		Constants::SCREEN_THEME_INSTALL,
 	];
 
 	/**
