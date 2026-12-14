@@ -16,6 +16,7 @@
 
 namespace AdminRedesign\Admin\BootPages;
 
+use AdminRedesign\Admin\BootPreload;
 use AdminRedesign\Admin\SubmenuRewriter;
 use AdminRedesign\Constants;
 use AdminRedesign\Settings;
@@ -124,6 +125,7 @@ class MediaScreen implements ModuleInterface {
 		add_filter( self::HANDLE . '_is_current_page', [ $this, 'is_current_page' ], 10, 2 );
 		add_filter( self::HANDLE . '_style_dependencies', [ $this, 'filter_style_dependencies' ] );
 		add_action( self::HANDLE . '_init', [ $this, 'enqueue_config' ] );
+		add_filter( BootPreload::preload_filter( self::HANDLE ), [ $this, 'preload_first_batch' ] );
 	}
 
 	/**
@@ -515,6 +517,104 @@ class MediaScreen implements ModuleInterface {
 	 */
 	public function filter_style_dependencies( array $handles ): array {
 		return array_values( array_diff( $handles, [ 'wp-editor', 'wp-dataviews', 'wp-edit-post', 'wp-edit-site', 'wp-block-editor' ] ) );
+	}
+
+	/**
+	 * Router search params that narrow the library. A view with any of them is not preloaded.
+	 *
+	 * @var string[]
+	 */
+	private const NARROWING_PARAMS = [ 's', 'kind', 'attached', 'author', 'author_exclude', 'after', 'before', 'modified_after', 'modified_before' ];
+
+	/**
+	 * Page sizes the screen offers (`PER_PAGE_SIZES` in `view-url.js`), the default first.
+	 *
+	 * @var int[]
+	 */
+	private const PER_PAGE_SIZES = [ 48, 24, 96 ];
+
+	/**
+	 * Fields `/wp/v2/media` can order by (`SORTABLE` in `view-url.js`), the default first.
+	 *
+	 * @var string[]
+	 */
+	private const SORTABLE = [ 'date', 'title', 'modified', 'author' ];
+
+	/**
+	 * Preload the library's first batch, so the first tiles do not wait for a request of their own.
+	 *
+	 * It was the last REST round trip before anything showed, and the only one left after the
+	 * fields, actions and post types were preloaded. The path has to be the one core-data asks for,
+	 * so this resolves the view the way `viewFromSearch()` and `viewToQuery()` in the app do: the
+	 * URL's page size and sort, then the actor's remembered ones, then the defaults. apiFetch sorts
+	 * a path's query args before it compares them, so their order here does not matter.
+	 *
+	 * Only the plain library is preloaded. A search or a filter is a smaller, rarer view, and a
+	 * miss costs nothing but the work done here: the app asks the server as it would have. A
+	 * plugin that changes the query through `adminRedesign.mediaQuery` misses the same way.
+	 *
+	 * @param array $paths Paths the page preloads.
+	 *
+	 * @return array
+	 */
+	public function preload_first_batch( $paths ): array {
+		global $wpdb;
+
+		$paths = is_array( $paths ) ? $paths : [];
+
+		// Router search params live inside boot's `p` query arg: `p=/?orderby=title`.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading the requested view.
+		$route = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '';
+		parse_str( (string) wp_parse_url( $route, PHP_URL_QUERY ), $search );
+
+		foreach ( $search as $param => $value ) {
+			if ( in_array( $param, self::NARROWING_PARAMS, true ) || str_starts_with( (string) $param, 'tax_' ) ) {
+				return $paths;
+			}
+		}
+
+		// `@wordpress/preferences` keeps every scope in one user meta row (see `ListScreen`).
+		$preferences = get_user_meta( get_current_user_id(), $wpdb->get_blog_prefix() . 'persisted_preferences', true );
+		$remembered  = is_array( $preferences ) ? ( $preferences['admin-redesign/dataviews'][ Constants::MEDIA_PAGE_SLUG ] ?? [] ) : [];
+		$remembered  = is_array( $remembered ) ? $remembered : [];
+		$sort        = is_array( $remembered['sort'] ?? null ) ? $remembered['sort'] : [];
+
+		$per_page = self::pick( (int) ( $search['per_page'] ?? 0 ), (int) ( $remembered['perPage'] ?? 0 ), self::PER_PAGE_SIZES );
+		$orderby  = self::pick( $search['orderby'] ?? '', $sort['field'] ?? '', self::SORTABLE );
+		$order    = self::pick( $search['order'] ?? '', $sort['direction'] ?? '', [ 'desc', 'asc' ] );
+
+		$paths[] = add_query_arg(
+			[
+				'context'  => 'edit',
+				'_embed'   => 'author,wp:attached-to',
+				'per_page' => min( $per_page, Constants::PER_PAGE_MAX ),
+				'orderby'  => $orderby,
+				'order'    => $order,
+				'page'     => 1,
+			],
+			'/wp/v2/media'
+		);
+
+		return $paths;
+	}
+
+	/**
+	 * The URL's value when it is allowed, then the remembered one, then the default.
+	 *
+	 * @param mixed $requested From the URL.
+	 * @param mixed $stored    From the actor's preferences.
+	 * @param array $allowed   Allowed values, the default first.
+	 *
+	 * @return mixed
+	 */
+	private static function pick( $requested, $stored, array $allowed ) {
+		foreach ( [ $requested, $stored ] as $value ) {
+			if ( in_array( $value, $allowed, true ) ) {
+				return $value;
+			}
+		}
+
+		return $allowed[0];
 	}
 
 	/**
