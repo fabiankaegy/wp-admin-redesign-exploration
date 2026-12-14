@@ -450,13 +450,15 @@
 
 /* The split view, as the Site Editor's Pages screen ---------------------- */
 
-/* Two panels on the admin's dark frame, beside the admin menu: the list,
- * and the preview. The page fills core's boot
- * stage, so the stage's own white surface sits under the dark frame here.
- * The frame is the same dark the boot layout and the classic chrome use.
+/* Two panels on the admin's frame, beside the admin menu: the list, and the
+ * preview. The page fills core's boot stage, so the stage's own white surface
+ * would show between the panels; the frame takes the chrome's own colour
+ * instead, the one the admin menu and the classic chrome are drawn in. It is
+ * the person's colour scheme (`ColorSchemes`): pale in a light scheme, dark in
+ * a dark one.
  */
 .admin-redesign-boot--split {
-	background: var(--wpds-color-foreground-content-neutral);
+	background: var(--admin-redesign-skin-bg);
 	container-type: inline-size;
 }
 
