@@ -74,6 +74,7 @@ class Settings {
 		Constants::SCREEN_SITE_HEALTH,
 		Constants::SCREEN_PRIVACY_REQUESTS,
 		Constants::SCREEN_UPDATES,
+		Constants::SCREEN_DASHBOARD,
 		Constants::SCREEN_PLUGIN_INSTALL,
 	];
 

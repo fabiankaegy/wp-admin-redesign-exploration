@@ -1,5 +1,0 @@
----
-"admin-redesign": minor
----
-
-Every DataViews screen shows its content sooner. Each boot page now preloads the site data that core's boot waits for before it renders anything. A page's own `restPreload` used to replace those preloads instead of adding to them, so every screen opened with two REST requests, one after the other. The post and page lists also preload their fields, actions and the post type data the rows wait on, and the Media Library preloads the post types. Each route's code is fetched with a `modulepreload` instead of after the page has loaded. A list that opens as a table no longer loads the block library, every block's editor scripts and styles, plugins' `enqueue_block_editor_assets` bundles or the block editor settings. They load the first time the view switches to grid or list, and a list that opens on one of those loads them straight away as before. The `admin_redesign_list_eager_editor_stack` filter decides this per screen. Grid cards with a live preview no longer fetch their post again after the list has loaded it.

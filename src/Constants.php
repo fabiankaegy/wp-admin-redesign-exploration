@@ -296,6 +296,13 @@ class Constants {
 	public const SCREEN_UPDATES = 'updates';
 
 	/**
+	 * Settings record key for the Dashboard.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_DASHBOARD = 'dashboard';
+
+	/**
 	 * Settings record key for Plugins → Add Plugin.
 	 *
 	 * @var string
