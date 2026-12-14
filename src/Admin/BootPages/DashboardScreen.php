@@ -137,6 +137,17 @@ class DashboardScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * The dashboard is a page load, not a screen of the app shell.
+	 *
+	 * @return bool
+	 */
+	protected function joins_shell(): bool {
+		// Plugin widgets often start from inline scripts in their own markup, and the shell
+		// imports a screen's markup, where scripts don't run. A page load runs them.
+		return false;
+	}
+
+	/**
 	 * A widget's Configure step and the welcome panel's no-JavaScript toggle stay classic.
 	 *
 	 * @return bool
