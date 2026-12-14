@@ -32,6 +32,8 @@ export const SCREENS = {
 	'erase-personal-data': 'erase-personal-data.php',
 	'site-health': 'site-health.php',
 	updates: 'update-core.php',
+	'privacy-policy-guide': 'privacy-policy-guide.php',
+	'authorize-application': 'authorize-application.php?app_name=Example%20App&success_url=https%3A%2F%2Fapp.example.com%2Fcallback',
 };
 
 /**
