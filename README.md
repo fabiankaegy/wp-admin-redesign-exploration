@@ -271,7 +271,7 @@ A field (or action) registered for the post type with WordPress 7.2's `wp_regist
 | `admin_redesign_version_badge` | `$enabled` | Turn off the floating version badge that replaces the hidden admin footer. |
 | `admin_redesign_version_badge_items` | `$items` | The plain-text lines the version badge's tooltip lists. |
 
-The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_classic_chrome_excluded_screens` and `…_init_priority` are covered in the developer reference below.
+The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_classic_chrome_excluded_screens`, `…_classic_chrome_plugin_screen` and `…_init_priority` are covered in the developer reference below.
 
 ### Reading the settings
 
@@ -2590,7 +2590,7 @@ Opt out with a filter:
 add_filter( 'admin_redesign_classic_chrome', '__return_false' );
 ```
 
-Core's own boot screens already have the frame, so they are excluded by `$pagenow`: `font-library.php` and `options-connectors.php` by default. Add others through `admin_redesign_classic_chrome_excluded_screens`:
+Every boot screen already has its own frame and is left alone: this plugin's, core's (Fonts, Connectors) and other plugins' (Jetpack, the AI plugin). They are found by the `{page}-wp-admin-prerequisites` script each generated boot page enqueues. A boot screen built some other way can be excluded by `$pagenow` through `admin_redesign_classic_chrome_excluded_screens`:
 
 ```php
 add_filter(
@@ -2599,6 +2599,19 @@ add_filter(
 		$screens[] = 'my-boot-page.php';
 		return $screens;
 	}
+);
+```
+
+Screens a plugin draws itself are not framed either: a registered plugin page (`admin.php?page=…`, `options-general.php?page=…`) and the list of a post type or taxonomy core doesn't ship. Plugins build those for core's plain content area, with headers above it, sticky bars and full-height layouts, and the frame broke most of them. In a dark colour scheme they stay light, with only the toolbar and menu dark. A plugin screen built from core's own `.wrap` markup takes the frame, and the dark repaint, well; opt it in:
+
+```php
+add_filter(
+	'admin_redesign_classic_chrome_plugin_screen',
+	function ( bool $framed, ?WP_Screen $screen ): bool {
+		return 'settings_page_my-plugin' === $screen?->id ? true : $framed;
+	},
+	10,
+	2
 );
 ```
 
