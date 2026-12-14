@@ -60,3 +60,107 @@ admin-redesign-shell-progress {
 .admin-redesign-shell-error p {
 	margin: 0;
 }
+
+/*
+ * The current item's submenu opens under it, and the last one's closes, as one movement: the items
+ * below slide to where they are going. Two states and a transition between them, so a click
+ * halfway turns it around from where it is.
+ *
+ * The item is a grid of its link and its submenu, and the submenu's row goes from nothing to its
+ * content's height. `data-submenu` is only there where submenus are in place at all (`menu.jsx`).
+ * Core's classes still say which submenu is in place and which is a flyout: a flyout is out of
+ * the item's flow and takes no row.
+ */
+#adminmenu > li.menu-top[data-submenu] {
+	/*
+	 * Halfway, the item is taller than its two rows: a fraction below one is applied to the
+	 * submenu's row a second time once the item has a height. Stretched, the link's row would
+	 * take up the difference and grow, so the rows stay at the top; and the item clips the
+	 * submenu rather than the row, so what shows is as tall as the room the item has made.
+	 */
+	align-content: start;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto 0fr;
+	transition: grid-template-rows 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+#adminmenu > li.menu-top[data-submenu="open"] {
+	grid-template-rows: auto 1fr;
+}
+
+/* Only while the submenu is in place: a flyout has to leave the item's box. */
+#adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] {
+	overflow: clip;
+}
+
+/*
+ * A link's margin collapses through a block item into the gap between items, and stays inside a
+ * grid one, which would make every item 2px taller. So the item carries it, and collapses it with
+ * its neighbours' as before.
+ */
+#adminmenumain #adminmenu > li.menu-top[data-submenu] {
+	margin-block: 1px;
+}
+
+#adminmenumain #adminmenu > li.menu-top[data-submenu] > a.menu-top {
+	margin-block: 0;
+}
+
+/*
+ * A row can only close to nothing if what is in it can: the submenu's own padding would hold it
+ * open, so the same space is inside it instead, where it overflows the row with the rest. The first
+ * carries the link's margin too, which used to keep the submenu 1px off the link.
+ */
+#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu {
+	min-block-size: 0;
+	padding-block: 0;
+	transition: opacity 160ms ease-out;
+}
+
+#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu::before,
+#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu::after {
+	block-size: var(--wpds-dimension-gap-xs);
+	content: "";
+	display: block;
+	position: static;
+}
+
+#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu::before {
+	block-size: calc(var(--wpds-dimension-gap-xs) + 1px);
+}
+
+/* Closing: gone a little before the row has closed over it, so no line is cut in half for long. */
+#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu="closed"] > .wp-submenu {
+	opacity: 0;
+	transition-duration: 100ms;
+}
+
+/*
+ * While the menu is moving under a pointer that is not, the items passing under it are not being
+ * pointed at, and showing each as hovered on its way past makes the menu flicker where the eye
+ * is. `data-settling` is there from the click until the items have stopped or the pointer moves
+ * (`menu.jsx`). An item whose submenu is closing is an ordinary item here too, whatever its
+ * classes say for the sake of the submenu.
+ */
+@media screen and (min-width: 783px) and (hover: hover) {
+
+	#adminmenumain #adminmenu[data-settling] li.menu-top:hover > a.menu-top:not(.wp-has-current-submenu, .current) {
+		background: transparent;
+		box-shadow: none;
+		color: var(--admin-redesign-skin-fg);
+	}
+
+	#adminmenumain #adminmenu[data-settling] li.menu-top:hover > a.menu-top:not(.wp-has-current-submenu, .current) div.wp-menu-image::before {
+		color: var(--admin-redesign-skin-fg-muted);
+	}
+
+	#adminmenumain #adminmenu[data-settling] .wp-has-current-submenu .wp-submenu > li > a:hover {
+		background: transparent;
+		color: var(--admin-redesign-skin-fg-muted);
+	}
+
+	#adminmenumain #adminmenu[data-settling] .wp-has-current-submenu .wp-submenu > li.current > a:hover {
+		color: var(--admin-redesign-skin-fg);
+	}
+}

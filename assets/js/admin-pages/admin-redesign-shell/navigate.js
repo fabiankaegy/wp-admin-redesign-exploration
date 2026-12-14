@@ -291,6 +291,40 @@ export async function navigate(target, { pop = false } = {}) {
 }
 
 /**
+ * Let the router take the next URL without a view transition.
+ *
+ * Core's boot router wraps every location change in `document.startViewTransition()`, a 250ms
+ * cross-fade of the whole page during which the page takes no clicks. Inside one screen that is
+ * boot's business. Between screens it means the menu ignores the next click for a quarter of a
+ * second after every navigation, and cross-fades with a picture of itself while its own submenus
+ * are moving. The router offers no way to say "not this time", so the one call it makes for this
+ * navigation is answered here: the update runs, and nothing is captured or animated. The stage's
+ * content still fades in as it mounts, as it does on a page load.
+ */
+function skipViewTransition() {
+	if ('function' !== typeof document.startViewTransition) {
+		return;
+	}
+
+	const restore = () => {
+		clearTimeout(timer);
+		// The own property shadows the method; without it the method is the browser's again.
+		delete document.startViewTransition;
+	};
+
+	const timer = setTimeout(restore, 1000);
+
+	document.startViewTransition = (options) => {
+		restore();
+
+		const update = 'function' === typeof options ? options : options?.update;
+		const done = Promise.resolve().then(() => update?.());
+
+		return { finished: done, ready: done, updateCallbackDone: done, skipTransition() {}, types: new Set() };
+	};
+}
+
+/**
  * Show the screen a navigation prepared: switch the document over, move the URL, swap the stage.
  *
  * The router reads a screen's own state from the URL's `p`, a moment after the URL changes. When
@@ -314,6 +348,7 @@ function commitScreen(page, Stage, popped) {
 	}, PRELOAD_MS);
 
 	if (!popped) {
+		skipViewTransition();
 		window.history.pushState(null, '', page.url);
 	} else if (page.url !== withoutHash(window.location.href)) {
 		window.history.replaceState(null, '', page.url);
@@ -420,6 +455,7 @@ function listen() {
 	window.addEventListener('popstate', () => {
 		// Within one screen, back and forward are the router's.
 		if (screenKey(window.location.href) !== getState().screen?.key) {
+			skipViewTransition();
 			navigate(window.location.href, { pop: true });
 		}
 	});

@@ -2635,7 +2635,13 @@ A document that turns out not to be a boot screen, a failed request and a module
 
 ### The admin menu
 
-The server still prints the menu, and that markup stays the source, because plugins add to it in PHP with their own classes, icons and counts. The shell reads it into a model once per document and renders the same markup with React, so core's CSS and the skin's apply unchanged. The shell decides which item is current, opens flyouts and folds the menu. Core's small-screen handlers are delegated to the `<ul>` and keep working. A flyout doesn't open under a pointer that hasn't moved, so the item that slides under the pointer when a click rearranges the menu stays closed.
+The server still prints the menu, and that markup stays the source, because plugins add to it in PHP with their own classes, icons and counts. The shell reads it into a model once per document and renders the same markup with React, so core's CSS and the skin's apply unchanged. The shell decides which item is current, opens flyouts and folds the menu. Core's small-screen handlers are delegated to the `<ul>` and keep working.
+
+The current item's submenu opens under it and the last one's closes as one movement, over 220 ms, so the items below slide to where they are going instead of being somewhere else in the next frame. Both are CSS transitions between two states, on the item's `grid-template-rows`. A click halfway turns the movement around from where it is, and a third item can start before the second has settled. The item that was current keeps its submenu in the menu's flow until it has closed, because a flyout has no height to close from. Settled, every item is where the server's menu has it, to the pixel. With `prefers-reduced-motion`, folded, and in core's small-screen menu, nothing moves.
+
+While the menu is moving under a pointer that isn't, the items passing under it don't show as hovered, and none opens its flyout. They are passing by, not being pointed at.
+
+Core's boot router wraps every URL change in a view transition, a 250 ms cross-fade of the whole page during which the page takes no clicks. Between screens the shell answers that one call itself, so the update runs with nothing captured. Otherwise every second click of a quick run through the menu was lost, and the menu cross-faded with a picture of itself while its submenus were moving. Inside a screen, the router's transitions are untouched.
 
 ### Isolated documents
 
