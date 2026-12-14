@@ -152,6 +152,25 @@ class UsersScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * Page 1 of `/wp/v2/users` as `queryFromView()` in `content.jsx` asks for it: the screen
+	 * always opens on the same view, everyone by name, twenty to a page.
+	 *
+	 * @return string|null
+	 */
+	protected function first_batch_path(): ?string {
+		return add_query_arg(
+			[
+				'context'  => 'edit',
+				'page'     => 1,
+				'per_page' => 20,
+				'orderby'  => 'name',
+				'order'    => 'asc',
+			],
+			'/wp/v2/users'
+		);
+	}
+
+	/**
 	 * REST field, ajax handler and the password reset route.
 	 *
 	 * @return void
