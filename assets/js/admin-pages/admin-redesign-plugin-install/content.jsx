@@ -16,8 +16,9 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { addQueryArgs } from '@wordpress/url';
 import { DataViews } from '@wordpress/dataviews';
-import { Button, SelectControl, TextControl } from '@wordpress/components';
+import { Button, SelectControl } from '@wordpress/components';
 import { upload } from '@wordpress/icons';
 // @wordpress/route is a core-provided script module resolved at runtime via WP's import map (left as
 // a bare ESM import by the module pass, never bundled), so it is intentionally not a package
@@ -30,13 +31,16 @@ import { withColorScheme } from '../../admin-shared/color-scheme';
 import CountSubtitle from '../../admin-shared/count-subtitle';
 import { formatNumber } from '../../admin-shared/format-number';
 import { BROWSE_TABS, CONFIG, DEFAULT_TAB } from './config';
-import useDirectory, { forget, listPath } from './use-directory';
+import useDirectory, { forget } from '../../admin-shared/directory/use-directory';
+import Lists from '../../admin-shared/directory/lists';
+import FavoritesForm from '../../admin-shared/directory/favorites-form';
+import UploadModal from '../../admin-shared/directory/upload-modal';
 import usePluginActions from './use-plugin-actions';
 import PluginCard, { PluginCardSkeleton } from './plugin-card';
 import DetailsDrawer from './details-drawer';
-import UploadModal from './upload-modal';
 import '@wordpress/dataviews/build-style/style.css';
 import '../../admin-shared/entity-screen.css';
+import '../../admin-shared/directory/directory.css';
 import './admin.css';
 
 const SEARCH_TYPES = [
@@ -51,6 +55,21 @@ const isSearchType = (value) => SEARCH_TYPES.some((type) => type.value === value
 const NO_FIELDS = [];
 
 const SKELETONS = Array.from({ length: 9 }, (_, index) => index);
+
+/**
+ * The request for a list.
+ *
+ * @param {object} query `{ tab, search, type, page, user? }`.
+ * @returns {string} REST path.
+ */
+const listPath = ({ tab, search, type, page, user }) =>
+	addQueryArgs(CONFIG.directoryPath, {
+		tab,
+		page,
+		search: tab === 'search' ? search : undefined,
+		type: tab === 'search' ? type : undefined,
+		user: tab === 'favorites' ? user : undefined,
+	});
 
 /**
  * The view the URL asks for.
@@ -90,81 +109,6 @@ const routeFromView = ({ tab, search, type, page, plugin }) => ({
 	paged: page > 1 ? page : undefined,
 	plugin: plugin || undefined,
 });
-
-/**
- * The directory's lists, as the header's views row. A tab a plugin added is a link to the classic
- * screen, which is where that plugin draws it.
- *
- * @param {object}   props          Component props.
- * @param {string}   props.current  The list showing; none while searching.
- * @param {Function} props.onChoose Show a list.
- * @returns {object} The row.
- */
-const Lists = ({ current, onChoose }) => (
-	<ul className="admin-redesign-views-nav">
-		{CONFIG.tabs.map((tab) => (
-			<li key={tab.id}>
-				{tab.url ? (
-					<a className="admin-redesign-views-nav__item" href={tab.url}>
-						{tab.label}
-					</a>
-				) : (
-					<button
-						type="button"
-						className="admin-redesign-views-nav__item"
-						aria-current={current === tab.id ? 'true' : undefined}
-						onClick={() => onChoose(tab.id)}
-					>
-						{tab.label}
-					</button>
-				)}
-			</li>
-		))}
-	</ul>
-);
-
-/**
- * Whose favorites to show. The directory keeps favorites per WordPress.org account, and the
- * username is remembered for the person, as on the classic screen.
- *
- * @param {object}   props          Component props.
- * @param {string}   props.user     The username in use.
- * @param {Function} props.onSubmit Show another person's favorites.
- * @returns {object} The form.
- */
-const FavoritesForm = ({ user, onSubmit }) => {
-	const [value, setValue] = useState(user);
-
-	useEffect(() => setValue(user), [user]);
-
-	return (
-		<form
-			className="admin-redesign-plugin-install__favorites"
-			onSubmit={(event) => {
-				event.preventDefault();
-				onSubmit(value.trim());
-			}}
-		>
-			<div className="admin-redesign-plugin-install__favorites-row">
-				<TextControl
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
-					label={__('WordPress.org username', 'admin-redesign-exploration')}
-					value={value}
-					onChange={setValue}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Button __next40pxDefaultSize variant="secondary" type="submit" disabled={value.trim() === user} accessibleWhenDisabled>
-					{__('Get favorites', 'admin-redesign-exploration')}
-				</Button>
-			</div>
-			<p className="admin-redesign-plugin-install__favorites-help">
-				{__('Plugins marked as favorites on WordPress.org show up here.', 'admin-redesign-exploration')}
-			</p>
-		</form>
-	);
-};
 
 /**
  * What to say when a list has nothing in it.
@@ -296,6 +240,7 @@ const PluginInstallStage = () => {
 			subtitle={subtitle}
 			navigation={
 				<Lists
+					tabs={CONFIG.tabs}
 					current={view.tab === 'search' ? '' : view.tab}
 					onChoose={(tab) => show({ ...view, tab, search: '', page: 1, plugin: '' })}
 				/>
@@ -326,8 +271,8 @@ const PluginInstallStage = () => {
 				isLoading={isLoading}
 				searchLabel={__('Search plugins', 'admin-redesign-exploration')}
 			>
-				<div className="admin-redesign-plugin-install">
-					<div className="admin-redesign-plugin-install__toolbar">
+				<div className="admin-redesign-directory">
+					<div className="admin-redesign-directory__toolbar">
 						<DataViews.Search label={__('Search plugins', 'admin-redesign-exploration')} />
 						<SelectControl
 							__next40pxDefaultSize
@@ -343,6 +288,7 @@ const PluginInstallStage = () => {
 					{view.tab === 'favorites' && (
 						<FavoritesForm
 							user={favoriteUser}
+							help={__('Plugins marked as favorites on WordPress.org show up here.', 'admin-redesign-exploration')}
 							onSubmit={(user) => {
 								setFavorite(user);
 								show({ ...view, page: 1 }, { replace: true });
@@ -384,7 +330,7 @@ const PluginInstallStage = () => {
 					)}
 
 					{!error && !isLoading && (data?.totalPages ?? 0) > 1 && (
-						<div className="admin-redesign-plugin-install__pagination">
+						<div className="admin-redesign-directory__pagination">
 							<DataViews.Pagination />
 						</div>
 					)}
@@ -401,7 +347,16 @@ const PluginInstallStage = () => {
 				onSearchTag={(tag) => show({ tab: 'search', search: tag, type: 'tag', page: 1, plugin: '' })}
 			/>
 
-			{isUploading && <UploadModal config={CONFIG.upload} onClose={() => setIsUploading(false)} />}
+			{isUploading && (
+				<UploadModal
+					config={CONFIG.upload}
+					field="pluginzip"
+					title={__('Upload plugin', 'admin-redesign-exploration')}
+					help={__('Install or update a plugin from a .zip file you have downloaded.', 'admin-redesign-exploration')}
+					fileLabel={__('Plugin zip file', 'admin-redesign-exploration')}
+					onClose={() => setIsUploading(false)}
+				/>
+			)}
 		</AdminPageLayout>
 	);
 };

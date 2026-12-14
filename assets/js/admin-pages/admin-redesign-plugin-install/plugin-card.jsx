@@ -3,47 +3,13 @@
  * recently it was looked after, with the one action that applies beside its name.
  */
 
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { humanTimeDiff } from '@wordpress/date';
-import { Icon, starFilled } from '@wordpress/icons';
 import { Skeleton } from '@wordpress/ui';
 
 import MediaTile from '../../admin-shared/media-tile';
-import { formatNumber } from '../../admin-shared/format-number';
+import Rating from '../../admin-shared/directory/rating';
 import PluginAction from './plugin-action';
-
-/**
- * A rating out of five, with how many people gave one.
- *
- * @param {object} props            Component props.
- * @param {number} props.rating     The directory's rating, 0–100.
- * @param {number} props.numRatings How many ratings.
- * @returns {object} The rating.
- */
-export const Rating = ({ rating, numRatings }) => {
-	if (!numRatings) {
-		return <span>{__('No ratings yet', 'admin-redesign-exploration')}</span>;
-	}
-
-	const outOfFive = (rating / 20).toFixed(1);
-
-	return (
-		<span
-			className="admin-redesign-plugin-install__rating"
-			aria-label={sprintf(
-				/* translators: 1: rating out of five, 2: number of ratings. */
-				_n('Rated %1$s out of 5 by %2$s person', 'Rated %1$s out of 5 by %2$s people', numRatings, 'admin-redesign-exploration'),
-				outOfFive,
-				formatNumber(numRatings),
-			)}
-		>
-			<Icon icon={starFilled} size={16} />
-			<span aria-hidden="true">
-				<strong>{outOfFive}</strong> ({formatNumber(numRatings)})
-			</span>
-		</span>
-	);
-};
 
 /**
  * When a plugin was last updated, in words.
@@ -73,12 +39,12 @@ const Updated = ({ date }) =>
  */
 export const Caveat = ({ item }) => {
 	if (item.blocked) {
-		return <p className="admin-redesign-plugin-install__caveat is-blocking">{item.blocked}</p>;
+		return <p className="admin-redesign-directory__caveat is-blocking">{item.blocked}</p>;
 	}
 
 	if (item.state === 'update' && item.newVersion) {
 		return (
-			<p className="admin-redesign-plugin-install__caveat">
+			<p className="admin-redesign-directory__caveat">
 				{sprintf(
 					/* translators: %s: version number. */
 					__('Version %s is available.', 'admin-redesign-exploration'),
@@ -90,7 +56,7 @@ export const Caveat = ({ item }) => {
 
 	if (!item.isTested && item.state !== 'active') {
 		return (
-			<p className="admin-redesign-plugin-install__caveat">
+			<p className="admin-redesign-directory__caveat">
 				{__('Untested with your version of WordPress.', 'admin-redesign-exploration')}
 			</p>
 		);

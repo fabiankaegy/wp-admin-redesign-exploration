@@ -18,9 +18,11 @@ import { Drawer, Skeleton, Tabs } from '@wordpress/ui';
 
 import RecordDrawer from '../../admin-shared/record-drawer';
 import MediaTile from '../../admin-shared/media-tile';
-import useDirectory, { detailsPath } from './use-directory';
+import useDirectory from '../../admin-shared/directory/use-directory';
+import Rating from '../../admin-shared/directory/rating';
+import { CONFIG } from './config';
 import PluginAction from './plugin-action';
-import { Caveat, Rating } from './plugin-card';
+import { Caveat } from './plugin-card';
 
 /**
  * One section of the directory's page.
@@ -54,7 +56,7 @@ const Section = ({ content }) => {
  */
 const Fact = ({ label, children }) =>
 	children ? (
-		<div className="admin-redesign-plugin-details__fact">
+		<div className="admin-redesign-directory-details__fact">
 			<dt>{label}</dt>
 			<dd>{children}</dd>
 		</div>
@@ -73,7 +75,7 @@ const Fact = ({ label, children }) =>
  * @returns {object} Header, content and footer.
  */
 const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
-	const { data, error, isLoading, reload } = useDirectory(detailsPath(slug));
+	const { data, error, isLoading, reload } = useDirectory(`${CONFIG.directoryPath}/${encodeURIComponent(slug)}`);
 	const item = resolve(data ?? preview);
 	const tags = Object.entries(data?.tags ?? {});
 
@@ -84,7 +86,7 @@ const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
 				<Drawer.CloseIconButton />
 			</Drawer.Header>
 			<Drawer.Content>
-				<div className="admin-redesign-plugin-details__content">
+				<div className="admin-redesign-directory-details__content">
 				{!!data?.banner && <img className="admin-redesign-plugin-details__banner" src={data.banner} alt="" />}
 
 				{!!item && (
@@ -110,7 +112,7 @@ const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
 				{!!item && <Caveat item={item} />}
 
 				{!!item && (
-					<dl className="admin-redesign-plugin-details__facts">
+					<dl className="admin-redesign-directory-details__facts">
 						<Fact label={__('Version', 'admin-redesign-exploration')}>{item.version}</Fact>
 						<Fact label={__('Last updated', 'admin-redesign-exploration')}>
 							{!!item.lastUpdated && <time dateTime={item.lastUpdated}>{humanTimeDiff(item.lastUpdated)}</time>}
@@ -143,7 +145,7 @@ const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
 				)}
 
 				{isLoading && (
-					<div className="admin-redesign-plugin-details__loading" aria-busy="true">
+					<div className="admin-redesign-directory-details__loading" aria-busy="true">
 						<Skeleton style={{ blockSize: 14, inlineSize: '90%' }} />
 						<Skeleton style={{ blockSize: 14 }} />
 						<Skeleton style={{ blockSize: 14, inlineSize: '75%' }} />
@@ -178,7 +180,7 @@ const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
 				)}
 
 				{tags.length > 0 && (
-					<div className="admin-redesign-plugin-details__tags">
+					<div className="admin-redesign-directory-details__tags">
 						<h3>{__('Tags', 'admin-redesign-exploration')}</h3>
 						<ul>
 							{tags.map(([tag, label]) => (
@@ -194,7 +196,7 @@ const Details = ({ slug, preview, resolve, busy, onAct, onSearchTag }) => {
 				</div>
 			</Drawer.Content>
 			{!!item && (
-				<Drawer.Footer className="admin-redesign-plugin-details__footer">
+				<Drawer.Footer className="admin-redesign-directory-details__footer">
 					<Button variant="tertiary" href={item.url} target="_blank" rel="noreferrer" icon={external} iconPosition="right">
 						{__('View on WordPress.org', 'admin-redesign-exploration')}
 					</Button>

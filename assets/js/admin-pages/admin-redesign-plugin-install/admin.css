@@ -4,62 +4,6 @@
  * field and the first card start on the title's edge.
  */
 
-/*
- * DataViews wraps the page for its search field and pagination only. Its
- * wrapper is built to fill a fixed-height stage and scroll inside it, on a
- * white surface; here the boot layout's content region scrolls, and the page
- * shows through.
- */
-.admin-redesign-boot-content > .dataviews-wrapper:has(> .admin-redesign-plugin-install) {
-	background: none;
-	block-size: auto;
-	display: block;
-	overflow: visible;
-}
-
-.admin-redesign-plugin-install {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-xl);
-}
-
-/* ── Search ── */
-
-.admin-redesign-plugin-install__toolbar {
-	align-items: center;
-	display: flex;
-	gap: var(--wpds-dimension-gap-sm);
-}
-
-.admin-redesign-plugin-install__toolbar .dataviews-search {
-	flex: 0 1 360px;
-	inline-size: auto;
-	min-inline-size: 0;
-}
-
-/* "Keyword" stays whole when the row is narrow; the search field gives way. */
-.admin-redesign-plugin-install__toolbar > .components-base-control:not(.dataviews-search) {
-	flex: none;
-}
-
-/* ── Favorites ── */
-
-.admin-redesign-plugin-install__favorites-row {
-	align-items: flex-end;
-	display: flex;
-	gap: var(--wpds-dimension-gap-sm);
-}
-
-.admin-redesign-plugin-install__favorites-row .components-base-control {
-	flex: 0 1 360px;
-}
-
-.admin-redesign-plugin-install__favorites-help {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-size: var(--wpds-typography-font-size-sm);
-	margin: var(--wpds-dimension-gap-sm) 0 0;
-}
-
 /* ── Grid ── */
 
 .admin-redesign-plugin-install__grid {
@@ -165,23 +109,6 @@
 	white-space: nowrap;
 }
 
-/* Above the name's stretched button. */
-.admin-redesign-plugin-install__card .admin-redesign-plugin-install__action {
-	flex: none;
-	position: relative;
-	z-index: 1;
-}
-
-.admin-redesign-plugin-install__status {
-	align-items: center;
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	display: inline-flex;
-	flex: none;
-	font-size: var(--wpds-typography-font-size-md);
-	gap: var(--wpds-dimension-gap-2xs, 2px);
-	min-block-size: 32px;
-}
-
 .admin-redesign-plugin-install__description {
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 3;
@@ -191,17 +118,6 @@
 	line-height: var(--wpds-typography-line-height-sm);
 	margin: 0;
 	overflow: hidden;
-}
-
-.admin-redesign-plugin-install__caveat {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-size: var(--wpds-typography-font-size-sm);
-	line-height: var(--wpds-typography-line-height-xs);
-	margin: 0;
-}
-
-.admin-redesign-plugin-install__caveat.is-blocking {
-	color: var(--wpds-color-foreground-content-warning, var(--wpds-color-foreground-content-neutral));
 }
 
 .admin-redesign-plugin-install__meta {
@@ -217,22 +133,6 @@
 	row-gap: var(--wpds-dimension-gap-2xs, 2px);
 }
 
-.admin-redesign-plugin-install__rating {
-	align-items: center;
-	display: inline-flex;
-	gap: var(--wpds-dimension-gap-2xs, 2px);
-}
-
-/* The icon draws in `currentColor`. No token for a rating star; core's own stars are this yellow. */
-.admin-redesign-plugin-install__rating svg {
-	color: #dba617;
-}
-
-.admin-redesign-plugin-install__rating strong {
-	color: var(--wpds-color-foreground-content-neutral);
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-}
-
 .admin-redesign-plugin-install__card.is-skeleton {
 	gap: var(--wpds-dimension-gap-sm);
 }
@@ -241,23 +141,7 @@
 	margin-block-end: var(--wpds-dimension-gap-xs);
 }
 
-.admin-redesign-plugin-install__pagination {
-	display: flex;
-	justify-content: flex-end;
-}
-
 /* ── Details drawer ── */
-
-.admin-redesign-plugin-details__content {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-xl);
-}
-
-.admin-redesign-plugin-details__content,
-.admin-redesign-plugin-details__content * {
-	box-sizing: border-box;
-}
 
 .admin-redesign-plugin-details__banner {
 	aspect-ratio: 1544 / 500;
@@ -284,35 +168,6 @@
 	line-height: var(--wpds-typography-line-height-sm);
 	margin: var(--wpds-dimension-gap-xs) 0 0;
 	max-inline-size: 65ch;
-}
-
-.admin-redesign-plugin-details__facts {
-	border-block: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
-	column-gap: var(--wpds-dimension-gap-xl);
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-	margin: 0;
-	padding-block: var(--wpds-dimension-padding-lg);
-	row-gap: var(--wpds-dimension-gap-lg);
-}
-
-.admin-redesign-plugin-details__fact dt {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-size: var(--wpds-typography-font-size-sm);
-	line-height: var(--wpds-typography-line-height-xs);
-}
-
-.admin-redesign-plugin-details__fact dd {
-	font-size: var(--wpds-typography-font-size-md);
-	font-variant-numeric: tabular-nums;
-	line-height: var(--wpds-typography-line-height-sm);
-	margin: 2px 0 0;
-}
-
-.admin-redesign-plugin-details__loading {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-sm);
 }
 
 .admin-redesign-plugin-details__tabs {
@@ -406,97 +261,4 @@
 
 .admin-redesign-plugin-details__prose ol:has(img) > li {
 	margin-block-end: var(--wpds-dimension-gap-lg);
-}
-
-.admin-redesign-plugin-details__tags h3 {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-size: var(--wpds-typography-font-size-sm);
-	font-weight: var(--wpds-typography-font-weight-default);
-	margin: 0 0 var(--wpds-dimension-gap-sm);
-}
-
-.admin-redesign-plugin-details__tags ul {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wpds-dimension-gap-xs);
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-
-.admin-redesign-plugin-details__tags li {
-	margin: 0;
-}
-
-.admin-redesign-plugin-details__footer {
-	align-items: center;
-	display: flex;
-	gap: var(--wpds-dimension-gap-sm);
-	justify-content: space-between;
-}
-
-/* ── Upload dialog ── */
-
-.admin-redesign-plugin-upload {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-lg);
-}
-
-.admin-redesign-plugin-upload__help {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	margin: 0;
-}
-
-.admin-redesign-plugin-upload__drop {
-	align-items: center;
-	border: var(--wpds-border-width-xs, 1px) dashed var(--wpds-color-stroke-surface-neutral);
-	border-radius: var(--wpds-border-radius-lg);
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-xs);
-	padding: var(--wpds-dimension-padding-3xl) var(--wpds-dimension-padding-xl);
-	position: relative;
-	text-align: center;
-	transition:
-		background-color var(--wpds-motion-duration-xs, 100ms) ease-out,
-		border-color var(--wpds-motion-duration-xs, 100ms) ease-out;
-}
-
-.admin-redesign-plugin-upload__drop svg {
-	fill: currentColor;
-}
-
-.admin-redesign-plugin-upload__drop:is(:hover, [data-over]) {
-	background: var(--wpds-color-background-surface-neutral-weak);
-	border-color: var(--wp-admin-theme-color);
-}
-
-.admin-redesign-plugin-upload__drop:focus-within {
-	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
-	outline-offset: 1px;
-}
-
-.admin-redesign-plugin-upload__drop[data-chosen] .admin-redesign-plugin-upload__prompt {
-	color: var(--wpds-color-foreground-content-neutral);
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-	overflow-wrap: anywhere;
-}
-
-.admin-redesign-plugin-upload__hint {
-	font-size: var(--wpds-typography-font-size-sm);
-}
-
-.admin-redesign-plugin-upload__drop input[type="file"] {
-	cursor: var(--wpds-cursor-control, pointer);
-	inset: 0;
-	opacity: 0;
-	position: absolute;
-}
-
-.admin-redesign-plugin-upload__actions {
-	display: flex;
-	gap: var(--wpds-dimension-gap-sm);
-	justify-content: flex-end;
 }
