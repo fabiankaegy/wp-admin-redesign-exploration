@@ -179,7 +179,12 @@ function buildFields(item) {
 			type: entry.subtype === 'attachment' ? 'media' : (entry.type ?? 'text'),
 			label: entry.label,
 			description: entry.description || undefined,
-			elements: entry.elements.length > 0 ? entry.elements : undefined,
+			/*
+			 * A boolean's two elements ('1' / '0') are for the list's filter. Its control is a
+			 * toggle holding a real boolean, which no element matches, so passing them here would
+			 * fail the form's "one of the elements" check and keep Save disabled.
+			 */
+			elements: entry.type !== 'boolean' && entry.elements.length > 0 ? entry.elements : undefined,
 			Edit: metaControl(entry, item),
 		});
 	});
@@ -265,45 +270,23 @@ function requestBody(draft, loaded, metaKeys) {
 }
 
 /**
- * The add/edit form, rendered inside the drawer.
+ * The form's state and its one write, without any chrome around them.
  *
- * @param {object}      props             Component props.
- * @param {object|null} props.item        The row being edited, or null to create.
- * @param {Function}    props.onSaved     Called as `(row, message)` after a successful write.
- * @param {Function}    props.onCancel    Called when the actor backs out.
- * @param {Function}    [props.onError]   Called with a human-readable failure message.
- * @param {Function}    [props.onDeleted] Called after the term this form was editing is deleted.
- * @param {Function}    [props.notifySuccess] Success snackbar dispatcher, for the delete.
- * @param {Function}    [props.notifyError]   Error snackbar dispatcher, for the delete.
- * @returns {object} The form.
+ * Shared by the add/edit form below (the split view's pane and the table's drawer) and by the
+ * single term editor on `term.php`, which puts the same fields in a settings section and saves
+ * them from the page's save bar. One field list, one draft, one request body: two copies would be
+ * two places for the taxonomy's rules to drift apart.
+ *
+ * @param {object|null} item The row being edited, or null to create.
+ * @returns {object} `{ draft, fields, form, validity, isValid, isDirty, isCreate, onChange, save, rebase }`.
  */
-const TermForm = ({
-	item,
-	onSaved,
-	onCancel,
-	onError,
-	onDeleted,
-	notifySuccess,
-	notifyError,
-	onDirtyChange,
-}) => {
+export function useTermForm(item) {
 	const isCreate = !item?.id;
 
 	const [draft, setDraft] = useState(() => draftFromItem(item));
 	// The values the form opened with, so the save can send only what moved. Null on a create, which
 	// is what `requestBody()` reads to mean "send everything that was filled in".
-	const [loaded] = useState(() => (isCreate ? null : draftFromItem(item)));
-	const [isSaving, setIsSaving] = useState(false);
-	const [failure, setFailure] = useState('');
-	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-
-	/*
-	 * Offered only where the row says it is possible. `canDelete()` is the taxonomy's capability and
-	 * `isDefault` is the one term `wp_delete_term()` refuses — the same two conditions the row's own
-	 * Delete action gates on, so the two paths agree about what can be deleted.
-	 */
-	const canDeleteThis =
-		!isCreate && canDelete() && !!item?.id && item?.isDefault !== true && !!onDeleted;
+	const [loaded, setLoaded] = useState(() => (isCreate ? null : draftFromItem(item)));
 
 	/*
 	 * Field id -> the key core exposes that meta under. `show_in_rest['name']` may differ from the
@@ -362,24 +345,131 @@ const TermForm = ({
 
 	/*
 	 * Whether the draft holds anything a save would send — the same question `requestBody()`
-	 * answers, so "dirty" and "a save would change something" can never disagree. Reported up so
-	 * the split view can ask before a row click throws the draft away.
+	 * answers, so "dirty" and "a save would change something" can never disagree.
 	 */
 	const isDirty = useMemo(
 		() => Object.keys(requestBody(draft, loaded, metaKeys)).length > 0,
 		[draft, loaded, metaKeys],
 	);
 
+	const onChange = useCallback((edits) => {
+		setDraft((current) => ({ ...current, ...edits }));
+	}, []);
+
+	/**
+	 * Write what changed. Resolves with `{ row, name }`, or with null when an edit had nothing to
+	 * send; rejects with core's error.
+	 */
+	const save = useCallback(async () => {
+		const data = requestBody(draft, loaded, metaKeys);
+
+		if (!isCreate && !Object.keys(data).length) {
+			return null;
+		}
+
+		const saved = await apiFetch({
+			path: isCreate ? collectionPath() : itemPath(item.id),
+			method: 'POST',
+			data,
+		});
+		const row = rowFromTerm(saved);
+
+		// The row's name, not core's: core returns it HTML-escaped (`&amp;`).
+		return { row, name: row?.name || draft.name };
+	}, [draft, loaded, metaKeys, isCreate, item]);
+
+	/**
+	 * Start over from a row: the draft and the baseline both become its values. What a form that
+	 * stays on screen after a save calls, so the next save diffs against what was stored.
+	 */
+	const rebase = useCallback((next) => {
+		setDraft(draftFromItem(next));
+		setLoaded(draftFromItem(next));
+	}, []);
+
+	return { draft, fields, form, validity, isValid, isDirty, isCreate, onChange, save, rebase };
+}
+
+/**
+ * The form's body: a failure, the parent-picker notice, and the fields.
+ *
+ * @param {object}   props                  Component props.
+ * @param {object}   props.state            What `useTermForm()` returned.
+ * @param {string}   [props.failure]        The last write's error, if any.
+ * @param {Function} [props.onClearFailure] Dismiss the error.
+ * @returns {object} The body.
+ */
+export const TermFormBody = ({ state, failure, onClearFailure }) => (
+	<>
+		{!!failure && (
+			<Notice status="error" isDismissible={false} onRemove={onClearFailure}>
+				{failure}
+			</Notice>
+		)}
+
+		{CONFIG.hierarchical && CONFIG.parentElementsCapped && (
+			<Notice status="info" isDismissible={false}>
+				{__(
+					'This taxonomy has too many terms to offer a parent picker here. Use the classic term table to change a term’s parent.',
+					'admin-redesign-exploration',
+				)}
+			</Notice>
+		)}
+
+		<DataForm
+			data={state.draft}
+			fields={state.fields}
+			form={state.form}
+			onChange={state.onChange}
+			validity={state.validity}
+		/>
+	</>
+);
+
+/**
+ * The add/edit form, rendered inside the drawer.
+ *
+ * @param {object}      props             Component props.
+ * @param {object|null} props.item        The row being edited, or null to create.
+ * @param {Function}    props.onSaved     Called as `(row, message)` after a successful write.
+ * @param {Function}    props.onCancel    Called when the actor backs out.
+ * @param {Function}    [props.onError]   Called with a human-readable failure message.
+ * @param {Function}    [props.onDeleted] Called after the term this form was editing is deleted.
+ * @param {Function}    [props.notifySuccess] Success snackbar dispatcher, for the delete.
+ * @param {Function}    [props.notifyError]   Error snackbar dispatcher, for the delete.
+ * @returns {object} The form.
+ */
+const TermForm = ({
+	item,
+	onSaved,
+	onCancel,
+	onError,
+	onDeleted,
+	notifySuccess,
+	notifyError,
+	onDirtyChange,
+}) => {
+	const state = useTermForm(item);
+	const { isCreate, isValid, isDirty, save } = state;
+	const [isSaving, setIsSaving] = useState(false);
+	const [failure, setFailure] = useState('');
+	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+	/*
+	 * Offered only where the row says it is possible. `canDelete()` is the taxonomy's capability and
+	 * `isDefault` is the one term `wp_delete_term()` refuses — the same two conditions the row's own
+	 * Delete action gates on, so the two paths agree about what can be deleted.
+	 */
+	const canDeleteThis =
+		!isCreate && canDelete() && !!item?.id && item?.isDefault !== true && !!onDeleted;
+
+	// Reported up so the split view can ask before a row click throws the draft away.
 	useEffect(() => {
 		onDirtyChange?.(isDirty);
 	}, [isDirty, onDirtyChange]);
 
 	// An unmounted form holds no draft.
 	useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-
-	const onChange = useCallback((edits) => {
-		setDraft((current) => ({ ...current, ...edits }));
-	}, []);
 
 	const onSubmit = useCallback(
 		(event) => {
@@ -389,9 +479,7 @@ const TermForm = ({
 				return;
 			}
 
-			const data = requestBody(draft, loaded, metaKeys);
-
-			if (!isCreate && !Object.keys(data).length) {
+			if (!isCreate && !isDirty) {
 				onCancel?.();
 				return;
 			}
@@ -399,28 +487,20 @@ const TermForm = ({
 			setIsSaving(true);
 			setFailure('');
 
-			apiFetch({
-				path: isCreate ? collectionPath() : itemPath(item.id),
-				method: 'POST',
-				data,
-			})
-				.then((saved) => {
-					const row = rowFromTerm(saved);
-					// The row's name, not core's: core returns it HTML-escaped (`&amp;`).
-					const name = row?.name || draft.name;
-
+			save()
+				.then((result) => {
 					onSaved(
-						row,
+						result?.row ?? null,
 						isCreate
 							? sprintf(
 									/* translators: %s: term name. */
 									__('Added “%s”.', 'admin-redesign-exploration'),
-									name,
+									result?.name,
 								)
 							: sprintf(
 									/* translators: %s: term name. */
 									__('Saved “%s”.', 'admin-redesign-exploration'),
-									name,
+									result?.name,
 								),
 						{ isCreate },
 					);
@@ -437,7 +517,7 @@ const TermForm = ({
 				})
 				.finally(() => setIsSaving(false));
 		},
-		[draft, loaded, metaKeys, isCreate, isValid, isSaving, item, onCancel, onError, onSaved],
+		[isCreate, isDirty, isValid, isSaving, save, onCancel, onError, onSaved],
 	);
 
 	return (
@@ -447,28 +527,7 @@ const TermForm = ({
 			 * pin the row as a non-scrolling footer — the form scrolls, the buttons do not.
 			 */}
 			<div className="admin-redesign__quick-edit-body">
-				{!!failure && (
-					<Notice status="error" isDismissible={false} onRemove={() => setFailure('')}>
-						{failure}
-					</Notice>
-				)}
-
-				{CONFIG.hierarchical && CONFIG.parentElementsCapped && (
-					<Notice status="info" isDismissible={false}>
-						{__(
-							'This taxonomy has too many terms to offer a parent picker here. Use the classic term table to change a term’s parent.',
-							'admin-redesign-exploration',
-						)}
-					</Notice>
-				)}
-
-				<DataForm
-					data={draft}
-					fields={fields}
-					form={form}
-					onChange={onChange}
-					validity={validity}
-				/>
+				<TermFormBody state={state} failure={failure} onClearFailure={() => setFailure('')} />
 			</div>
 
 			{/*
