@@ -120,7 +120,7 @@ export function viewFromSearch(search = {}, fieldIds = []) {
 	}
 
 	if (['yes', 'no'].includes(search.attached)) {
-		filters.push({ field: ATTACHED_FIELD, operator: 'is', value: search.attached });
+		filters.push({ field: ATTACHED_FIELD, operator: 'isAny', value: [search.attached] });
 	}
 
 	[
@@ -221,7 +221,10 @@ export function searchFromView(view, fieldIds = []) {
 		if (field === KIND_FIELD) {
 			search.kind = values.join(',');
 		} else if (field === ATTACHED_FIELD) {
-			search.attached = String(values[0]);
+			// Attached and unattached together is every file: nothing to carry.
+			if (values.length === 1) {
+				search.attached = String(values[0]);
+			}
 		} else if (field === 'author') {
 			search[operator === 'isNone' ? 'author_exclude' : 'author'] = values.join(',');
 		} else if (field === 'date' && ['before', 'after'].includes(operator)) {

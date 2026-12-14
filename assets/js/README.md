@@ -80,9 +80,10 @@ assets/js/
 │   │   ├── use-uploads.jsx   # the upload queue, on @wordpress/upload-media
 │   │   ├── upload-status.jsx # the header's "Uploading 3 files…" button and its list
 │   │   ├── use-scroll-memory.js # batches loaded + scroll offset, restored on a return visit
-│   │   ├── quick-views.jsx   # All media / Mine / Unattached, as filter presets
+│   │   ├── quick-views.jsx   # All media / Mine / Unattached, as the header's views row
 │   │   ├── bulk-modals.jsx   # attach to a post, add to a taxonomy
-│   │   ├── details-panel.jsx # the selected file: preview, URL, autosaving DataForm
+│   │   ├── open-file.js      # which file the panel shows, outside the DataViews tree
+│   │   ├── details-panel.jsx # the open file: preview, URL, autosaving DataForm
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js

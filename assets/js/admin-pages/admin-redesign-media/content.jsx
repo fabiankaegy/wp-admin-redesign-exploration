@@ -16,6 +16,7 @@
 
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
+	startTransition,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -34,6 +35,7 @@ import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
 import { useNavigate, useSearch } from '@wordpress/route';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
 import CountSubtitle from '../../admin-shared/count-subtitle';
 import useEntityConfig from '../../admin-shared/entity-config';
 import { formatNumber } from '../../admin-shared/format-number';
@@ -46,6 +48,7 @@ import getActions from './actions';
 import useMedia, { viewToQuery } from './use-media';
 import useScrollMemory, { readScrollMemory } from './use-scroll-memory';
 import QuickViews from './quick-views';
+import { getOpenFile, setOpenFile } from './open-file';
 import useUploads, { UploadQueueProvider, isUpload, uploadToRow } from './use-uploads';
 import UploadStatus from './upload-status';
 import DetailsPanel from './details-panel';
@@ -99,6 +102,16 @@ function useGridColumns(ref, previewSize, layoutType) {
 		}
 
 		let observed = null;
+		let observedBar = null;
+
+		// The bar of ticked files sticks under the search bar, so it needs that bar's height.
+		const bar = new ResizeObserver(([entry]) => {
+			host.style.setProperty(
+				'--admin-redesign-media-toolbar-size',
+				// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
+				`${Math.floor(entry.borderBoxSize[0].blockSize)}px`,
+			);
+		});
 
 		const sizes = new ResizeObserver(([entry]) => {
 			const width = Math.floor(entry.borderBoxSize[0].inlineSize);
@@ -113,6 +126,17 @@ function useGridColumns(ref, previewSize, layoutType) {
 		// The grid element is DataViews' to create and replace (loading, empty, a layout
 		// switch), so it is looked for again whenever the tree under the host changes.
 		const attach = () => {
+			const toolbar = host.querySelector('.dataviews__view-actions');
+
+			if (toolbar !== observedBar) {
+				bar.disconnect();
+				observedBar = toolbar;
+
+				if (toolbar) {
+					bar.observe(toolbar, { box: 'border-box' });
+				}
+			}
+
 			const grid = host.querySelector('.dataviews-view-grid');
 
 			if (grid === observed) {
@@ -137,6 +161,7 @@ function useGridColumns(ref, previewSize, layoutType) {
 		return () => {
 			tree.disconnect();
 			sizes.disconnect();
+			bar.disconnect();
 		};
 	}, [ref, previewSize, layoutType]);
 }
@@ -223,6 +248,16 @@ const Panels = ({ library, details }) => {
 		return () => clearTimeout(timer);
 	}, [isOpen]);
 
+	// The panel's transitions are for opening and closing it, not for arriving on the page with it
+	// open, so they are switched on a frame after the first paint.
+	const [isReady, setIsReady] = useState(false);
+
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => setIsReady(true));
+
+		return () => cancelAnimationFrame(frame);
+	}, []);
+
 	let state = 'closed';
 
 	if (isOpen) {
@@ -235,7 +270,11 @@ const Panels = ({ library, details }) => {
 		// Two elements, because a container query cannot restyle the container it measures: the
 		// outer one is measured, the inner one is the grid that changes shape when it is narrow.
 		<div className="admin-redesign-media">
-			<div className="admin-redesign-media__panels" data-details={state}>
+			<div
+				className="admin-redesign-media__panels"
+				data-details={state}
+				data-ready={isReady ? '' : undefined}
+			>
 				{library}
 				{state !== 'closed' && details}
 			</div>
@@ -271,8 +310,9 @@ const AddMediaButton = ({ onFiles, variant = 'primary' }) => (
  * The end of the list: loads the next batch as it comes near the bottom of the screen.
  *
  * An observed element rather than a scroll listener, so nothing runs while the library is being
- * scrolled except the one time the end approaches. The margin starts the request about a screen
- * early, which on a normal connection has the next batch in place before the last row is reached.
+ * scrolled except the one time the end approaches. The margin starts the request a row or two
+ * early. Not a screen early: a first batch that nearly fills the screen would then pull in a second
+ * at once, and every tile on the page is paid for again whenever DataViews re-renders.
  * The button is the same action for a keyboard, and for the case where the observer never fires.
  *
  * @param {object}   props            Component props.
@@ -297,7 +337,7 @@ const LoadMore = ({ hasMore, isLoading, onLoadMore }) => {
 					onLoadMore();
 				}
 			},
-			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 800px 0px' },
+			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 200px 0px' },
 		);
 
 		observer.observe(element);
@@ -349,6 +389,14 @@ const EmptyState = ({ isFiltered, onFiles }) => (
 	</div>
 );
 
+/*
+ * Props DataViews is given on every render. Kept at module scope so they are the same values each
+ * time: a click on a tile re-renders the library, and anything that looks new makes that cost more.
+ */
+const getItemId = (item) => String(item.id);
+const isAttachment = (item) => !isUpload(item);
+const DATAVIEWS_CONFIG = { perPageSizes: PER_PAGE_SIZES };
+
 const MediaStage = ({ coreFields, coreActions }) => {
 	const navigate = useNavigate();
 	// Router search params live inside boot's `p` query arg; `strict: false` reads them without
@@ -397,8 +445,17 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	 * box. See the Themes screen for why the navigation is skipped when the encoded search has not
 	 * changed, and why it opts out of the router's view transition.
 	 */
+	// Read through refs, so the handler is the same function for the life of the screen. DataViews
+	// re-renders everything when a prop changes, and this one would otherwise change with every
+	// view and every URL update, the URL update being one this handler itself causes.
+	const viewRef = useRef(view);
+	viewRef.current = view;
+	const routerSearchRef = useRef(routerSearch);
+	routerSearchRef.current = routerSearch;
+
 	const onChangeView = useCallback(
 		(nextView) => {
+			const view = viewRef.current; // eslint-disable-line no-shadow -- the current view, at call time.
 			const resolved = typeof nextView === 'function' ? nextView(view) : nextView;
 
 			setView(resolved);
@@ -411,7 +468,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 			const nextSearch = searchFromView(resolved, fieldIds);
 
-			if (!isSameSearch(nextSearch, routerSearch)) {
+			if (!isSameSearch(nextSearch, routerSearchRef.current)) {
 				void navigate({
 					to: '/',
 					search: nextSearch,
@@ -420,7 +477,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 				});
 			}
 		},
-		[navigate, view, routerSearch, fieldIds],
+		[navigate, fieldIds],
 	);
 
 	const actions = useMemo(
@@ -466,22 +523,43 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		];
 	}, [items, uploads]);
 
-	const selected = useMemo(
-		() => items.filter((item) => selection.includes(String(item.id))),
-		[items, selection],
-	);
-
+	/*
+	 * A click opens the file and ticks it, in that order (see `open-file.js`). Opening is what the
+	 * click is for and re-renders only the panel, so it happens at once; the tick re-renders every
+	 * tile, so it is a transition React can spread over the frames that follow. The stylesheet
+	 * draws the open file as ticked in the meantime.
+	 */
 	const onClickItem = useCallback(
 		(item) => {
-			setSelection([String(item.id)]);
+			setOpenFile(item.id);
 			setDetailsOpen(true);
+			startTransition(() => setSelection([getItemId(item)]));
 		},
 		[setDetailsOpen],
 	);
 
-	const onDeleted = useCallback(() => setSelection([]), []);
+	// The checkboxes keep the panel in step: one ticked file is the open one, and a file that is
+	// unticked stops being open, so the open file is always a ticked one.
+	const onChangeSelection = useCallback((next) => {
+		setSelection(next);
+
+		if (next.length === 1) {
+			setOpenFile(Number(next[0]));
+		} else if (!next.includes(String(getOpenFile()))) {
+			setOpenFile(null);
+		}
+	}, []);
+
+	const onDeleted = useCallback(() => {
+		setOpenFile(null);
+		setSelection([]);
+	}, []);
 
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
+	const empty = useMemo(
+		() => <EmptyState isFiltered={isFiltered} onFiles={addFiles} />,
+		[isFiltered, addFiles],
+	);
 
 	const subtitle = (
 		<CountSubtitle
@@ -514,11 +592,56 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		</>
 	);
 
+	/*
+	 * The DataViews element, kept between renders while nothing it is given has changed. React
+	 * skips a subtree whose element is the same object, which is the only way to keep DataViews
+	 * from re-rendering every tile each time this component renders for a reason of its own: the
+	 * URL catching up with the view, an upload's status, the count in the header.
+	 */
+	const isFirstLoad = isLoading && !hasLoaded;
+	const records = useMemo(
+		() => (
+			<DataViews
+				data={data}
+				fields={fields}
+				view={view}
+				onChangeView={onChangeView}
+				actions={actions}
+				defaultLayouts={defaultLayouts}
+				paginationInfo={paginationInfo}
+				isLoading={isFirstLoad}
+				getItemId={getItemId}
+				selection={selection}
+				onChangeSelection={onChangeSelection}
+				onClickItem={onClickItem}
+				isItemClickable={isAttachment}
+				config={DATAVIEWS_CONFIG}
+				empty={empty}
+				searchLabel={__('Search media', 'admin-redesign-exploration')}
+			/>
+		),
+		[
+			data,
+			fields,
+			view,
+			onChangeView,
+			actions,
+			defaultLayouts,
+			paginationInfo,
+			isFirstLoad,
+			selection,
+			onChangeSelection,
+			onClickItem,
+			empty,
+		],
+	);
+
 	const library = (
 		<div className="admin-redesign-media__library">
 			<AdminPageLayout
 				title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
 				subtitle={subtitle}
+				navigation={<QuickViews view={view} onChangeView={onChangeView} />}
 				actions={actionsRegion}
 				// DataViews owns its own 16–48px toolbar/footer chrome; the page's base padding
 				// would otherwise double up with it (see boot-layout.css).
@@ -536,39 +659,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 					{!error && (
 						<div className="admin-redesign__records" ref={recordsRef}>
-							<DataViews
-								data={data}
-								fields={fields}
-								view={view}
-								onChangeView={onChangeView}
-								actions={actions}
-								defaultLayouts={defaultLayouts}
-								paginationInfo={paginationInfo}
-								isLoading={isLoading && !hasLoaded}
-								getItemId={(item) => String(item.id)}
-								selection={selection}
-								onChangeSelection={setSelection}
-								onClickItem={onClickItem}
-								isItemClickable={(item) => !isUpload(item)}
-								config={{ perPageSizes: PER_PAGE_SIZES }}
-								empty={<EmptyState isFiltered={isFiltered} onFiles={addFiles} />}
-							>
-								{/* DataViews' own toolbar, laid out here so the quick views can sit in it. */}
-								<div className="dataviews__view-actions admin-redesign-media__toolbar">
-									<div className="dataviews__search admin-redesign-media__toolbar-start">
-										<DataViews.Search label={__('Search media', 'admin-redesign-exploration')} />
-										<DataViews.FiltersToggle />
-										<QuickViews view={view} onChangeView={onChangeView} />
-									</div>
-									<div className="admin-redesign-media__toolbar-end">
-										<DataViews.LayoutSwitcher />
-										<DataViews.ViewConfig />
-									</div>
-								</div>
-								<DataViews.FiltersToggled className="dataviews-filters__container" />
-								<DataViews.Layout />
-								<DataViews.Footer />
-							</DataViews>
+							{records}
 							<LoadMore hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={onLoadMore} />
 						</div>
 					)}
@@ -588,7 +679,8 @@ const MediaStage = ({ coreFields, coreActions }) => {
 
 	const details = (
 		<DetailsPanel
-			selected={selected}
+			items={items}
+			selectedCount={selection.length}
 			fields={fields}
 			onClose={() => setDetailsOpen(false)}
 			onRefresh={refresh}
@@ -648,4 +740,4 @@ const MediaPage = () => {
 	);
 };
 
-export const stage = MediaPage;
+export const stage = withColorScheme(MediaPage);

@@ -5,10 +5,15 @@
  * file's details in a panel of its own. With the details closed the library is the whole screen.
  */
 
-/* The frame shows through the gap between the panels, as it does around them. */
-/* Doubled class: the stage's own background rule is one class too, and loads later. */
-:has(> .admin-redesign-media.admin-redesign-media) {
-	background: transparent;
+/*
+ * The backdrop shows through the gap between the panels, as it does around them. The stage is
+ * normally the one content frame, painted in the scheme's surface colour (with `!important` on the
+ * dark schemes, see chrome-skin-menu.css); here the two panels are the frames, each painted that
+ * colour itself, so the stage steps aside. `:has()` without `>`: on a dark scheme the theme provider
+ * sits between the stage and this screen. The doubled class outranks the dark schemes' own rule.
+ */
+body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.admin-redesign-media.admin-redesign-media) {
+	background: transparent !important;
 }
 
 .admin-redesign-media {
@@ -50,8 +55,10 @@
 
 .admin-redesign-media__library,
 .admin-redesign-media__details {
-	background: var(--wpds-color-background-surface-neutral-strong);
+	/* The colour every other boot screen's frame has: the scheme's dark surface, or the light one. */
+	background: var(--admin-redesign-dark-surface, #fcfcfc);
 	border-radius: var(--wpds-border-radius-xl);
+	color: var(--wpds-color-foreground-content-neutral);
 	min-block-size: 0;
 	min-inline-size: 0;
 	overflow: hidden;
@@ -67,15 +74,33 @@
  * tiles and then having to scroll back up to narrow them is the thing a library should not do.
  */
 .admin-redesign-media .dataviews__view-actions {
+	/* DataViews' own surface, which these two bars are part of. */
 	background: var(--wpds-color-background-surface-neutral-strong);
 	inset-block-start: 0;
 	position: sticky;
-	z-index: 2;
+	z-index: 3;
 }
 
+/* The filters scroll away, under the search bar and the bar of ticked files. */
 .admin-redesign-media .dataviews-filters__container {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	position: sticky;
+	position: relative;
+	z-index: 1;
+}
+
+/*
+ * The bar of ticked files, which DataViews makes sticky at the top of whatever scrolls. Its layout
+ * container has `overflow: auto` without ever scrolling, and browsers disagree on whether that
+ * counts: Chrome sticks the bar to the container, so it scrolls away, and Safari sticks it to the
+ * page, on top of the search bar. So the container does not clip, and the bar sits under the
+ * search bar (whose height `useGridColumns` measures).
+ */
+.admin-redesign-media .dataviews-layout__container:has(> .dataviews-view-grid__bulk-actions-header) {
+	overflow: visible;
+}
+
+.admin-redesign-media .dataviews-view-grid__bulk-actions-header {
+	inset-block-start: var(--admin-redesign-media-toolbar-size, 0px);
 	z-index: 2;
 }
 
@@ -111,6 +136,47 @@
 .admin-redesign-media :is(.dataviews-view-grid__media, .dataviews-column-primary__media) img {
 	animation: none !important;
 	opacity: 1 !important;
+}
+
+/*
+ * The file the details panel is showing. It is also the ticked one, but DataViews draws that a
+ * few frames after the click, once it has re-rendered every tile (see open-file.js). These rules
+ * draw the same thing from the open mark, which is there at once: the ring, the row tint, and the
+ * checkbox as a ticked one. When DataViews catches up it draws the same over them.
+ */
+.admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-view-grid__media {
+	outline: var(--wpds-border-width-sm, 2px) solid var(--wpds-color-foreground-interactive-brand);
+	outline-offset: var(--wpds-border-width-sm, 2px);
+}
+
+.admin-redesign-media .dataviews-view-table__row:has([data-media-open]) {
+	--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+
+	background-color: var(--dataviews-view-table-row-background);
+}
+
+.admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-selection-checkbox {
+	inset-block-start: var(--wpds-dimension-padding-sm);
+	opacity: 1;
+}
+
+.admin-redesign-media
+	:is(.dataviews-view-grid__card, .dataviews-view-table__row):has([data-media-open])
+	.dataviews-selection-checkbox:not([data-checked]) {
+	background-color: var(--wpds-color-background-interactive-brand-strong);
+	border-color: transparent;
+}
+
+/* The tick, drawn as the component draws its own: the same path, over the border box. (`::after` is the component's hit area.) */
+.admin-redesign-media
+	:is(.dataviews-view-grid__card, .dataviews-view-table__row):has([data-media-open])
+	.dataviews-selection-checkbox:not([data-checked])::before {
+	background: var(--wpds-color-foreground-interactive-brand-strong);
+	content: "";
+	inset: calc(0px - var(--wpds-border-width-xs, 1px));
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M7 12L10 15L17 8'/%3E%3C/svg%3E")
+		center / 100% no-repeat;
+	position: absolute;
 }
 
 /* --- Tiles for what is not an image ------------------------------------------------------------ */
@@ -178,38 +244,7 @@
 	}
 }
 
-/* --- Quick views, the end of the list, bulk modals --------------------------------------------- */
-
-/* The toolbar row: search and the quick views at the start, the view options at the end. */
-.admin-redesign-media__toolbar {
-	align-items: center;
-	display: flex;
-	gap: var(--wpds-dimension-gap-md);
-	justify-content: space-between;
-}
-
-.admin-redesign-media__toolbar-start {
-	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-md);
-	min-inline-size: 0;
-}
-
-.admin-redesign-media__toolbar-end {
-	align-items: center;
-	display: flex;
-	flex: none;
-	gap: var(--wpds-dimension-gap-xs);
-}
-
-.admin-redesign-media__quick-views {
-	flex: none;
-}
-
-.admin-redesign-media__quick-views .components-toggle-group-control-option-base {
-	white-space: nowrap;
-}
+/* --- The end of the list, bulk modals -------- --------------------------------------------- */
 
 .admin-redesign-media__load-more {
 	align-items: center;
@@ -370,6 +405,8 @@
 }
 
 .admin-redesign-media__details-header h2 {
+	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
+	color: inherit;
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.3;
@@ -448,9 +485,45 @@
 	padding-block-start: var(--wpds-dimension-padding-lg);
 }
 
+/* Its label reads as the other fields' labels do, not as the small capitals of a fact row. */
 .admin-redesign-media__attached-to .components-base-control__label {
 	display: block;
+	font-size: inherit;
+	font-weight: var(--wpds-font-weight-medium, 499);
+	line-height: inherit;
 	margin-block-end: var(--wpds-dimension-gap-sm);
+	text-transform: none;
+}
+
+/*
+ * The search input inside the "Attached to" box has a field colour of its own (wp-admin's, for
+ * any text input), which on a dark scheme shows as a box in a box. The box around it is the field.
+ */
+.admin-redesign-media__details input.components-combobox-control__input[type="text"] {
+	background: transparent;
+}
+
+/*
+ * The panel sits beside the page, outside `.admin-redesign-boot`, so the shared dark rules for
+ * text buttons do not reach it. Outlined and text buttons take the accent as it is, which is too
+ * dark to read on a dark surface; the dark ramp's brand foreground is the readable step of it.
+ */
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button:is(.is-secondary, .is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .is-destructive) {
+	border-color: currentcolor;
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/* Icon buttons (close, copy, the reset in "Attached to") turn the accent on hover: the same step. */
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button.is-tertiary:not(.is-destructive) {
+	border-color: transparent;
+}
+
+body.admin-redesign-scheme-dark .admin-redesign-media__details .components-button.is-destructive:not(:disabled, [aria-disabled="true"]) {
+	color: #f86368;
 }
 
 .admin-redesign-media__details-actions {
@@ -483,7 +556,12 @@
  * full width at once, and lets it leave over the library: shorter and with less travel than it
  * arrived, since the actor is already looking at what they asked to have back.
  */
-.admin-redesign-media__details {
+/*
+ * Only once the screen has been on show (`data-ready`, set a frame after it mounts): a panel that
+ * is simply open when the page arrives has not been opened by anybody, and the page already fades
+ * in as a whole.
+ */
+.admin-redesign-media__panels[data-ready] .admin-redesign-media__details {
 	transition:
 		opacity 200ms ease-out,
 		transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -508,7 +586,7 @@
 
 /* The fade still says "this appeared" and "this left"; the movement is what is taken out. */
 @media (prefers-reduced-motion: reduce) {
-	.admin-redesign-media__details {
+	.admin-redesign-media__panels[data-ready] .admin-redesign-media__details {
 		transition: opacity 150ms ease-out;
 
 		@starting-style {
@@ -547,4 +625,12 @@
 	.admin-redesign-media__details:has(.admin-redesign-media__details-empty) {
 		display: none;
 	}
+}
+
+/*
+ * The two boxes that are not inputs themselves (the token field, the "Attached to" search) take
+ * the fill the design system gives a text input, so every field in the panel is the same box.
+ */
+.admin-redesign-media__details :is(.components-combobox-control__suggestions-container, .components-form-token-field__input-container) {
+	background: var(--wpds-color-background-interactive-neutral);
 }
