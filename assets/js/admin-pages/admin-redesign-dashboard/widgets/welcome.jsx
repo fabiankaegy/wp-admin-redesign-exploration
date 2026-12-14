@@ -30,7 +30,7 @@ const WelcomePanel = ({ onDismiss }) => {
 	const links = welcome.links ?? {};
 
 	return (
-		<section className="admin-redesign-dashboard-welcome" aria-labelledby="admin-redesign-dashboard-welcome-title">
+		<section className={`admin-redesign-dashboard-welcome${welcome.isCore ? ' is-core' : ''}`} aria-labelledby="admin-redesign-dashboard-welcome-title">
 			<Button
 				className="admin-redesign-dashboard-welcome__dismiss"
 				size="small"
@@ -40,7 +40,15 @@ const WelcomePanel = ({ onDismiss }) => {
 			/>
 			{welcome.isCore ? (
 				<>
-					<div className="admin-redesign-dashboard-welcome__intro">
+					<div className="admin-redesign-dashboard-welcome__banner">
+						{welcome.bannerSvg ? (
+							<div
+								className="admin-redesign-dashboard-welcome__artwork"
+								aria-hidden="true"
+								// Core's own file, the markup core inlines in its panel.
+								dangerouslySetInnerHTML={{ __html: welcome.bannerSvg }}
+							/>
+						) : null}
 						<h2 id="admin-redesign-dashboard-welcome-title">{__('Welcome to WordPress!', 'admin-redesign-exploration')}</h2>
 						<a href={welcome.aboutUrl}>
 							{sprintf(

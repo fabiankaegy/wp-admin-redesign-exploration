@@ -272,6 +272,17 @@ class DashboardScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * The artwork of core's welcome banner.
+	 *
+	 * @return string The SVG markup, or an empty string when the file is missing.
+	 */
+	private static function get_banner_svg(): string {
+		$file = ABSPATH . 'wp-admin/images/dashboard-background.svg';
+
+		return is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	}
+
+	/**
 	 * Whether the welcome panel shows, and whether it is core's, the way index.php decides.
 	 *
 	 * @return array<string, mixed>|null Null when the user can't have one.
@@ -299,6 +310,9 @@ class DashboardScreen extends AbstractInPlaceScreen {
 			'isCore'     => 1 === $callbacks && false !== has_action( 'welcome_panel', 'wp_welcome_panel' ),
 			'version'    => $version,
 			'aboutUrl'   => admin_url( 'about.php' ),
+			// Core's banner artwork, inlined as core does: the file isn't valid XML (its root
+			// repeats `fill`), so it only draws when the HTML parser reads it.
+			'bannerSvg'  => self::get_banner_svg(),
 			'blockTheme' => $block_theme,
 			'links'      => [
 				'newPage'   => admin_url( 'post-new.php?post_type=page' ),
