@@ -479,12 +479,13 @@
 
 /* Two panels on the admin's frame, beside the admin menu: the list, and the
  * preview. The page fills core's boot stage, so the stage's own white surface
- * would show between the panels; the frame takes the boot layout's own
- * surface instead, which every color scheme sets — light in a light scheme,
- * dark in a dark one.
+ * would show between the panels; the frame takes the chrome's own colour
+ * instead, the one the admin menu and the classic chrome are drawn in. It is
+ * the person's colour scheme (`ColorSchemes`): pale in a light scheme, dark in
+ * a dark one.
  */
 .admin-redesign-boot--split {
-	background: var(--wpds-color-background-surface-neutral-weak);
+	background: var(--admin-redesign-skin-bg);
 	container-type: inline-size;
 }
 
