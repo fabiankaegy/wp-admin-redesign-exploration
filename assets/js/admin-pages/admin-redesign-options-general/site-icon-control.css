@@ -70,31 +70,31 @@
 	gap: var(--wpds-dimension-gap-sm, 8px);
 }
 
-/* The crop step, in the picker's modal: the canvas takes the room, the footer stays below it. */
-.admin-redesign-site-icon-cropper {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-block-size: 0;
-}
-
+/*
+ * The crop step, in the picker's modal. As in core's media editor modal: the canvas spans the
+ * modal on a light grey ground, and the tools sit in the bar below it.
+ */
 .admin-redesign-site-icon-cropper__canvas {
-	background: var(--wpds-color-background-surface-neutral-weak, #f0f0f0);
+	background: var(--wpds-color-background-surface-neutral-weak, #e0e0e0);
 	flex: 1;
-	margin: 0 var(--wpds-dimension-padding-lg, 16px);
 	min-block-size: 0;
 	position: relative;
-	border-radius: var(--wpds-border-radius-lg, 8px);
-	overflow: hidden;
 }
 
 .admin-redesign-site-icon-cropper .components-notice {
-	margin: var(--wpds-dimension-gap-md, 12px) var(--wpds-dimension-padding-lg, 16px) 0;
+	margin: var(--wpds-dimension-gap-md, 12px) var(--admin-redesign-media-picker-gutter, 24px) 0;
+}
+
+.admin-redesign-site-icon-cropper__divider {
+	align-self: stretch;
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+	margin: 4px;
 }
 
 .admin-redesign-site-icon-cropper__size {
 	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .admin-redesign-site-icon-cropper__size.is-small {

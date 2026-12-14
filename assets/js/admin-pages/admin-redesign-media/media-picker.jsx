@@ -3,13 +3,20 @@
  *
  * The same library as the Media screen, not a second one: the dense grid that loads as it scrolls,
  * server-side search and filters, uploads that show up as tiles the moment they are dropped, and
- * the details panel beside the grid, where alt text and title can be fixed before the file is used.
- * What is different is what a picker needs: one file at a time, the view kept in the component
- * rather than the URL, an optional lock to one kind of file, and a footer with the button that
- * hands the file back.
+ * the details panel, where alt text and title can be fixed before the file is used. What is
+ * different is what a picker needs: one file at a time, the view kept in the component rather than
+ * the URL, an optional lock to some kinds of file, and a footer with the button that hands the file
+ * back.
  *
- * It draws the body only. The caller owns the `Modal`, so a step that comes after picking (the
- * Site Icon's cropper) can take its place without the modal closing and opening again.
+ * The layout follows Gutenberg's media modal design (WordPress/gutenberg#73085): the upload action
+ * in the header, a footer with the count or the upload status on the left and one primary action
+ * on the right, the kinds a caller allows applied to the query rather than shown as a filter, and
+ * an empty state with a button and the size limit. The details panel is closed until it is asked
+ * for, since a picker is a simpler place than the library.
+ *
+ * It draws the modal's body and its header (see `picker-frame.jsx`). The caller owns the `Modal`,
+ * so a step that comes after picking (the Site Icon's cropper) can take its place without the
+ * modal closing and opening again.
  *
  * Reads `window.adminRedesignMedia`, so a screen that renders it has to print that config too
  * (see `GeneralSettingsScreen::enqueue_config()`).
@@ -26,6 +33,7 @@ import {
 } from '@wordpress/element';
 import { DataViews } from '@wordpress/dataviews';
 import { Button, DropZone, SlotFillProvider, Spinner } from '@wordpress/components';
+import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
 
 import useEntityConfig from '../../admin-shared/entity-config';
 import { formatNumber } from '../../admin-shared/format-number';
@@ -40,6 +48,7 @@ import { getDefaultLayouts } from './layouts';
 import { setOpenFile } from './open-file';
 import { KIND_FIELD, PER_PAGE_SIZES } from './view-url';
 import { ASSUMED_GAP, AddMediaButton, LoadMore, useGridColumns } from './library-parts';
+import { PickerFooter, PickerHeader } from './picker-frame';
 import '@wordpress/dataviews/build-style/style.css';
 import '../../admin-shared/dataviews-screen.css';
 import './admin.css';
@@ -53,14 +62,13 @@ const getItemId = (item) => String(item.id);
 const isAttachment = (item) => !isUpload(item);
 
 /**
- * The view the picker opens with: the screen's dense grid, newest first, locked to the kinds the
- * caller allows. Not the actor's remembered Media screen view: that one is for managing a library,
- * this one is for finding a file in it.
+ * The view the picker opens with: the screen's dense grid, newest first. Not the actor's
+ * remembered Media screen view: that one is for managing a library, this one is for finding a file
+ * in it.
  *
- * @param {string[]} kinds Kinds of file to lock the view to, or none for every kind.
  * @returns {object} DataViews view.
  */
-function initialView(kinds) {
+function initialView() {
 	const grid = getDefaultLayouts().grid ?? {};
 
 	return {
@@ -71,10 +79,107 @@ function initialView(kinds) {
 		page: 1,
 		perPage: PER_PAGE_SIZES[1] ?? 48,
 		sort: { field: 'date', direction: 'desc' },
-		filters: kinds.length
-			? [{ field: KIND_FIELD, operator: 'isAny', value: kinds, isLocked: true }]
-			: [],
+		filters: [],
 	};
+}
+
+/**
+ * The view the library is queried with: the shown one, narrowed to the allowed kinds unless the
+ * actor has already narrowed it to some of them. The kind filter only offers allowed kinds, so the
+ * actor's choice never reaches outside them.
+ *
+ * @param {object}   view  DataViews view.
+ * @param {string[]} kinds Allowed kinds, or none for every kind.
+ * @returns {object} DataViews view.
+ */
+function withAllowedKinds(view, kinds) {
+	const filters = view.filters ?? [];
+	const isNarrowed = filters.some(
+		(filter) => filter.field === KIND_FIELD && [].concat(filter.value ?? []).length > 0,
+	);
+
+	if (!kinds.length || isNarrowed) {
+		return view;
+	}
+
+	return {
+		...view,
+		filters: [...filters, { field: KIND_FIELD, operator: 'isAny', value: kinds }],
+	};
+}
+
+/**
+ * Bytes as the largest whole unit that reads well, for the upload limit.
+ *
+ * @param {number} bytes Size in bytes.
+ * @returns {string} Size with its unit.
+ */
+function formatSize(bytes) {
+	const units = [
+		[1024 ** 3, 'GB'],
+		[1024 ** 2, 'MB'],
+		[1024, 'KB'],
+	];
+	const [divisor, unit] = units.find(([size]) => bytes >= size) ?? [1, 'B'];
+	const value = Math.round((bytes / divisor) * 10) / 10;
+
+	/* translators: 1: a number. 2: a unit of file size, such as MB. */
+	return sprintf(__('%1$s %2$s', 'admin-redesign-exploration'), formatNumber(value), unit);
+}
+
+/**
+ * The words a picker uses for what it holds: "images" when it holds only images, "files"
+ * otherwise. Whole strings rather than a noun spliced in, so each can be translated.
+ *
+ * @param {boolean} isImages Whether the picker holds only images.
+ * @returns {object} Labels and count formatters.
+ */
+function getCopy(isImages) {
+	return isImages
+		? {
+				upload: __('Upload image', 'admin-redesign-exploration'),
+				empty: __('No images yet', 'admin-redesign-exploration'),
+				showing: (shown, total) =>
+					sprintf(
+						/* translators: 1: number of images shown. 2: total number of images. */
+						_n(
+							'Showing %1$s of %2$s image',
+							'Showing %1$s of %2$s images',
+							total,
+							'admin-redesign-exploration',
+						),
+						formatNumber(shown),
+						formatNumber(total),
+					),
+				selected: (count) =>
+					sprintf(
+						/* translators: %s: number of images. */
+						_n('%s image selected', '%s images selected', count, 'admin-redesign-exploration'),
+						formatNumber(count),
+					),
+			}
+		: {
+				upload: __('Upload media', 'admin-redesign-exploration'),
+				empty: __('No files yet', 'admin-redesign-exploration'),
+				showing: (shown, total) =>
+					sprintf(
+						/* translators: 1: number of files shown. 2: total number of files. */
+						_n(
+							'Showing %1$s of %2$s file',
+							'Showing %1$s of %2$s files',
+							total,
+							'admin-redesign-exploration',
+						),
+						formatNumber(shown),
+						formatNumber(total),
+					),
+				selected: (count) =>
+					sprintf(
+						/* translators: %s: number of files. */
+						_n('%s file selected', '%s files selected', count, 'admin-redesign-exploration'),
+						formatNumber(count),
+					),
+			};
 }
 
 /**
@@ -95,26 +200,56 @@ function acceptFor(kinds) {
 }
 
 /**
- * The picker's library: the grid, the details beside it, and the footer.
+ * The picker's library: the header, the grid, the details beside it while open, and the footer.
  *
  * @param {object}   props             Component props.
  * @param {Array}    props.coreFields  Core's attachment fields.
  * @param {string[]} props.kinds       Kinds of file allowed.
+ * @param {string}   props.title       The modal's title.
  * @param {string}   props.selectLabel The confirm button's text.
  * @param {Function} props.onSelect    Called with the chosen attachment record.
- * @param {Function} props.onCancel    Called when the picker is dismissed.
+ * @param {Function} props.onClose     Close the modal.
  * @param {number}   props.initialId   A file to start with selected, such as the current value.
  * @returns {object} The picker.
  */
-const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initialId }) => {
+const PickerStage = ({ coreFields, kinds, title, selectLabel, onSelect, onClose, initialId }) => {
 	const fields = useMemo(() => getFields({ coreFields }), [coreFields]);
-	const [view, setView] = useState(() => initialView(kinds));
+	const [view, setView] = useState(initialView);
 	const [selection, setSelection] = useState(() => (initialId ? [String(initialId)] : []));
 	const [batches, setBatches] = useState(1);
+	const [showDetails, setShowDetails] = useState(false);
 	const { notifySuccess, notifyError } = useNotices();
 
+	const copy = useMemo(() => getCopy(kinds.length === 1 && kinds[0] === 'image'), [kinds]);
+
+	// The kind filter offers only the allowed kinds, and none at all when there is just one.
+	const viewFields = useMemo(() => {
+		const sized = sizeThumbnails(fields, PREVIEW_SIZE + ASSUMED_GAP);
+
+		if (!kinds.length) {
+			return sized;
+		}
+
+		return sized.map((field) => {
+			if (field.id !== KIND_FIELD) {
+				return field;
+			}
+
+			if (kinds.length === 1) {
+				return { ...field, filterBy: false };
+			}
+
+			return {
+				...field,
+				elements: (field.elements ?? []).filter((element) => kinds.includes(element.value)),
+				filterBy: { operators: ['isAny'] },
+			};
+		});
+	}, [fields, kinds]);
+
+	const queryView = useMemo(() => withAllowedKinds(view, kinds), [view, kinds]);
 	const { items, totalItems, hasMore, isLoading, isLoadingMore, hasLoaded, error, refresh } =
-		useMedia(view, batches);
+		useMedia(queryView, batches);
 
 	// A file uploaded here is almost always the one being picked, so it is picked as it arrives.
 	const onUploaded = useCallback(
@@ -162,7 +297,6 @@ const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initi
 		wasLoading.current = isLoading;
 	}, [isLoading, hasDoneUploads, clearDone]);
 
-	const viewFields = useMemo(() => sizeThumbnails(fields, PREVIEW_SIZE + ASSUMED_GAP), [fields]);
 	const defaultLayouts = useMemo(() => {
 		const { grid, table } = getDefaultLayouts();
 
@@ -205,28 +339,46 @@ const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initi
 		}
 	}, [selected, onSelect]);
 
-	const isFiltered = !!view.search || (view.filters ?? []).some((filter) => !filter.isLocked);
+	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 	const accept = acceptFor(kinds);
+	const maxSize = Number(CONFIG.upload.maxUploadFileSize) || 0;
 
+	// As the design has it: what is missing, how to add it, and how big it may be.
 	const empty = useMemo(
 		() => (
-			<div className="admin-redesign__no-results">
+			<div className="admin-redesign__no-results admin-redesign-media-picker__empty">
 				<h2>
-					{isFiltered
-						? __('No files match this view', 'admin-redesign-exploration')
-						: __('Nothing to choose from yet', 'admin-redesign-exploration')}
+					{isFiltered ? __('No files match this view', 'admin-redesign-exploration') : copy.empty}
 				</h2>
-				<p>
-					{isFiltered
-						? __('Try a different search term, or clear the filters.', 'admin-redesign-exploration')
-						: __(
-								'Drop a file here to upload it, or choose one from your device.',
-								'admin-redesign-exploration',
-							)}
-				</p>
+				{isFiltered && (
+					<p>
+						{__('Try a different search term, or clear the filters.', 'admin-redesign-exploration')}
+					</p>
+				)}
+				{!isFiltered && canUpload() && (
+					<>
+						<p>{__('Drop files here to upload, or', 'admin-redesign-exploration')}</p>
+						<AddMediaButton
+							onFiles={addFiles}
+							accept={accept}
+							multiple={false}
+							icon={null}
+							label={__('Select files', 'admin-redesign-exploration')}
+						/>
+						{maxSize > 0 && (
+							<p className="admin-redesign-media-picker__hint">
+								{sprintf(
+									/* translators: %s: file size, such as 2 GB. */
+									__('Maximum file size: %s', 'admin-redesign-exploration'),
+									formatSize(maxSize),
+								)}
+							</p>
+						)}
+					</>
+				)}
 			</div>
 		),
-		[isFiltered],
+		[isFiltered, copy, addFiles, accept, maxSize],
 	);
 
 	const isFirstLoad = isLoading && !hasLoaded;
@@ -266,29 +418,64 @@ const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initi
 		],
 	);
 
+	const isUploading = uploads.some(
+		(upload) => upload.status === 'uploading' || upload.status === 'error',
+	);
+
 	return (
 		<div className="admin-redesign-media admin-redesign-media-picker">
-			<div className="admin-redesign-media__panels" data-details="open" data-ready="">
+			<PickerHeader title={title} onClose={onClose}>
+				{canUpload() && (
+					<AddMediaButton
+						onFiles={addFiles}
+						variant="tertiary"
+						accept={accept}
+						multiple={false}
+						icon={uploadIcon}
+						label={copy.upload}
+					/>
+				)}
+				<Button
+					icon={drawerRight}
+					label={
+						showDetails
+							? __('Hide details', 'admin-redesign-exploration')
+							: __('Show details', 'admin-redesign-exploration')
+					}
+					isPressed={showDetails}
+					onClick={() => setShowDetails(!showDetails)}
+				/>
+			</PickerHeader>
+
+			<div className="admin-redesign-media__panels" data-details={showDetails ? 'open' : 'closed'}>
 				<div className="admin-redesign-media__library">
-					<div className="admin-redesign-media-picker__scroll admin-redesign">
-						{error ? (
-							<div className="admin-redesign__no-results">
-								<h2>{__('The library could not be loaded', 'admin-redesign-exploration')}</h2>
-								<Button variant="secondary" onClick={refresh}>
-									{__('Try again', 'admin-redesign-exploration')}
-								</Button>
-							</div>
-						) : (
-							<div className="admin-redesign__records" ref={recordsRef}>
-								{records}
-								<LoadMore
-									hasMore={hasMore}
-									isLoading={isLoadingMore}
-									onLoadMore={onLoadMore}
-									scrollRoot={SCROLL_ROOT}
-								/>
-							</div>
-						)}
+					{/*
+					 * Two elements, as on the Media screen: a plain block that scrolls, and the
+					 * screen's flex column inside it, free to grow. As one element the column was
+					 * held to the modal's height, DataViews scrolled inside it instead, and the
+					 * end of the list always looked close enough to load the next batch.
+					 */}
+					<div className="admin-redesign-media-picker__scroll">
+						<div className="admin-redesign">
+							{error ? (
+								<div className="admin-redesign__no-results">
+									<h2>{__('The library could not be loaded', 'admin-redesign-exploration')}</h2>
+									<Button variant="secondary" onClick={refresh}>
+										{__('Try again', 'admin-redesign-exploration')}
+									</Button>
+								</div>
+							) : (
+								<div className="admin-redesign__records" ref={recordsRef}>
+									{records}
+									<LoadMore
+										hasMore={hasMore}
+										isLoading={isLoadingMore}
+										onLoadMore={onLoadMore}
+										scrollRoot={SCROLL_ROOT}
+									/>
+								</div>
+							)}
+						</div>
 					</div>
 					{canUpload() && (
 						<DropZone
@@ -297,47 +484,37 @@ const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initi
 						/>
 					)}
 				</div>
-				<DetailsPanel
-					items={items}
-					selectedCount={selection.length}
-					fields={fields}
-					onClose={() => onChangeSelection([])}
-					onRefresh={refresh}
-					onDeleted={() => onChangeSelection([])}
-					notifySuccess={notifySuccess}
-					notifyError={notifyError}
-				/>
+				{showDetails && (
+					<DetailsPanel
+						items={items}
+						selectedCount={selection.length}
+						fields={fields}
+						onClose={() => setShowDetails(false)}
+						onRefresh={refresh}
+						onDeleted={() => onChangeSelection([])}
+						notifySuccess={notifySuccess}
+						notifyError={notifyError}
+					/>
+				)}
 			</div>
 
-			<div className="admin-redesign-media-picker__footer">
-				<div className="admin-redesign-media-picker__footer-start">
-					{canUpload() && (
-						<AddMediaButton
-							onFiles={addFiles}
-							variant="secondary"
-							accept={accept}
-							multiple={false}
-						/>
-					)}
-					<UploadStatus uploads={uploads} onDismiss={dismiss} onRetry={retry} />
-					<span className="admin-redesign-media-picker__count">
-						{!isLoading &&
-							sprintf(
-								/* translators: %s: number of files. */
-								_n('%s file', '%s files', totalItems, 'admin-redesign-exploration'),
-								formatNumber(totalItems),
-							)}
-					</span>
-				</div>
-				<div className="admin-redesign-media-picker__footer-end">
-					<Button variant="tertiary" onClick={onCancel}>
-						{__('Cancel', 'admin-redesign-exploration')}
-					</Button>
+			<PickerFooter
+				start={
+					isUploading ? (
+						<UploadStatus uploads={uploads} onDismiss={dismiss} onRetry={retry} />
+					) : (
+						// Polite, so a batch loaded by scrolling is announced by its new count.
+						<span className="admin-redesign-media-picker__count" aria-live="polite">
+							{!isLoading && (selected ? copy.selected(1) : copy.showing(items.length, totalItems))}
+						</span>
+					)
+				}
+				end={
 					<Button variant="primary" onClick={confirm} disabled={!selected} accessibleWhenDisabled>
 						{selectLabel || __('Select', 'admin-redesign-exploration')}
 					</Button>
-				</div>
-			</div>
+				}
+			/>
 		</div>
 	);
 };
@@ -347,9 +524,10 @@ const PickerStage = ({ coreFields, kinds, selectLabel, onSelect, onCancel, initi
  *
  * @param {object}   props             Component props.
  * @param {string[]} [props.kinds]     Kinds of file allowed, such as `[ 'image' ]`. Empty for any.
+ * @param {string}   props.title       The modal's title, drawn in the picker's own header.
  * @param {string}   [props.selectLabel] The confirm button's text.
  * @param {Function} props.onSelect    Called with the chosen attachment's REST record.
- * @param {Function} props.onCancel    Called when the picker is dismissed.
+ * @param {Function} props.onClose     Close the modal.
  * @param {number}   [props.initialId] A file to start with selected.
  * @returns {object} The picker.
  */
@@ -358,18 +536,17 @@ export default function MediaPicker({ kinds = [], ...props }) {
 	// Stable, so a caller's inline array does not reset the view on every render.
 	const [lockedKinds] = useState(kinds);
 
-	if (isLoading) {
+	if (isLoading || error || !fields.length) {
 		return (
-			<div className="admin-redesign-media-picker admin-redesign-media-picker--status">
-				<Spinner />
-			</div>
-		);
-	}
-
-	if (error || !fields.length) {
-		return (
-			<div className="admin-redesign-media-picker admin-redesign-media-picker--status">
-				<p>{error || __('The library could not be loaded.', 'admin-redesign-exploration')}</p>
+			<div className="admin-redesign-media-picker">
+				<PickerHeader title={props.title} onClose={props.onClose} />
+				<div className="admin-redesign-media-picker--status">
+					{isLoading ? (
+						<Spinner />
+					) : (
+						<p>{error || __('The library could not be loaded.', 'admin-redesign-exploration')}</p>
+					)}
+				</div>
 			</div>
 		);
 	}

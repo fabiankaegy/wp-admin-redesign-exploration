@@ -19,6 +19,7 @@ import {
 import { useSelect } from '@wordpress/data';
 import { BaseControl, Button, Modal, Spinner } from '@wordpress/components';
 
+import { PickerHeader } from '../admin-redesign-media/picker-frame';
 import './site-icon-control.css';
 
 const IMAGE_KINDS = ['image'];
@@ -93,6 +94,10 @@ export default function buildSiteIconControl(config = {}) {
 		);
 
 		const close = useCallback(() => setModal(null), []);
+		const modalTitle =
+			modal?.step === 'crop'
+				? __('Crop the Site Icon', 'admin-redesign-exploration')
+				: __('Choose a Site Icon', 'admin-redesign-exploration');
 
 		const onRemove = useCallback(() => {
 			setPicked(null);
@@ -156,40 +161,46 @@ export default function buildSiteIconControl(config = {}) {
 
 				{modal && (
 					<Modal
-						title={
-							modal.step === 'crop'
-								? __('Crop the Site Icon', 'admin-redesign-exploration')
-								: __('Choose a Site Icon', 'admin-redesign-exploration')
-						}
+						title={modalTitle}
 						size="fill"
 						className="admin-redesign-media-picker-modal"
 						onRequestClose={close}
+						// The picker and the cropper draw their own header (see `picker-frame.jsx`): the
+						// upload action belongs beside the close button, and it lives in the picker.
+						// The title stays the dialog's accessible name.
+						__experimentalHideHeader
 						// A stray click on the backdrop should not throw away an upload or a crop.
 						shouldCloseOnClickOutside={false}
 					>
 						<Suspense
 							fallback={
-								<div className="admin-redesign-media-picker admin-redesign-media-picker--status">
-									<Spinner />
+								<div className="admin-redesign-media-picker">
+									<PickerHeader title={modalTitle} onClose={close} />
+									<div className="admin-redesign-media-picker--status">
+										<Spinner />
+									</div>
 								</div>
 							}
 						>
 							{modal.step === 'crop' ? (
 								<SiteIconCropper
+									title={modalTitle}
 									attachment={modal.attachment}
 									size={size}
 									onBack={() =>
 										setModal({ step: 'library', initialId: modal.attachment.id })
 									}
 									onCropped={commit}
+									onClose={close}
 								/>
 							) : (
 								<MediaPicker
+									title={modalTitle}
 									kinds={IMAGE_KINDS}
 									selectLabel={__('Set as Site Icon', 'admin-redesign-exploration')}
 									initialId={modal.initialId ?? iconId}
 									onSelect={onSelect}
-									onCancel={close}
+									onClose={close}
 								/>
 							)}
 						</Suspense>

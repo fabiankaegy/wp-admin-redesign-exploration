@@ -1,14 +1,22 @@
 /**
- * The Media Library as a picker in a modal (`media-picker.jsx`).
+ * The Media Library as a picker in a modal (`media-picker.jsx`), and the frame its steps share
+ * (`picker-frame.jsx`).
  *
- * The library's own stylesheet (`admin.css`) does the grid, the tiles and the details panel; this
- * fits them into a modal: the modal's body is the picker's full height, the library scrolls inside
- * its panel, and a footer holds the buttons.
+ * The library's own stylesheet (`admin.css`) does the grid, the tiles and the details panel. This
+ * lays them out as Gutenberg's media modal design does (WordPress/gutenberg#73085): a header with
+ * the title, the upload action and close; the library edge to edge under it, scrolling on its own;
+ * a footer that stays in view. Everything lines up on one gutter, the one DataViews pads its
+ * search bar with, so the title, the search field and the footer start at the same edge.
  */
+
+.admin-redesign-media-picker-modal {
+	--admin-redesign-media-picker-gutter: var(--wpds-dimension-padding-2xl, 24px);
+}
 
 .admin-redesign-media-picker-modal .components-modal__content {
 	display: flex;
 	flex-direction: column;
+	margin-block-start: 0;
 	overflow: hidden;
 	padding: 0;
 }
@@ -28,16 +36,55 @@
 	min-block-size: 0;
 }
 
+/* --- Header -------------------------------------------------------------------------------- */
+
+.admin-redesign-media-picker__header {
+	align-items: center;
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-md, 12px);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-xl, 20px) var(--admin-redesign-media-picker-gutter);
+	padding-inline-end: calc(var(--admin-redesign-media-picker-gutter) - 8px);
+}
+
+/* Scoped to the modal: core's `.components-modal__frame h1` is more specific than the class. */
+.admin-redesign-media-picker-modal .admin-redesign-media-picker__title {
+	font-size: var(--wpds-typography-font-size-xl, 20px);
+	font-weight: var(--wpds-font-weight-medium, 499);
+	line-height: 1.4;
+	margin: 0;
+}
+
+.admin-redesign-media-picker__header-actions {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-xs, 4px);
+}
+
+/* --- Library and details ------------------------------------------------------------------- */
+
+/* One surface, the modal's: the library and the details are regions of it, not cards on it. */
 .admin-redesign-media-picker > .admin-redesign-media__panels {
 	block-size: auto;
 	flex: 1;
+	gap: 0;
 	min-block-size: 0;
-	padding: 0 var(--wpds-dimension-padding-lg, 16px);
 }
 
-/* Inside a modal the panels sit on the modal's own surface, so they carry an edge instead. */
 .admin-redesign-media-picker :is(.admin-redesign-media__library, .admin-redesign-media__details) {
-	border: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+	background: transparent;
+	border-radius: 0;
+}
+
+.admin-redesign-media-picker .admin-redesign-media__details {
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+}
+
+/* The search bar starts flush under the header, which already has the space above it. */
+.admin-redesign-media-picker .dataviews__view-actions {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	padding-block-start: 0;
 }
 
 .admin-redesign-media-picker__scroll {
@@ -46,30 +93,73 @@
 	position: relative;
 }
 
+/* --- Footer -------------------------------------------------------------------------------- */
+
 .admin-redesign-media-picker__footer {
 	align-items: center;
 	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
-	display: flex;
+	display: grid;
+	flex: none;
 	gap: var(--wpds-dimension-gap-md, 12px);
-	justify-content: space-between;
-	margin-block-start: var(--wpds-dimension-gap-md, 12px);
-	padding: var(--wpds-dimension-padding-md, 12px) var(--wpds-dimension-padding-lg, 16px);
+	grid-template-columns: 1fr auto 1fr;
+	min-block-size: 64px;
+	padding: var(--wpds-dimension-padding-md, 12px) var(--admin-redesign-media-picker-gutter);
 }
 
 .admin-redesign-media-picker__footer-start,
+.admin-redesign-media-picker__footer-center,
 .admin-redesign-media-picker__footer-end {
 	align-items: center;
 	display: flex;
 	gap: var(--wpds-dimension-gap-sm, 8px);
+	min-inline-size: 0;
 }
 
+.admin-redesign-media-picker__footer-start {
+	grid-column: 1;
+}
+
+.admin-redesign-media-picker__footer-center {
+	grid-column: 2;
+}
+
+.admin-redesign-media-picker__footer-end {
+	grid-column: 3;
+	justify-content: flex-end;
+}
+
+/* The design's footer label: small capitals, as DataViews' own footer counts are. */
 .admin-redesign-media-picker__count {
 	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-size: 11px;
 	font-variant-numeric: tabular-nums;
+	font-weight: var(--wpds-font-weight-medium, 499);
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
 }
+
+/* --- States -------------------------------------------------------------------------------- */
 
 .admin-redesign-media-picker--status {
 	align-items: center;
+	display: flex;
+	flex: 1;
 	justify-content: center;
 	min-block-size: 240px;
+}
+
+.admin-redesign-media-picker__empty {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+.admin-redesign-media-picker__empty :is(h2, p) {
+	margin: 0;
+}
+
+.admin-redesign-media-picker__hint {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-size: 12px;
 }

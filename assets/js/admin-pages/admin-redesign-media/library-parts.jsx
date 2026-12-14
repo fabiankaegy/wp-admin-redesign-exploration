@@ -114,9 +114,18 @@ export function useGridColumns(ref, previewSize, layoutType) {
  * @param {string}   [props.variant]  Button variant.
  * @param {string}   [props.accept]   The file input's `accept`, for a picker that wants one kind.
  * @param {boolean}  [props.multiple] Whether several files can be chosen at once.
+ * @param {string}   [props.label]    The button's text, "Add media" by default.
+ * @param {*}        [props.icon]     The button's icon, the upload arrow by default. `null` for none.
  * @returns {object} The button.
  */
-export const AddMediaButton = ({ onFiles, variant = 'primary', accept, multiple = true }) => (
+export const AddMediaButton = ({
+	onFiles,
+	variant = 'primary',
+	accept,
+	multiple = true,
+	label,
+	icon = uploadIcon,
+}) => (
 	<FormFileUpload
 		multiple={multiple}
 		accept={accept}
@@ -126,8 +135,8 @@ export const AddMediaButton = ({ onFiles, variant = 'primary', accept, multiple 
 			event.currentTarget.value = '';
 		}}
 		render={({ openFileDialog }) => (
-			<Button variant={variant} icon={uploadIcon} onClick={openFileDialog}>
-				{__('Add media', 'admin-redesign-exploration')}
+			<Button variant={variant} icon={icon ?? undefined} onClick={openFileDialog}>
+				{label ?? __('Add media', 'admin-redesign-exploration')}
 			</Button>
 		)}
 	/>
