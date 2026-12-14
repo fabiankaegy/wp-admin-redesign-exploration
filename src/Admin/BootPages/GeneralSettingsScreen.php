@@ -174,6 +174,37 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	}
 
 	/**
+	 * The config, plus the media frame the Site Icon control opens.
+	 *
+	 * The classic screen draws Site Icon in PHP and wires it up with `site-icon.js`, so the boot
+	 * page has to bring the same frame (library, then the 512px cropper) itself. Same gate as core:
+	 * only for users who can upload.
+	 *
+	 * @return void
+	 */
+	public function enqueue_config(): void {
+		parent::enqueue_config();
+
+		if ( $this->is_taking_over && current_user_can( 'upload_files' ) ) {
+			wp_enqueue_media();
+		}
+	}
+
+	/**
+	 * The Site Icon as the control first shows it. The value itself comes from `/wp/v2/settings`;
+	 * this only spares the form a media request for the preview.
+	 *
+	 * @return array{canEdit: bool, size: int, url: string}
+	 */
+	private static function get_site_icon_config(): array {
+		return [
+			'canEdit' => current_user_can( 'upload_files' ),
+			'size'    => 512,
+			'url'     => (string) get_site_icon_url( 512 ),
+		];
+	}
+
+	/**
 	 * The choices and locks the form needs, which `/wp/v2/settings` cannot describe.
 	 *
 	 * @return array<string, mixed>
@@ -183,6 +214,7 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 		$pending_email = (string) get_option( 'new_admin_email' );
 
 		return [
+			'siteIcon'          => self::get_site_icon_config(),
 			'locks'             => [
 				'url'  => defined( 'WP_SITEURL' ),
 				'home' => defined( 'WP_HOME' ),
