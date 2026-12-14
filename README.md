@@ -62,6 +62,8 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Add Themes | `theme-install.php` | An exploration: the theme directory as a grid of screenshots, with search, the Feature Filter, a theme's details in a drawer, and install and activate without leaving the page. Rendered in place, so the URL stays the same. |
 | Dashboard | `index.php` | An exploration: core's widgets rewritten (At a Glance, Activity with reply, moderation and undo, Quick Draft that saves blocks, Site Health, Events and News, Welcome), and every plugin widget shown in a card in compatibility mode. Drag-and-drop or keyboard moves across up to four columns, Configure inside the card, and the same order, hidden and collapsed boxes as the classic screen. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
+| Import | `import.php` | An exploration: the importers as cards, the registered ones and WordPress.org's popular ones, with install and run without leaving the page. Run importer opens the importer's own screen, which stays the plugin's and gains a link back to the list. Rendered in place, so the URL stays the same. |
+| Theme and Plugin File Editors | `theme-editor.php`, `plugin-editor.php` | Core's screens, laid out as an editor: the file tree in a column on the left, the code filling the rest, Update File in a bar under it. Saving, the syntax and loopback checks, and the warning on the first visit are core's own. |
 
 Post lists and the Plugins screen have a row of views under the title: All, Mine and one per status, with counts. A view is just the status or author filter, so it combines with search and the other filters. The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
@@ -213,6 +215,8 @@ A replaced screen redirects to its DataViews page, and `?classic=1` always wins.
 /wp-admin/upload.php?classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
+/wp-admin/import.php?classic=1
+/wp-admin/theme-editor.php?classic=1
 ```
 
 Boot support is feature-detected, never version-checked. On a WordPress build without the boot script module, the screens register nothing: no menu changes, no redirects. The REST routes and the setting still load.

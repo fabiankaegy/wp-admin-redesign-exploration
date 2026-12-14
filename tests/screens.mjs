@@ -28,6 +28,7 @@ export const SCREENS = {
 	'settings-privacy': 'options-privacy.php',
 	tools: 'tools.php',
 	export: 'export.php',
+	import: 'import.php',
 	'export-personal-data': 'export-personal-data.php',
 	'erase-personal-data': 'erase-personal-data.php',
 	'site-health': 'site-health.php',
@@ -46,6 +47,7 @@ export const READY = [
 	'.dataforms-layouts-regular__field',
 	'.admin-redesign-settings-section',
 	'.admin-redesign-site-health__summary',
+	'.admin-redesign-import__card',
 ].join( ', ' );
 
 /**
