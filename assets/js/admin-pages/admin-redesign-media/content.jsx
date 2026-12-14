@@ -109,8 +109,7 @@ function useGridColumns(ref, previewSize, layoutType) {
 			// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
 			const size = `${Math.floor(entry.borderBoxSize[0].blockSize)}px`;
 
-			// Only when it changes: every element under the host inherits this, and Safari works
-			// out the style of all of them again whenever it is written.
+			// Only when it changes: every element under the host inherits it.
 			if (host.style.getPropertyValue('--admin-redesign-media-toolbar-size') !== size) {
 				host.style.setProperty('--admin-redesign-media-toolbar-size', size);
 			}
@@ -123,9 +122,8 @@ function useGridColumns(ref, previewSize, layoutType) {
 				Math.floor((width + ASSUMED_GAP) / (previewSize + ASSUMED_GAP)),
 			);
 
-			// On the grid itself, and not inherited (`@property` in admin.css). On the host it
-			// was inherited by every element of every tile, and Safari worked out the style of
-			// all of them again each time the count changed: about 50 ms for 300 tiles.
+			// On the grid itself and not inherited (`@property` in admin.css), so writing it
+			// does not restyle the tiles.
 			entry.target.style.setProperty('--admin-redesign-media-columns', String(columns));
 		});
 
@@ -153,7 +151,7 @@ function useGridColumns(ref, previewSize, layoutType) {
 			observed = grid;
 
 			if (grid) {
-				// Marks the grid as laid out by admin.css. Set once: nothing restyles for it later.
+				// Marks the grid as laid out by admin.css.
 				grid.setAttribute('data-media-columns', '');
 				sizes.observe(grid, { box: 'border-box' });
 			}
@@ -283,9 +281,8 @@ const Panels = ({ library, details }) => {
 			>
 				{library}
 				{state !== 'closed' && details}
-				{/* Keeps the library from becoming the last child when the details leave. Safari
-				    works out the style of the whole library again when that changes: about
-				    45 ms for 300 tiles. */}
+				{/* Keeps the library from becoming the last child when the details leave, which
+				    makes Safari restyle the whole library. */}
 				<span hidden />
 			</div>
 		</div>

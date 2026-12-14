@@ -194,8 +194,7 @@ export default function useMedia(view, batches = 1) {
 		[records],
 	);
 
-	// A record with the same permissions keeps the item it was given before, so a new batch does
-	// not hand DataViews a new object for every file already on screen.
+	// An unchanged record keeps its item, so a new batch does not re-render the files on screen.
 	const itemCache = useRef(new WeakMap());
 	const items = useMemo(() => {
 		const permissions = permissionKey.split(',');

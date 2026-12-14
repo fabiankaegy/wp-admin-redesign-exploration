@@ -22,11 +22,9 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 }
 
 /*
- * No size containers inside the library while it shows the grid. When a container changes size,
- * Safari works out the style of everything inside it again, about 35 ms for 300 tiles, and the
- * library changes width whenever the details open or close. The screen's own container above
- * stays: it is what the narrow layout is measured against, and it does not change size with the
- * panel. The table keeps its containers: its cells are sized in container units.
+ * No size containers inside the library while it shows the grid: Safari restyles everything inside
+ * a container that changes size, and the library does whenever the details open or close. The
+ * table keeps its containers because its cells are sized in container units.
  */
 .admin-redesign-media__library[data-layout="grid"] :is(.admin-redesign-boot-content, .admin-redesign__records, .dataviews-wrapper, .dataviews-view-grid) {
 	container-type: normal;
@@ -653,10 +651,7 @@ body.admin-redesign-scheme-dark .admin-redesign-media__details .components-butto
 	background: var(--wpds-color-background-interactive-neutral);
 }
 
-/*
- * Tiles that are off screen are not rendered until they come near it. The clip margin is for the
- * selection ring, which sits outside the tile's box and would otherwise be cut off.
- */
+/* Skips rendering off-screen tiles. The clip margin is for the selection ring outside the tile. */
 .admin-redesign-media .dataviews-view-grid__card {
 	contain-intrinsic-size: auto 160px;
 	content-visibility: auto;
