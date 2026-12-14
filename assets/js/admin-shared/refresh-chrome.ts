@@ -86,12 +86,51 @@ function looseIn(root: Document, parent: string, own: string[]): Element[] {
 	);
 }
 
-/** The loose elements the server printed, recorded like `serverAssetIds` and for the same reason. */
+/**
+ * The loose elements the server printed, recorded like `serverAssetIds` and for the same reason.
+ *
+ * Only those are ever removed. Scripts create elements in the same places at runtime (Wordfence's
+ * modal box, for one), and by the time this runs they look no different, so where the app shell
+ * noted the server's own ids while the page was still parsing (`adminRedesignShellLoose`), that
+ * list decides.
+ */
+const parsedIds = (window as { adminRedesignShellLoose?: string[] }).adminRedesignShellLoose;
+
 let serverLooseIds = new Set<string>(
 	LOOSE_CONTAINERS.flatMap(({ parent, own }) =>
-		looseIn(document, parent, own).map((node) => node.id),
+		looseIn(document, parent, own)
+			.map((node) => node.id)
+			.filter((id) => !parsedIds || parsedIds.includes(id)),
 	),
 );
+
+/**
+ * Bring the markup plugins print outside any region up to date with another document: added when
+ * new, removed when gone, matched by id.
+ */
+export function syncLooseMarkup(doc: Document): void {
+	const freshLooseIds = new Set<string>();
+
+	LOOSE_CONTAINERS.forEach(({ parent, own }) => {
+		const liveParent = document.querySelector(parent);
+
+		looseIn(doc, parent, own).forEach((node) => {
+			freshLooseIds.add(node.id);
+
+			if (liveParent && !document.getElementById(node.id)) {
+				liveParent.appendChild(document.importNode(node, true));
+			}
+		});
+	});
+
+	serverLooseIds.forEach((id) => {
+		if (!freshLooseIds.has(id)) {
+			document.getElementById(id)?.remove();
+		}
+	});
+
+	serverLooseIds = freshLooseIds;
+}
 
 /** Notice text already surfaced, so the same notice is not shown on every refresh. */
 const seenNotices = new Set<string>();
@@ -386,27 +425,7 @@ export async function refreshChrome(): Promise<ChromeRefreshResult> {
 	});
 
 	// Loose markup goes in before the scripts that look for it.
-	const freshLooseIds = new Set<string>();
-
-	LOOSE_CONTAINERS.forEach(({ parent, own }) => {
-		const liveParent = document.querySelector(parent);
-
-		looseIn(doc, parent, own).forEach((node) => {
-			freshLooseIds.add(node.id);
-
-			if (liveParent && !document.getElementById(node.id)) {
-				liveParent.appendChild(document.importNode(node, true));
-			}
-		});
-	});
-
-	serverLooseIds.forEach((id) => {
-		if (!freshLooseIds.has(id)) {
-			document.getElementById(id)?.remove();
-		}
-	});
-
-	serverLooseIds = freshLooseIds;
+	syncLooseMarkup(doc);
 
 	// Then scripts, one by one in document order, once the markup they look for exists. Modules
 	// only when the import map can resolve them — otherwise they are left for the reload.

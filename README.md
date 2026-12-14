@@ -2653,7 +2653,7 @@ add_filter( 'admin_redesign_app_shell', '__return_false' );
 4. From the document it adds the stylesheets and classic scripts the page lacks, in the server's order, and waits for them. It sets the screen's `window.adminRedesign…` config and evaluates the screen's module.
 5. The commit happens in one tick. The shell switches other screens' stylesheets off, swaps the body classes, `pagenow` and the server markup around the mount, morphs the toolbar, renders the menu the document carries, sets the title, pushes the URL and swaps the stage. The document's preloaded REST responses answer the screen's requests for the next 10 seconds.
 
-A document that turns out not to be a boot screen, a failed request and a module that fails to load all end the same way. The browser loads the URL.
+A document that turns out not to be a boot screen, a failed request, a module that fails to load and a script the shell can't account for (see [Third-party code](#third-party-code)) all end the same way. The browser loads the URL.
 
 ### What the shell assumes about a screen
 
@@ -2675,14 +2675,41 @@ Core's boot router wraps every URL change in a view transition, a 250 ms cross-f
 
 The Media Library processes uploads in the browser, which needs a cross-origin isolated document, and a document's isolation is fixed when it loads. So where the browser supports `Document-Isolation-Policy` and client-side media processing is on, every boot screen is sent with the header. Without that, the library would be the one screen that reloads the page on the way in and on the way out.
 
+### Third-party code
+
+A navigation runs the screen's real request, so everything a plugin does in PHP happens as on a page load. What a plugin does in JavaScript is where a page that never reloads differs, and the shell handles it in three ways.
+
+It brings over what it can. Classic scripts and stylesheets new to the page are added in the server's order. `wp_localize_script` data for a script the page already has is replaced with the screen's. Script modules run when the page's import map resolves everything the document's map names. Markup printed straight into the body or `#wpwrap` is added and removed with the screen. Plugins' base64 SVG menu icons are recoloured for the current, hovered and resting states the way `wp.svgPainter` does it.
+
+It leaves alone what scripts did at runtime. Body classes and loose elements are only taken away when the server printed them. `Admin\Shell` records both while the document is still parsing, in `window.adminRedesignShellBody` and `window.adminRedesignShellLoose`.
+
+And it loads the page when it can't account for a script. That is the case for an inline script with no id that the page has never run in any form, a plugin's script module the import map can't resolve, and a script that registers for `DOMContentLoaded` or the window's `load` as it is added. Such a screen is loaded as a page from then on, for the tab's session, and is left by loading a page too, because what its scripts set up can't be taken down. The console says why, once, at info level.
+
+"Never run in any form" compares scripts with their strings and numbers removed. Plugins that load on every admin screen print inline scripts everywhere with the page's URL or a user record in them, WooCommerce's settings and tracking among them. Treating those as new would make every click a page load on most sites.
+
+An audit of twenty popular plugins, in five batches, navigated to every boot screen and compared it with the same screen loaded as a page.
+
+| Active | Screens | Loaded as a page instead | Which |
+| --- | --- | --- | --- |
+| WooCommerce, Yoast SEO, Akismet | 25 | 4 | Comments, Users and Discussion (a script waiting for the page's load), Permalinks (WooCommerce's inline script) |
+| Jetpack, Elementor, ACF, Contact Form 7 | 22 | 4 | Users (Jetpack's script), Profile and Add User (ACF's field setup), Elementor's templates list (its own navigation) |
+| AIOSEO, Wordfence, WPForms, WP Mail SMTP | 21 | 0 | |
+| Rank Math, MailPoet, Redirection, The Events Calendar | 23 | 2 | The Events Calendar's events list and its categories |
+| Site Kit, UpdraftPlus, LiteSpeed Cache, AI, Gutenberg | 21 | 1 | Updates (UpdraftPlus's inline script) |
+
+That is 11 of 112. Most of the eleven are scripts written for the classic screen at the same address, which the new screen has no use for. The shell can't tell, so it takes the safe side.
+
+Every other navigation arrived without a page load and without a console error, pixel-identical to the page load apart from content that loads over seconds. The menu had the server's geometry and icons with all of them active. Plugins' own screens are page loads in both directions, as before.
+
 ### Known limits
 
 - Classic screens and other plugins' screens are page loads, in both directions.
-- Script modules a plugin enqueues for one screen only don't run when that screen is reached by navigation. The import map can't grow after load.
+- A script the page already has is not run again. One that set itself up for the screen it first loaded on keeps that setup. Inline `before` and `after` scripts for it keep the first screen's values, because unlike localized data they can't be assumed safe to run twice.
 - Scripts and styles from earlier screens stay loaded. Stylesheets are switched off, scripts keep running.
-- Pointing at a link costs the server one render of that screen.
+- Inline `<style>` elements without an id that only one screen prints are not carried over.
+- Core's own script modules are skipped when the import map can't resolve them. That is the block editor's, behind a list's preview.
+- Pointing at a link costs the server one render of that screen. A plugin that counts admin page views or marks a notice as seen on render will do so then.
 - Focus stays on the link that was clicked. The new screen's title is announced.
-- Core paints plugins' SVG menu icons on hover by script, bound at load. The shell repaints them after each render but not on hover.
 - `Admin\Shell` keeps core's user-settings clock (`userSettings.time`) current from each fetched document. Without it, folding the menu a second time in a page that never reloads would be thrown away by the server.
 
 ## Classic chrome

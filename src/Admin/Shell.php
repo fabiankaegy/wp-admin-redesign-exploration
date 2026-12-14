@@ -214,7 +214,36 @@ class Shell implements ModuleInterface {
 
 		// After the generated page has added its own bootstrap, at the default priority.
 		add_action( 'admin_enqueue_scripts', [ $this, 'replace_bootstrap' ], 15 );
+		add_action( 'in_admin_header', [ $this, 'print_body_classes' ], 0 );
 		add_action( 'admin_footer', [ $this, 'print_screen' ] );
+		add_action( 'admin_print_footer_scripts', [ $this, 'print_loose_ids' ], PHP_INT_MAX );
+	}
+
+	/**
+	 * Note which elements the server printed straight into the body and the admin wrapper, at the
+	 * end of the document, before the scripts that wait for it to be ready have run.
+	 *
+	 * Plugins print markup there (a modal, a debug panel) and scripts create more of it at
+	 * runtime. Moving to another screen takes the server's away with the screen and has to leave
+	 * a script's alone.
+	 *
+	 * @return void
+	 */
+	public function print_loose_ids(): void {
+		echo '<script id="admin-redesign-shell-loose">window.adminRedesignShellLoose = Array.from( document.querySelectorAll( "body > [id], #wpwrap > [id]" ), function ( node ) { return node.id; } );</script>';
+	}
+
+	/**
+	 * Note the body's classes as the server printed them, before any script in the body has run.
+	 *
+	 * Moving to another screen swaps the server's classes for that screen's and has to leave
+	 * alone the ones scripts added since (Elementor's, for one). By the time the shell starts
+	 * the two can no longer be told apart.
+	 *
+	 * @return void
+	 */
+	public function print_body_classes(): void {
+		echo '<script id="admin-redesign-shell-body">window.adminRedesignShellBody = document.body.className;</script>';
 	}
 
 	/**

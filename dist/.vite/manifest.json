@@ -156,8 +156,8 @@
       "_close-C0GfDY_m.js"
     ]
   },
-  "_refresh-chrome-CbsQhdVE.js": {
-    "file": "assets/refresh-chrome-CbsQhdVE.js",
+  "_refresh-chrome-CQGYpok1.js": {
+    "file": "assets/refresh-chrome-CQGYpok1.js",
     "name": "refresh-chrome"
   },
   "_schema-form-CSNRj1w8.js": {
@@ -187,11 +187,11 @@
       "_chevron-down-CvbAAzo3.js"
     ]
   },
-  "_sync-chrome-3dQ9cqtC.js": {
-    "file": "assets/sync-chrome-3dQ9cqtC.js",
+  "_sync-chrome-rEz2yXXy.js": {
+    "file": "assets/sync-chrome-rEz2yXXy.js",
     "name": "sync-chrome",
     "imports": [
-      "_refresh-chrome-CbsQhdVE.js"
+      "_refresh-chrome-CQGYpok1.js"
     ]
   },
   "_trash-C2X78IRZ.js": {
@@ -229,7 +229,7 @@
       "_views-nav-DZjzYxwt.js",
       "_use-notices-D69D8WNx.js",
       "_use-row-extras-CuTw0ftw.js",
-      "_refresh-chrome-CbsQhdVE.js",
+      "_refresh-chrome-CQGYpok1.js",
       "_check-UdIfOWoc.js",
       "_close-C0GfDY_m.js",
       "_pencil-CiXNNo4s.js",
@@ -421,7 +421,7 @@
       "_format-number-ChuOLZ12.js",
       "_rating-CzH-UsQm.js",
       "_use-notices-D69D8WNx.js",
-      "_sync-chrome-3dQ9cqtC.js",
+      "_sync-chrome-rEz2yXXy.js",
       "_media-tile-DYWSBss6.js",
       "_icon-BARmm3o6.js",
       "_check-UdIfOWoc.js",
@@ -455,9 +455,9 @@
       "_format-number-ChuOLZ12.js",
       "_slots-BisGHODQ.js",
       "_use-notices-D69D8WNx.js",
-      "_refresh-chrome-CbsQhdVE.js",
+      "_refresh-chrome-CQGYpok1.js",
       "_media-tile-DYWSBss6.js",
-      "_sync-chrome-3dQ9cqtC.js",
+      "_sync-chrome-rEz2yXXy.js",
       "_more-vertical-BpahWwuF.js",
       "_style-j89z0ixh.js",
       "_trash-C2X78IRZ.js",
@@ -554,7 +554,7 @@
     "src": "assets/js/admin-pages/admin-redesign-shell/content.jsx",
     "isEntry": true,
     "imports": [
-      "_refresh-chrome-CbsQhdVE.js"
+      "_refresh-chrome-CQGYpok1.js"
     ],
     "css": [
       "modules/admin-redesign-shell/content.css"
@@ -630,7 +630,7 @@
       "_format-number-ChuOLZ12.js",
       "_rating-CzH-UsQm.js",
       "_use-notices-D69D8WNx.js",
-      "_sync-chrome-3dQ9cqtC.js",
+      "_sync-chrome-rEz2yXXy.js",
       "_media-tile-DYWSBss6.js",
       "_icon-BARmm3o6.js",
       "_check-UdIfOWoc.js",
