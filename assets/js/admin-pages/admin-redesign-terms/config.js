@@ -68,6 +68,12 @@ export const CONFIG = {
 	 */
 	viewConfig: raw.viewConfig && typeof raw.viewConfig === 'object' ? raw.viewConfig : null,
 	capabilities: raw.capabilities ?? {},
+	/*
+	 * Set on `term.php` only (`TermEditScreen`): the row of the term being edited, and what its
+	 * editor needs around it. Their presence is what puts the page in its edit mode.
+	 */
+	term: raw.term && typeof raw.term === 'object' && raw.term.id ? raw.term : null,
+	editor: raw.editor && typeof raw.editor === 'object' ? raw.editor : null,
 };
 
 /**

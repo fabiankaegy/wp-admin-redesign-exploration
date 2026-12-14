@@ -352,7 +352,7 @@ class TermsScreen {
 	 *
 	 * @return void
 	 */
-	private function enqueue_extra_assets(): void {
+	public function enqueue_extra_assets(): void {
 		if ( ! TermMetaProvider::has_attachment_field( $this->get_taxonomy() ) ) {
 			return;
 		}
@@ -423,7 +423,7 @@ class TermsScreen {
 	 *
 	 * @return array<string, mixed>
 	 */
-	protected function get_app_config(): array {
+	public function get_app_config(): array {
 		$taxonomy        = $this->get_taxonomy();
 		$taxonomy_object = get_taxonomy( $taxonomy );
 		$is_hierarchical = $taxonomy_object instanceof WP_Taxonomy && ! empty( $taxonomy_object->hierarchical );

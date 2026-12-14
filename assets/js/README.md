@@ -50,7 +50,7 @@ assets/js/
 │   │   ├── view-url.js       # view <-> router search params, plus per-layout field sets
 │   │   └── saved-filters/    # the saved-set shelf, its list, and its delete modal
 │   ├── terms/                # boot page "terms" — ONE bundle, N screens
-│   │   ├── content.jsx       # exports `stage` — opens split: list + form pane
+│   │   ├── content.jsx       # exports `stage` — opens split: list + form pane (term editor on term.php)
 │   │   ├── route.js          # exports `route` — title read from the config global
 │   │   ├── admin.css         # only what a term has and a post does not
 │   │   ├── config.js         # window.adminRedesignTerms reader
@@ -63,6 +63,8 @@ assets/js/
 │   │   ├── term-form.jsx     # ONE DataForm serving both add-new and edit
 │   │   ├── form-pane.jsx     # the split layout's right pane, hosting the form
 │   │   ├── term-panel.jsx    # the table layout's drawer, hosting the same form
+│   │   ├── term-editor.jsx   # term.php: the same form as a page, plugin sections below it
+│   │   ├── use-core-fields.js # core's hidden #name/#slug/#description, kept in step with the form
 │   │   └── slots.js          # this screen's SlotFills
 │   ├── plugins/              # boot page "plugins" (replaces plugins.php)
 │   │   ├── content.jsx       # exports `stage` — client-side filterSortAndPaginate

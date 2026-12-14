@@ -31,6 +31,7 @@ import { Button as UIButton } from '@wordpress/ui';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { applyFilters } from '@wordpress/hooks';
 import apiFetch from '@wordpress/api-fetch';
+import { decodeEntities } from '@wordpress/html-entities';
 
 import {
 	CONFIG,
@@ -371,6 +372,9 @@ export function useTermForm(item) {
 			path: isCreate ? collectionPath() : itemPath(item.id),
 			method: 'POST',
 			data,
+		}).catch((error) => {
+			// Core's messages arrive texturized ("The slug &#8220;news&#8221; is already in use").
+			throw error?.message ? { ...error, message: decodeEntities(error.message) } : error;
 		});
 		const row = rowFromTerm(saved);
 

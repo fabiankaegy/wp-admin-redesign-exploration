@@ -327,6 +327,13 @@ class Constants {
 	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
+	 * Settings record key for the single term editor (`term.php`: Edit Category, Edit Tag, …).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_TERM_EDIT = 'term_edit';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

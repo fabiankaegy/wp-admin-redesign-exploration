@@ -77,6 +77,7 @@ class Settings {
 		Constants::SCREEN_DASHBOARD,
 		Constants::SCREEN_PLUGIN_INSTALL,
 		Constants::SCREEN_THEME_INSTALL,
+		Constants::SCREEN_TERM_EDIT,
 	];
 
 	/**

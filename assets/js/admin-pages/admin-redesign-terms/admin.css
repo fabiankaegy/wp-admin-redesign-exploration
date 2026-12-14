@@ -137,3 +137,25 @@
 		flex: 1 1 auto;
 	}
 }
+
+/* The single term editor (term-editor.jsx) ----------------------------- */
+
+/* Core's edit.css caps the classic edit form at 800px. Here the form only
+ * holds plugin sections, which take the page's own width like the form's
+ * section above them.
+ */
+.admin-redesign-term-editor #edittag {
+	max-width: none;
+}
+
+/* A failed save's message, above the fields it is about. */
+.admin-redesign-term-editor .admin-redesign-settings-section__fields > .components-notice {
+	margin: 0 0 var(--wpds-dimension-gap-lg);
+}
+
+/* Four header actions crowd the term's name on a narrow screen: below 240px
+ * of room for it, the actions wrap under the title instead.
+ */
+.admin-redesign-boot:has(.admin-redesign-term-editor) .admin-redesign-boot-header__titles {
+	flex-basis: 240px;
+}
