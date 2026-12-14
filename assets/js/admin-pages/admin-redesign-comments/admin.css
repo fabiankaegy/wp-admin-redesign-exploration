@@ -70,3 +70,13 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+/* The shared table gives every secondary cell a 12rem floor so a long value (an author list) does
+ * not wrap one word per line. Comments has no such value: In response to, Status and Submitted on
+ * are short, and at that floor the table ran past its container, with Submitted on under the
+ * sticky Actions column. Here each takes the width its value needs. Author and Comment keep the
+ * widths the view gives them.
+ */
+.admin-redesign-comments__records .dataviews-view-table td:not(.dataviews-view-table__checkbox-column) > .dataviews-view-table__cell-content-wrapper {
+	min-inline-size: 0;
+}
