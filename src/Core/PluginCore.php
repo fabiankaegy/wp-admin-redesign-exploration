@@ -31,6 +31,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\PermalinkSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PrivacySettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\ReadingSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\AttachmentEditScreen::class,
 		\AdminRedesign\Admin\BootPages\MediaScreen::class,
 		\AdminRedesign\Admin\BootPages\MediaNewScreen::class,
 		\AdminRedesign\Admin\BootPages\PluginInstallScreen::class,
