@@ -7,9 +7,10 @@
 /**
  * Editor settings for a preview-only render.
  *
- * `styles` and `__unstableResolvedAssets` are what `BlockPreview` injects into its iframe, and
- * `__experimentalFeatures` is the theme.json feature set block supports read — the three keys
- * `ListScreen::get_preview_settings()` trims the payload down to. They arrive with the editor
+ * `styles` and `__unstableResolvedAssets` are what `BlockPreview` injects into its iframe,
+ * `__experimentalFeatures` is the theme.json feature set block supports read, and
+ * `__experimentalBlockBindingsSupportedAttributes` lets bound attributes (Post Date's date) take
+ * their values — the four keys `ListScreen::get_preview_settings()` trims the payload down to. They arrive with the editor
  * stack (`window.adminRedesignListPreviewSettings`), not in the config, so a list that never
  * previews never computes them; read on first use, after the stack is here. `isPreviewMode` is
  * core's own flag for "this editor is not for editing", which is what makes the render skip
