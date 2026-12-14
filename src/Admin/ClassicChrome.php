@@ -85,6 +85,15 @@ class ClassicChrome implements ModuleInterface {
 	private bool $unframed_plugin_screen = false;
 
 	/**
+	 * Whether the frame was enqueued on the current screen.
+	 *
+	 * Set on `admin_enqueue_scripts`, read on `in_admin_header`, which core fires later.
+	 *
+	 * @var bool
+	 */
+	private bool $framed = false;
+
+	/**
 	 * Can this module be registered?
 	 *
 	 * @return bool
@@ -107,6 +116,7 @@ class ClassicChrome implements ModuleInterface {
 		// After the generated boot pages enqueue their prerequisites, at the default 10.
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_styles' ], 20 );
 		add_filter( 'admin_body_class', [ $this, 'add_body_class' ] );
+		add_action( 'in_admin_header', [ $this, 'remove_help_tabs' ] );
 	}
 
 	/**
@@ -147,6 +157,8 @@ class ClassicChrome implements ModuleInterface {
 			return;
 		}
 
+		$this->framed = true;
+
 		wp_enqueue_style(
 			self::STYLE_HANDLE,
 			ADMIN_REDESIGN_DIST_URL . 'css/' . self::ASSET_SLUG . '.css',
@@ -164,6 +176,27 @@ class ClassicChrome implements ModuleInterface {
 	 */
 	public function add_body_class( $classes ): string {
 		return $this->unframed_plugin_screen ? $classes . ' ' . self::PLUGIN_SCREEN_CLASS : (string) $classes;
+	}
+
+	/**
+	 * Drop core's Help tab from a framed screen.
+	 *
+	 * Boot pages have no Help tab, so a classic screen that kept one put a flap in the
+	 * header's corner the boot screen beside it lacks. Core prints the tab in `render_screen_meta()`, right
+	 * after `in_admin_header`, so tabs added any time before that are gone too. Screen
+	 * Options stays: it is a control, not documentation.
+	 *
+	 * @return void
+	 */
+	public function remove_help_tabs(): void {
+		$screen = $this->framed ? get_current_screen() : null;
+
+		if ( ! $screen ) {
+			return;
+		}
+
+		$screen->remove_help_tabs();
+		$screen->set_help_sidebar( '' );
 	}
 
 	/**
