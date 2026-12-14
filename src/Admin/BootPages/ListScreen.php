@@ -394,10 +394,12 @@ class ListScreen {
 	 *
 	 * `get_block_editor_settings()` is a large payload — block patterns, categories, allowed
 	 * block types, the lot — and printing all of it into a list screen would be a page-weight
-	 * regression for a feature that only draws a preview. Three keys carry the whole visual
+	 * regression for a feature that only draws a preview. Four keys carry the whole visual
 	 * result: `styles` is what `BlockPreview` renders inside its iframe, `__experimentalFeatures`
-	 * is the theme.json feature set block supports read, and `__unstableResolvedAssets` is the
-	 * registered blocks' own stylesheets, which is what stops the canvas rendering unstyled.
+	 * is the theme.json feature set block supports read, `__unstableResolvedAssets` is the
+	 * registered blocks' own stylesheets, which is what stops the canvas rendering unstyled, and
+	 * `__experimentalBlockBindingsSupportedAttributes` is which attributes a block binding may
+	 * fill: without it no binding applies, and a Post Date draws today instead of the post's date.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -412,7 +414,7 @@ class ListScreen {
 
 		return array_intersect_key(
 			$settings,
-			array_flip( [ 'styles', '__experimentalFeatures', '__unstableResolvedAssets' ] )
+			array_flip( [ 'styles', '__experimentalFeatures', '__unstableResolvedAssets', '__experimentalBlockBindingsSupportedAttributes' ] )
 		);
 	}
 

@@ -74,10 +74,11 @@ const Lazy = ({ fallback, children }) => (
 /**
  * The split view's canvas.
  *
- * @param {object} props            Component props.
- * @param {object} props.post       The post record.
- * @param {object} [props.template] Its template, if any.
- * @param {object} props.fallback   Shown while the editor loads.
+ * @param {object} props             Component props.
+ * @param {object} props.post        The post record.
+ * @param {object} [props.template]  Its template, if any.
+ * @param {number} [props.minHeight] The least height to draw at.
+ * @param {object} props.fallback    Shown while the editor loads.
  * @returns {object} The canvas.
  */
 export const LazyPaneCanvas = ({ fallback, ...props }) => (

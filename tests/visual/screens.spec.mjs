@@ -6,10 +6,11 @@ import { READY, SCHEMES, SCREENS } from '../screens.mjs';
 
 // Things that change on their own: the version badge, dates, and the two screens that report on
 // the environment rather than the plugin (Site Health's checks, the Updates screen's versions).
-// The split view's preview draws every post date as today, so those are masked too.
+// In the split view's preview, a post's own date comes from the seed and stays, but a query loop's
+// dates can be relative ("6 months ago") and move with the clock, so those are masked.
 const mask = ( page, name ) => [
 	page.locator( '.admin-redesign-version-badge, time' ),
-	page.frameLocator( '.admin-redesign__preview iframe' ).locator( '.wp-block-post-date' ),
+	page.frameLocator( '.admin-redesign__preview iframe' ).locator( '.wp-block-post-template .wp-block-post-date' ),
 	...( {
 		'site-health': [ page.locator( '.admin-redesign-boot-content' ) ],
 		updates: [ page.locator( '.admin-redesign-boot-content, .admin-redesign-boot-header__subtitle' ) ],
