@@ -100,14 +100,21 @@ const PreviewPane = ({ item }) => {
 	const post = useMemo(() => (editedRecord?.id ? editedRecord : null), [editedRecord]);
 
 	/*
-	 * What the canvas draws: the selected record once it has resolved, and until then the one it
-	 * drew last, so moving to a row whose record is not loaded yet keeps a preview on screen
-	 * instead of blanking it. Set during render (React's derived-state pattern), so there is no
-	 * frame in between.
+	 * What the canvas draws: the selected record once it and its template have resolved, and
+	 * until then the one it drew last, so moving to a row that is not loaded yet keeps the last
+	 * preview on screen instead of blanking it or drawing the content without its template. The
+	 * swap is a cut, not a fade: holding an arrow key moves through rows faster than any fade.
+	 * Set during render (React's derived-state pattern), so there is no frame in between.
 	 */
 	const [shown, setShown] = useState(null);
+	const isTemplateResolved = undefined !== template;
 
-	if (hasResolved && post && (shown?.post !== post || shown?.template !== template)) {
+	if (
+		hasResolved &&
+		post &&
+		isTemplateResolved &&
+		(shown?.post !== post || shown?.template !== template)
+	) {
 		setShown({ post, template });
 	}
 
@@ -149,7 +156,11 @@ const PreviewPane = ({ item }) => {
 				<div className="admin-redesign__preview-document">
 					<div ref={frameRef} className="admin-redesign__preview-frame" data-preview-frame={frame}>
 						{shown ? (
-							<LazyPaneCanvas post={shown.post} template={shown.template} fallback={loading} />
+							<LazyPaneCanvas
+								post={shown.post}
+								template={shown.template ?? undefined}
+								fallback={loading}
+							/>
 						) : (
 							loading
 						)}

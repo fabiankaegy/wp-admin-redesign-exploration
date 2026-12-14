@@ -24,29 +24,38 @@ import { store as coreStore } from '@wordpress/core-data';
 import { CONFIG } from './config';
 
 /**
- * The template record that renders a post, or undefined when there is not one.
+ * The template record that renders a post: `null` when there is not one, and `undefined` while
+ * that is still being worked out.
  *
- * Returns `undefined` rather than null while resolving, matching what core's preview does with an
- * unresolved template: render the content on its own until the template arrives.
+ * The two are apart so the canvas can wait for the answer. Core's preview renders the content on
+ * its own until the template arrives; on a row change that draws the new post without its header
+ * and footer, at another scale, for a frame or two before the template replaces it.
  *
  * @param {number} [postId] Post ID.
- * @returns {object|undefined} A `wp_template` record.
+ * @returns {object|null|undefined} A `wp_template` record, `null` for none, `undefined` while resolving.
  */
 export default function useTemplateId(postId) {
 	return useSelect(
 		(select) => {
 			// No block theme, no `wp_template` post type to resolve against.
 			if (!CONFIG.isBlockTheme || !postId) {
-				return undefined;
+				return null;
 			}
 
-			const { canUser, getEntityRecord, getEntityRecords, getDefaultTemplateId } =
-				select(coreStore);
+			const {
+				canUser,
+				getEntityRecord,
+				getEntityRecords,
+				getDefaultTemplateId,
+				hasFinishedResolution,
+			} = select(coreStore);
 
 			// Reading a template is a capability, and asking for one the actor may not read
-			// would 403 on every selection rather than once.
-			if (!canUser('read', { kind: 'postType', name: 'wp_template' })) {
-				return undefined;
+			// would 403 on every selection rather than once. `undefined` is "not answered yet".
+			const canRead = canUser('read', { kind: 'postType', name: 'wp_template' });
+
+			if (!canRead) {
+				return false === canRead ? null : undefined;
 			}
 
 			const postType = CONFIG.postType;
@@ -58,7 +67,20 @@ export default function useTemplateId(postId) {
 				getDefaultTemplateId,
 			});
 
-			return templateId ? getEntityRecord('postType', 'wp_template', templateId) : undefined;
+			// `''` is core-data's answer for a hierarchy with no template.
+			if (!templateId) {
+				return '' === templateId ? null : undefined;
+			}
+
+			const template = getEntityRecord('postType', 'wp_template', templateId);
+
+			if (template) {
+				return template;
+			}
+
+			return hasFinishedResolution('getEntityRecord', ['postType', 'wp_template', templateId])
+				? null
+				: undefined;
 		},
 		[postId],
 	);
@@ -76,7 +98,7 @@ export default function useTemplateId(postId) {
  * @param {object}   [options.record]           The post record, if resolved.
  * @param {Array}    [options.templates]        Every `wp_template` record, if resolved.
  * @param {Function} options.getDefaultTemplateId Core-data's hierarchy walker.
- * @returns {string|number|undefined} Template id.
+ * @returns {string|number|undefined} Template id; `''` when the hierarchy has none, `undefined` while resolving.
  */
 function resolveTemplateId({ postId, postType, record, templates, getDefaultTemplateId }) {
 	const bySlug = (slug) => templates?.find((template) => template.slug === slug)?.id;

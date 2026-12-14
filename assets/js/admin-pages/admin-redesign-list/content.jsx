@@ -47,6 +47,7 @@ import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './vi
 import usePersistedView from '../../admin-shared/use-persisted-view';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
+import { loadPreviewEditor } from './lazy-preview';
 import EditPanel from './edit-panel';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet is bundled with it: ListScreen denies the core stylesheets that ship a
@@ -123,6 +124,15 @@ function transition(update) {
 		.startViewTransition(() => flushSync(update))
 		.finished.finally(() => root.classList.remove('is-admin-redesign-layout-switch'));
 }
+
+/**
+ * Start loading the preview canvas (the block editor and its chunk) without waiting on it.
+ *
+ * A failure is left for the canvas that needs it: it retries and shows its own fallback.
+ */
+const warmPreviews = () => {
+	loadPreviewEditor().catch(() => {});
+};
 
 const ListStage = ({ coreActions }) => {
 	const navigate = useNavigate();
@@ -323,6 +333,25 @@ const ListStage = ({ coreActions }) => {
 	const isSplitPreview = hasSplitPreview(view.type);
 
 	/*
+	 * A list that opens on the table has no block editor yet, so the first switch to the grid or
+	 * the split view used to wait for it. Load it once the table has drawn and the browser is
+	 * idle; pointing at the layout controls (`onPointerOver` below) starts it sooner.
+	 */
+	useEffect(() => {
+		if (isLoading) {
+			return undefined;
+		}
+
+		if (!window.requestIdleCallback) {
+			const timer = setTimeout(warmPreviews, 1000);
+			return () => clearTimeout(timer);
+		}
+
+		const idle = window.requestIdleCallback(warmPreviews, { timeout: 3000 });
+		return () => window.cancelIdleCallback(idle);
+	}, [isLoading]);
+
+	/*
 	 * Selection is controlled here rather than left to DataViews, because in the split view it
 	 * is not just a bulk-action tally — it is which row the preview pane is showing. The `list`
 	 * layout drives it in `single-required` mode (a plain click selects, and there is no
@@ -513,7 +542,16 @@ const ListStage = ({ coreActions }) => {
 				{/* The split view returned early above, so this is only ever the single pane. */}
 				{!error && (
 					<div className="admin-redesign__views">
-						<div className="admin-redesign__records">{dataViews}</div>
+						<div
+							className="admin-redesign__records"
+							onPointerOver={(event) => {
+								if (event.target.closest?.('.dataviews__view-actions button[aria-haspopup]')) {
+									warmPreviews();
+								}
+							}}
+						>
+							{dataViews}
+						</div>
 					</div>
 				)}
 
