@@ -77,6 +77,10 @@ class Settings {
 		Constants::SCREEN_DASHBOARD,
 		Constants::SCREEN_PLUGIN_INSTALL,
 		Constants::SCREEN_THEME_INSTALL,
+		Constants::SCREEN_ABOUT,
+		Constants::SCREEN_AUTHORIZE_APPLICATION,
+		Constants::SCREEN_PRIVACY_POLICY_GUIDE,
+		Constants::SCREEN_ALL_SETTINGS,
 	];
 
 	/**

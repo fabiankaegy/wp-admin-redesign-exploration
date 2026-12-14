@@ -327,6 +327,34 @@ class Constants {
 	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
+	 * Settings record key for the About pages (What's New, Credits, Freedoms, Privacy, Get Involved).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ABOUT = 'about';
+
+	/**
+	 * Settings record key for Authorize Application (`authorize-application.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_AUTHORIZE_APPLICATION = 'authorize_application';
+
+	/**
+	 * Settings record key for Settings → Privacy → Policy Guide (`privacy-policy-guide.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PRIVACY_POLICY_GUIDE = 'privacy_policy_guide';
+
+	/**
+	 * Settings record key for All Settings (`options.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ALL_SETTINGS = 'all_settings';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string
