@@ -60,7 +60,7 @@
 .admin-redesign-comments__edit {
 	display: grid;
 	gap: var(--wpds-dimension-gap-lg, 16px);
-	min-inline-size: min(560px, 80vw);
+	min-inline-size: 0;
 }
 
 .admin-redesign-comments__post {

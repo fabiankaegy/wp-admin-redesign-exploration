@@ -34,14 +34,19 @@ import {
 	row,
 } from '../../admin-shared/core-settings';
 import useNotices from '../../admin-shared/use-notices';
+import buildSiteIconControl from './site-icon-control';
 import '@wordpress/dataviews/build-style/style.css';
 
 const CONFIG = window.adminRedesignGeneralSettings ?? {};
 
 const CUSTOM = 'custom';
+// One empty object for "no edits", so the selector below returns the same value until one is made.
+const NO_EDITS = {};
 
 /** `/wp/v2/settings` reports English as `en_US`, but `sanitize_option( 'WPLANG' )` only keeps `''`. */
 const ENGLISH = 'en_US';
+
+const SiteIconControl = buildSiteIconControl(CONFIG.siteIcon);
 
 const DATE_FORMATS = list(CONFIG.dateFormats);
 const TIME_FORMATS = list(CONFIG.timeFormats);
@@ -92,7 +97,7 @@ const SECTIONS = [
 			'How your site introduces itself, in browser tabs, search results and wherever your theme shows its name.',
 			'admin-redesign-exploration',
 		),
-		fields: ['title', 'description'],
+		fields: ['title', 'description', 'site_icon'],
 	},
 	{
 		id: 'addresses',
@@ -163,6 +168,12 @@ const buildFields = (data) => {
 			label: __('Tagline', 'admin-redesign-exploration'),
 			description: __('In a few words, explain what this site is about.', 'admin-redesign-exploration'),
 			type: 'text',
+		},
+		{
+			id: 'site_icon',
+			label: __('Site Icon', 'admin-redesign-exploration'),
+			type: 'integer',
+			Edit: SiteIconControl,
 		},
 		{
 			id: 'url',
@@ -287,7 +298,7 @@ const GeneralSettingsStage = () => {
 
 		return {
 			record: core.getEditedEntityRecord('root', 'site'),
-			edits: core.getEntityRecordEdits('root', 'site') ?? {},
+			edits: core.getEntityRecordEdits('root', 'site') ?? NO_EDITS,
 			hasResolved: core.hasFinishedResolution('getEntityRecord', ['root', 'site']),
 			isRestDirty: core.hasEditsForEntityRecord('root', 'site'),
 		};
@@ -316,6 +327,7 @@ const GeneralSettingsStage = () => {
 		return {
 			title: record.title ?? '',
 			description: record.description ?? '',
+			site_icon: record.site_icon ?? 0,
 			url: record.url ?? '',
 			home: record.home ?? '',
 			adminEmail: 'new_admin_email' in edits ? record.new_admin_email : record.email,

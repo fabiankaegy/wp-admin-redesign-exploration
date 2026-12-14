@@ -99,8 +99,7 @@ async function mediaFinalize(id, subSizes) {
  * @param {number} id Attachment ID.
  * @returns {Promise<unknown>} The request.
  */
-const mediaDelete = (id) =>
-	apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' });
+const mediaDelete = (id) => apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' });
 
 const QUEUE_SETTINGS = {
 	...serverSettings,
@@ -304,6 +303,17 @@ export default function useUploads({ onUploaded } = {}) {
 	);
 
 	const clearDone = useCallback(() => remove((upload) => upload.status === 'done'), [remove]);
+
+	/*
+	 * Gone with the component, the queue's previews go too: nothing can show them any more. A file
+	 * still in flight is not stopped. It was asked for, so it lands in the library; only the tile
+	 * that stood in for it is lost (the media picker closing mid-upload, say).
+	 */
+	useEffect(
+		() => () =>
+			uploadsRef.current.forEach((upload) => upload.previewUrl && revokeBlobURL(upload.previewUrl)),
+		[],
+	);
 
 	// Leaving while a file is in flight loses it, and with client-side processing it can also
 	// leave an attachment whose sizes were never sent.
