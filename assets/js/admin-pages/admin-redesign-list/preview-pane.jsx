@@ -35,6 +35,7 @@ import { renderedTitle } from './fields';
 import useTemplateId from './use-template-id';
 import { Placeholder } from './preview-shared';
 import { LazyPaneCanvas } from './lazy-preview';
+import useFrameSettled from './use-frame-settled';
 
 /**
  * How long a selection has to settle before the canvas re-renders.
@@ -98,6 +99,21 @@ const PreviewPane = ({ item }) => {
 	// so this only has to reject the empty one it returns while resolving.
 	const post = useMemo(() => (editedRecord?.id ? editedRecord : null), [editedRecord]);
 
+	/*
+	 * What the canvas draws: the selected record once it has resolved, and until then the one it
+	 * drew last, so moving to a row whose record is not loaded yet keeps a preview on screen
+	 * instead of blanking it. Set during render (React's derived-state pattern), so there is no
+	 * frame in between.
+	 */
+	const [shown, setShown] = useState(null);
+
+	if (hasResolved && post && (shown?.post !== post || shown?.template !== template)) {
+		setShown({ post, template });
+	}
+
+	// The canvas reveals its first preview once, finished, rather than as it draws.
+	const [frameRef, frame] = useFrameSettled();
+
 	// The canvas scrolls and outlives the selection, so a new row starts back at its top.
 	const canvasRef = useRef(null);
 
@@ -131,10 +147,18 @@ const PreviewPane = ({ item }) => {
 				 * whole page and scrolls with it instead of stopping at the first screenful.
 				 */}
 				<div className="admin-redesign__preview-document">
-					{!hasResolved || !post ? (
-						loading
-					) : (
-						<LazyPaneCanvas post={post} template={template} fallback={loading} />
+					<div ref={frameRef} className="admin-redesign__preview-frame" data-preview-frame={frame}>
+						{shown ? (
+							<LazyPaneCanvas post={shown.post} template={shown.template} fallback={loading} />
+						) : (
+							loading
+						)}
+					</div>
+
+					{'settling' === frame && (
+						<div className="admin-redesign__preview-loading is-over-frame" aria-hidden="true">
+							<Spinner />
+						</div>
 					)}
 
 					{/*

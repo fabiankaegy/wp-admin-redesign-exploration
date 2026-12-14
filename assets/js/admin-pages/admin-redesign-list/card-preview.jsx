@@ -29,9 +29,11 @@
  */
 
 import { useState } from '@wordpress/element';
+import { useMergeRefs } from '@wordpress/compose';
 
 import { LazyCardCanvas } from './lazy-preview';
 import useCardIntersection from './use-card-intersection';
+import useFrameSettled from './use-frame-settled';
 
 /**
  * Field id the grid's media slot renders under when a layout opts into live previews.
@@ -92,9 +94,12 @@ const CardFallback = ({ item }) => {
  */
 const LiveCardPreview = ({ item }) => {
 	const [nodeRef, isIntersecting] = useCardIntersection({ rootMargin: INTERSECTION_ROOT_MARGIN });
+	// The live preview fades in over the card's tint once drawn, rather than as a white box first.
+	const [frameRef, frame] = useFrameSettled();
+	const ref = useMergeRefs([nodeRef, frameRef]);
 
 	return (
-		<div ref={nodeRef} className="admin-redesign__card-preview">
+		<div ref={ref} className="admin-redesign__card-preview" data-preview-frame={frame}>
 			{isIntersecting && item?.id ? (
 				<LazyCardCanvas postId={item.id} fallback={() => <CardFallback item={item} />} />
 			) : (

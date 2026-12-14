@@ -121,6 +121,12 @@ Discovery runs on `init` at priority 20. A post type gets a list when it has `sh
 
 REST is a hard requirement. Row actions, quick edit and every term write go through core's own `/wp/v2/{rest_base}` endpoints, so a post type without REST would render and then fail on every save.
 
+### Opening on the last frame
+
+A boot screen's HTML is an empty mount, so without help every visit would cross-fade into an empty content area and then build the screen up in front of the editor. Instead, each screen keeps a copy of what it drew on its last load, filed by URL in the tab's session storage, and paints it on the first frame of the next visit to that URL. Core's admin view transition then cross-fades into a finished screen. When the live screen has drawn its rows, cards or form, the copy fades out over it. The copy is inert and lets clicks through, and any click or key press removes it at once. A copy from another build or another user is ignored, and nothing is stored once the editor has started using the screen. A screen's first visit in a tab has no copy and loads as before.
+
+Preview canvases follow the same idea: a preview iframe stays hidden behind its spinner, or behind the card's tint in the grid, until its document has drawn and its template parts have loaded. It then fades in once, finished. Moving to a row whose record isn't loaded yet keeps the previous preview on screen until the new one is ready.
+
 ### Search, sort and filters on the server
 
 On post lists and term screens, search, sort, pagination and every filter are query arguments. Page size is capped at 100. Filters fail closed: a filter that parses to nothing returns an empty list rather than the whole list. The Plugins and Themes screens read core's unpaginated `/wp/v2/plugins` and `/wp/v2/themes` and filter in the browser.
