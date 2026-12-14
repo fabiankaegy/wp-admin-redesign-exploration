@@ -54,6 +54,7 @@ class SettingsScreen implements ModuleInterface {
 	 * @var array<string, string>
 	 */
 	private const IN_PLACE_SCREENS = [
+		Constants::SCREEN_DASHBOARD          => 'index.php',
 		Constants::SCREEN_UPDATES            => 'update-core.php',
 		Constants::SCREEN_PLUGIN_INSTALL     => 'plugin-install.php',
 		Constants::SCREEN_THEME_INSTALL      => 'theme-install.php',
@@ -310,6 +311,7 @@ class SettingsScreen implements ModuleInterface {
 	 */
 	private static function get_in_place_label( string $key ): string {
 		$labels = [
+			Constants::SCREEN_DASHBOARD          => __( 'Dashboard → Home', 'admin-redesign-exploration' ),
 			Constants::SCREEN_UPDATES            => __( 'Dashboard → Updates', 'admin-redesign-exploration' ),
 			Constants::SCREEN_PLUGIN_INSTALL     => __( 'Plugins → Add Plugin', 'admin-redesign-exploration' ),
 			Constants::SCREEN_THEME_INSTALL      => __( 'Appearance → Add Theme', 'admin-redesign-exploration' ),
