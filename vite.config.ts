@@ -53,6 +53,7 @@ const config: ViteUserConfig = {
 			input: {
 				'css/admin-styles': './assets/css/admin.css',
 				'css/classic-chrome': './assets/css/classic-chrome.css',
+				'css/file-editor': './assets/css/file-editor.css',
 				'css/version-badge': './assets/css/version-badge.css',
 				'css/chrome-skin-toolbar': './assets/css/chrome-skin-toolbar.css',
 				'css/chrome-skin-menu': './assets/css/chrome-skin-menu.css',

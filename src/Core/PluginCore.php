@@ -52,6 +52,7 @@ class PluginCore {
 		\AdminRedesign\Admin\ClassicChrome::class,
 		\AdminRedesign\Admin\ClassicListNotice::class,
 		\AdminRedesign\Admin\ColorSchemes::class,
+		\AdminRedesign\Admin\FileEditorSkin::class,
 		\AdminRedesign\Admin\ImporterFrame::class,
 		\AdminRedesign\Admin\EditorMediaUpload::class,
 		\AdminRedesign\Admin\ScreenManager::class,

@@ -264,6 +264,13 @@ class Constants {
 	public const SCREEN_IMPORT = 'import';
 
 	/**
+	 * Settings record key for Tools → Theme File Editor and Plugin File Editor.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_FILE_EDITORS = 'file_editors';
+
+	/**
 	 * Settings record key for Comments.
 	 *
 	 * @var string
