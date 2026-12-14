@@ -328,30 +328,27 @@ const ListStage = ({ coreActions }) => {
 	 * layout drives it in `single-required` mode (a plain click selects, and there is no
 	 * deselect), which is exactly the Site Editor's behaviour.
 	 */
-	const [selection, setSelection] = useState([]);
+	const [chosen, setSelection] = useState([]);
+
+	/*
+	 * A split view is never showing nothing: until a row is chosen, or once the chosen row leaves
+	 * the result set — a page change, a new filter, a search — the first row of what is on screen
+	 * is the selection. Derived during render rather than set from an effect, so the pane never
+	 * paints a "select an item" frame before it. Only in the split view, because forcing a
+	 * selection in the table would tick a bulk-action checkbox the actor never clicked.
+	 */
+	const selection = useMemo(() => {
+		if (!isSplitPreview || !items.length || items.some((item) => String(item.id) === chosen[0])) {
+			return chosen;
+		}
+
+		return [String(items[0].id)];
+	}, [isSplitPreview, items, chosen]);
 
 	const selectedItem = useMemo(
 		() => items.find((item) => String(item.id) === selection[0]),
 		[items, selection],
 	);
-
-	/*
-	 * A split view is never showing nothing: when the selected row leaves the result set —
-	 * a page change, a new filter, a search — the first row of what is now on screen takes over.
-	 * Only in the split view, because forcing a selection in the table would tick a bulk-action
-	 * checkbox the actor never clicked.
-	 */
-	useEffect(() => {
-		if (!isSplitPreview || isLoading || !items.length) {
-			return;
-		}
-
-		if (selectedItem) {
-			return;
-		}
-
-		setSelection([String(items[0].id)]);
-	}, [isSplitPreview, isLoading, items, selectedItem]);
 
 	/*
 	 * A layout that shows a field as each row's description line (the list's author) does not

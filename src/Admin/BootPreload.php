@@ -91,7 +91,7 @@ class BootPreload implements ModuleInterface {
 	 *
 	 * @return string[]
 	 */
-	private static function page_handles(): array {
+	public static function page_handles(): array {
 		$loaders = glob( ADMIN_REDESIGN_DIST_PATH . 'modules/*/loader.js' );
 
 		return array_map(

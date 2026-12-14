@@ -68,8 +68,9 @@
 	position: relative;
 }
 
-.admin-redesign__preview-document > .block-editor-block-preview__container,
-.admin-redesign__preview-document > .components-disabled {
+/* Through the frame wrapper, which has no box: these are the document's flex items. */
+.admin-redesign__preview-frame > .block-editor-block-preview__container,
+.admin-redesign__preview-frame > .components-disabled {
 	flex: 1;
 }
 
@@ -180,6 +181,32 @@
 	from {
 		visibility: hidden;
 	}
+}
+
+/* A preview iframe stays hidden until its document has drawn (use-frame-settled.js), then
+ * fades in once, finished: no white box first, no header and footer pushing the page down. */
+[data-preview-frame] .block-editor-block-preview__container {
+	transition: opacity 150ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-preview-frame]:not([data-preview-frame="settled"]) .block-editor-block-preview__container {
+	opacity: 0;
+	transition: none;
+}
+
+/* The pane's frame wrapper only names the region the hook watches; it adds no box of its own. */
+.admin-redesign__preview-frame {
+	display: contents;
+}
+
+/* While the iframe is hidden it still has its height, so the spinner covers the canvas's
+ * visible area instead of following it in the flow. */
+.admin-redesign__preview-loading.is-over-frame {
+	block-size: 100%;
+	inset-block-start: 0;
+	inset-inline: 0;
+	max-block-size: calc(100dvh - 64px);
+	position: absolute;
 }
 
 .admin-redesign__preview-placeholder {
