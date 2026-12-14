@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignMedia?.pageTitle||e(`Media Library`,`admin-redesign-exploration`)};export{t as route};
