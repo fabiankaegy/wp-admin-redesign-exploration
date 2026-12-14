@@ -27,7 +27,7 @@ const FeatureFilter = ({ value, onChange }) => {
 			popoverProps={{ placement: 'bottom-start' }}
 			renderToggle={({ isOpen, onToggle }) => (
 				<Button
-					__next40pxDefaultSize
+					size="compact"
 					variant="tertiary"
 					icon={funnel}
 					isPressed={value.length > 0}
