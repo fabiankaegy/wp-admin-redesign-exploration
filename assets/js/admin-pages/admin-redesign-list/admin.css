@@ -535,9 +535,9 @@
 .admin-redesign-split__list-header h1 {
 	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
 	color: inherit;
-	font-size: var(--wpds-typography-font-size-lg);
+	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
-	line-height: 1.2;
+	line-height: 36px; /* The boot header's title row: see boot-layout.css. */
 	margin: 0;
 	padding: 0;
 }
