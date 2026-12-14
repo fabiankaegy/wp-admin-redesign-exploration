@@ -105,9 +105,17 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
-/* ── Page header ── */
+/* ── Page header ──
+ * The title sits in a row as tall as a default button (36px), centred in it,
+ * with the actions on the same row. A header with a description and one
+ * without then put the title in the same place: centring the title against
+ * the whole header moved it 6px between the two. The classic screens'
+ * `h1` (classic-chrome.css) and the split view's list title use the same row.
+ */
 .admin-redesign-boot-header {
-	align-items: center;
+	--admin-redesign-title-row: 36px;
+
+	align-items: flex-start;
 	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
 	display: flex;
 	flex-shrink: 0;
@@ -129,7 +137,7 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
-	line-height: 1.2;
+	line-height: var(--admin-redesign-title-row);
 	margin: 0;
 	padding: 0;
 	white-space: nowrap;
@@ -157,6 +165,11 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	align-items: flex-start;
 	flex: 1;
 	flex-direction: column;
+}
+
+/* The description stays as close to the title's text as before the row grew. */
+.admin-redesign-boot-header__titles:has(> .admin-redesign-boot-header__description) h1 {
+	margin-block-end: calc((1.2em - var(--admin-redesign-title-row)) / 2);
 }
 
 .admin-redesign-boot-header__description {
