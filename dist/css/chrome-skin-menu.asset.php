@@ -1,1 +1,1 @@
-<?php return array( 'dependencies' => array(), 'version' => '0e7d8bbbe5b93c3fc06667336b59aa93', 'source' => 'assets/css/chrome-skin-menu.css' );
+<?php return array( 'dependencies' => array(), 'version' => 'aa7b59144cf682c1c8d5bd3a868bb748', 'source' => 'assets/css/chrome-skin-menu.css' );

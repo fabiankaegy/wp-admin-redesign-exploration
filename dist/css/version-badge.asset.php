@@ -1,1 +1,1 @@
-<?php return array( 'dependencies' => array(), 'version' => 'f1435df7bd994ead33dde31d3aece1db', 'source' => 'assets/css/version-badge.css' );
+<?php return array( 'dependencies' => array(), 'version' => 'ac0f26e63155d585f390747cafbb1afa', 'source' => 'assets/css/version-badge.css' );

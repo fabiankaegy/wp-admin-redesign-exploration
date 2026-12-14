@@ -12,6 +12,7 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 import { applyFilters } from '@wordpress/hooks';
 
 import MediaTile from '../../admin-shared/media-tile';
@@ -29,10 +30,10 @@ import { CONFIG, STATUS_ELEMENTS, updateFor } from './config';
  */
 export function headerText(value) {
 	if (value && typeof value === 'object') {
-		return String(value.raw ?? value.rendered ?? '').replace(/<[^>]*>/g, '');
+		return decodeEntities(String(value.raw ?? value.rendered ?? '').replace(/<[^>]*>/g, ''));
 	}
 
-	return String(value ?? '').replace(/<[^>]*>/g, '');
+	return decodeEntities(String(value ?? '').replace(/<[^>]*>/g, ''));
 }
 
 /**
@@ -93,7 +94,7 @@ export default function getFields() {
 				const uri = headerText(item?.theme_uri);
 
 				return (
-					<span className="admin-redesign-screen__name">
+					<span className="admin-redesign-screen__name" dir="auto">
 						{uri ? (
 							<a href={uri} target="_blank" rel="noreferrer noopener">
 								{name}
@@ -118,12 +119,14 @@ export default function getFields() {
 			render: function DescriptionField({ item }) {
 				const description = headerText(item?.description);
 
+				// No line at all rather than a lone dash under the name: the description sits in
+				// the primary column, where a placeholder reads as content.
 				if (!description) {
-					return <span className="admin-redesign-screen__empty">—</span>;
+					return null;
 				}
 
 				return (
-					<span className="admin-redesign-screen__description">
+					<span className="admin-redesign-screen__description" dir="auto">
 						{description}
 					</span>
 				);

@@ -607,6 +607,7 @@ const QuickEditForm = ({ item, onSaved, onCancel, onError }) => {
 							__('Saved “%s”.', 'admin-redesign-exploration'),
 							draft.title || __('(no title)', 'admin-redesign-exploration'),
 						),
+						item.id,
 					);
 				})
 				.catch((error) => {

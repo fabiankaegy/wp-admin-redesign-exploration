@@ -15,7 +15,8 @@
 	align-items: start;
 	display: grid;
 	gap: var(--wpds-dimension-gap-xl);
-	grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+	/* `min()`, so a container narrower than one card gets one full-width column, not a sideways scroll. */
+	grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
 }
 
 /* Grid children default to `min-width: auto`, which lets a long

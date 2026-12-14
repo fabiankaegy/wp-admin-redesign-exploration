@@ -9,6 +9,8 @@ import { Button, TextControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { trash as trashIcon } from '@wordpress/icons';
 
+import { NAME_MAX_LENGTH } from './helpers';
+
 /**
  * Inline rename row.
  *
@@ -29,10 +31,23 @@ const RenameRow = ({ value, onChange, onSave, onCancel, isSaving }) => (
 			hideLabelFromVision
 			value={value}
 			onChange={onChange}
+			maxLength={NAME_MAX_LENGTH}
 			onKeyDown={(event) => {
+				// Enter that confirms an IME composition (Japanese, Chinese) is not a submit.
+				if (event.nativeEvent.isComposing || event.keyCode === 229) {
+					return;
+				}
+
 				if (event.key === 'Enter') {
 					event.preventDefault();
 					onSave();
+				}
+
+				// The rename is the top layer: Escape cancels it and leaves the shelf open.
+				if (event.key === 'Escape') {
+					event.preventDefault();
+					event.stopPropagation();
+					onCancel();
 				}
 			}}
 		/>
@@ -116,12 +131,14 @@ const SavedFilterSetList = ({
 							isActive ? ' is-active' : ''
 						}`}
 					>
+						{/* Pressed, not primary: the shelf's one primary action is "Save current filters". */}
 						<Button
 							className="admin-redesign__saved-filters-apply"
-							variant={isActive ? 'primary' : 'secondary'}
+							variant="secondary"
+							isPressed={isActive}
 							onClick={() => onApply(set)}
 						>
-							{set.name}
+							<span dir="auto">{set.name}</span>
 						</Button>
 						<div className="admin-redesign__saved-filters-item-actions">
 							<Button

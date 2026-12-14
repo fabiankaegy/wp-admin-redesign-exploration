@@ -69,6 +69,7 @@
 
 .admin-redesign__title {
 	font-weight: 500;
+	overflow-wrap: anywhere;
 }
 
 .admin-redesign__empty {
@@ -84,11 +85,28 @@
 	color: inherit;
 	display: block;
 	max-inline-size: 100%;
-	overflow: hidden;
+	overflow-wrap: anywhere;
 	text-decoration: none;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	text-wrap: pretty;
 }
+
+/* The row's identity wraps in full wherever there is room for it. A grid card is the exception:
+ * three lines keep card heights predictable, and the full title is in the `title` attribute.
+ */
+.admin-redesign :is(.dataviews-view-grid, .dataviews-view-list) .dataviews-title-field {
+	text-overflow: clip;
+	white-space: normal;
+}
+
+/* stylelint-disable order/properties-alphabetical-order -- the -webkit- clamp properties only work beside display: -webkit-box */
+.admin-redesign .dataviews-view-grid .dataviews-title-field :is(.admin-redesign__title-link, span.admin-redesign__title) {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	white-space: normal;
+}
+/* stylelint-enable order/properties-alphabetical-order */
 
 .admin-redesign__title-link:focus-visible {
 	color: var(--wpds-color-foreground-interactive-brand);
@@ -174,14 +192,16 @@
  * always shown: it can do nothing, and pressed-and-disabled renders as a solid grey square. The
  * chips and "Add filter" below it are the filter controls.
  */
-.admin-redesign .dataviews-filters__container-visibility-toggle:has(> [aria-disabled="true"]) {
+.admin-redesign .dataviews-filters__container-visibility-toggle:has(> :is([aria-disabled="true"], :disabled)) {
 	display: none;
 }
 
 /* A long title must not push the other columns under the sticky Actions column. DataViews lets
  * every cell grow to 80ch on one line, so one long title makes the table wider than the screen.
- * Cells truncate at a share of the list's width, and the title column takes what is left.
- * The checkbox column keeps its own layout, or the checkbox drops off its row's centre line.
+ * Secondary cells truncate at a share of the list's width. The primary column — the row's
+ * identity — wraps instead, because a title cut to its first twenty characters no longer says
+ * which row it is. The checkbox column keeps its own layout, or the checkbox drops off its row's
+ * centre line.
  */
 .admin-redesign__records {
 	container-type: inline-size;
@@ -190,14 +210,22 @@
 .admin-redesign .dataviews-view-table td:not(.dataviews-view-table__checkbox-column) > .dataviews-view-table__cell-content-wrapper {
 	align-content: center;
 	display: block;
-	max-inline-size: 24cqi;
+	max-inline-size: 20cqi;
 	min-inline-size: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
 .admin-redesign .dataviews-view-table td:has(.dataviews-view-table__primary-column-content) {
-	min-inline-size: 10rem;
+	min-inline-size: min(16rem, 28cqi);
+}
+
+.admin-redesign .dataviews-view-table .dataviews-title-field,
+.admin-redesign .dataviews-view-table .dataviews-title-field :is(a, span) {
+	overflow: visible;
+	overflow-wrap: anywhere;
+	text-overflow: clip;
+	white-space: normal;
 }
 
 .admin-redesign .dataviews-view-table .dataviews-view-table__primary-column-content:not(.dataviews-column-primary__media) {
@@ -210,4 +238,10 @@
 .admin-redesign .dataviews-view-table .dataviews-title-field:not(.dataviews-column-primary__media) {
 	max-inline-size: 100%;
 	min-inline-size: 0;
+}
+
+/* Dates and IDs line up down their columns. */
+.admin-redesign .dataviews-view-table time,
+.admin-redesign .dataviews-view-table .dataviews-view-table__cell-align-end {
+	font-variant-numeric: tabular-nums;
 }

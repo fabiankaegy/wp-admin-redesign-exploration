@@ -16,6 +16,7 @@ import { TextControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { dateI18n, getSettings } from '@wordpress/date';
+import { decodeEntities } from '@wordpress/html-entities';
 
 import {
 	AUTHOR_ELEMENTS,
@@ -52,7 +53,19 @@ export const rawTitle = (item) => item?.title?.raw ?? '';
  * @param {object} item Row.
  * @returns {string} Rendered title.
  */
-export const renderedTitle = (item) => item?.title?.rendered ?? item?.title?.raw ?? '';
+/*
+ * `title.rendered` is HTML: texturized (`&#038;`, curly quotes) and possibly marked up. React
+ * prints a string as text, so it is stripped of tags and decoded once, here, for every caller.
+ */
+export const renderedTitle = (item) => {
+	const rendered = item?.title?.rendered;
+
+	if (typeof rendered === 'string') {
+		return decodeEntities(rendered.replace(/<[^>]*>/g, ''));
+	}
+
+	return item?.title?.raw ?? '';
+};
 
 /**
  * Inline title editor.
@@ -147,6 +160,38 @@ function withEmptyDash(field) {
 }
 
 /**
+ * Core's featured image cell, with a placeholder when the image cannot load. Core renders a bare
+ * `<img>`, so a file deleted from disk showed the browser's broken-image glyph as the row's
+ * thumbnail. An image's `error` event does not bubble in the DOM, but React re-dispatches it
+ * through the component tree, so a capture handler on the wrapper sees it.
+ *
+ * @param {object} field Core's `featured_media` field.
+ * @returns {object} The field.
+ */
+function withImageFallback(field) {
+	const Render = field.render;
+
+	function FeaturedMediaWithFallback(props) {
+		const [failedId, setFailedId] = useState(null);
+		const mediaId = props.item?.featured_media;
+
+		if (!Render || (mediaId && failedId === mediaId)) {
+			return (
+				<span className="admin-redesign__card-preview-placeholder" aria-hidden="true" />
+			);
+		}
+
+		return (
+			<span className="admin-redesign__media-fallback" onErrorCapture={() => setFailedId(mediaId)}>
+				<Render {...props} />
+			</span>
+		);
+	}
+
+	return { ...field, render: FeaturedMediaWithFallback };
+}
+
+/**
  * Core's registered fields for this post type, once loaded (see `admin-shared/entity-config.js`).
  * Module state because `getFields()` also runs outside React, where the URL codec and the view
  * configuration read the set of known field ids.
@@ -217,6 +262,8 @@ export default function getFields({
 					return (
 						<a
 							className="admin-redesign__title admin-redesign__title-link"
+							dir="auto"
+							title={title || undefined}
 							href={item.editUrl}
 							onClick={stopRowInteraction}
 							onKeyDown={stopRowInteraction}
@@ -230,7 +277,11 @@ export default function getFields({
 					return body;
 				}
 
-				return <span className="admin-redesign__title">{title}</span>;
+				return (
+					<span className="admin-redesign__title" dir="auto" title={title}>
+						{title}
+					</span>
+				);
 			},
 		},
 		{
@@ -571,7 +622,8 @@ export default function getFields({
 		...coreFields
 			.filter((field) => field.origin?.registeredBy !== 'admin-redesign')
 			.map((field) => ({ ...field, ...overrides[field.id], ...own.get(field.id) }))
-			.map((field) => (field.id === 'author' ? withEmptyDash(field) : field)),
+			.map((field) => (field.id === 'author' ? withEmptyDash(field) : field))
+			.map((field) => (field.id === 'featured_media' ? withImageFallback(field) : field)),
 		// This list's own fields core does not have.
 		...fields.filter((field) => !coreFields.some((core) => core.id === field.id)),
 	];
