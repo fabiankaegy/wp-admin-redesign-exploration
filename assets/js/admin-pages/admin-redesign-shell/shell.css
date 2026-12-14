@@ -1,0 +1,62 @@
+/*
+ * The app shell's own chrome: almost none. The screens bring theirs, and the menu and toolbar are
+ * core's markup with the skin's CSS.
+ */
+
+/*
+ * While a navigation shows a screen's last frame over the screen being left, the pointer belongs
+ * to neither: the copy is a picture, and what is under it is on its way out.
+ */
+admin-redesign-shell-veil {
+	display: block;
+	inset: 0;
+	position: absolute;
+	z-index: 11;
+}
+
+/*
+ * A navigation that has run long enough to notice (150ms): a hairline along the top of the stage,
+ * in the accent colour, inside the stage's rounded corners. Most never show it.
+ */
+admin-redesign-shell-progress {
+	background: var(--wp-admin-theme-color, #3858e9);
+	display: block;
+	height: 2px;
+	inset-block-start: 0;
+	inset-inline: 12px;
+	opacity: 0;
+	pointer-events: none;
+	position: absolute;
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+	z-index: 12;
+}
+
+[dir="rtl"] admin-redesign-shell-progress {
+	transform-origin: 100% 50%;
+}
+
+.admin-redesign-shell-is-busy admin-redesign-shell-progress {
+	opacity: 1;
+	transform: scaleX(0.85);
+	transition: transform 8s cubic-bezier(0.1, 0.6, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-redesign-shell-is-busy admin-redesign-shell-progress {
+		transform: none;
+		transition: none;
+	}
+}
+
+.admin-redesign-shell-error {
+	align-items: flex-start;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 24px;
+}
+
+.admin-redesign-shell-error p {
+	margin: 0;
+}

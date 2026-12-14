@@ -97,6 +97,31 @@ let serverLooseIds = new Set<string>(
 const seenNotices = new Set<string>();
 
 /**
+ * Who draws the admin menu, when it is not the server's markup: the app shell renders it with
+ * React, and markup React owns cannot be morphed from outside. Handed the fresh document, it
+ * renders the menu that document carries before returning.
+ */
+let menuRenderer: ((doc: Document) => void) | null = null;
+
+/** Hand the admin menu region to a renderer of its own. */
+export function setMenuRenderer(renderer: (doc: Document) => void): void {
+	menuRenderer = renderer;
+}
+
+/**
+ * Take another document as the server render this page now stands for.
+ *
+ * The app shell moves between screens without loading a page, so "what the server printed" is no
+ * longer what was there at load: it is the last screen's document. Without this, the first refresh
+ * after a navigation would compare against the screen the page was loaded on.
+ */
+export function adoptDocument(doc: Document): void {
+	serverAssetIds = new Set(Array.from(doc.querySelectorAll(ASSET_SELECTOR), (node) => node.id));
+	serverImportKeys = importMapKeys(doc);
+	collectNotices(doc).forEach((notice) => seenNotices.add(notice.text));
+}
+
+/**
  * Notices in a document's content area, as text plus the first link — boot pages hide that area,
  * so a notice has to be carried into the screen's own notice system to be seen at all.
  */
@@ -174,7 +199,7 @@ function isSameNode(a: Node, b: Node): boolean {
  * unmatched live ones removed. That is enough for server chrome, where order is stable and
  * the interesting change is an item appearing or disappearing.
  */
-function morph(from: Node, to: Node): void {
+export function morph(from: Node, to: Node): void {
 	if (from instanceof Element && to instanceof Element) {
 		syncAttributes(from, to);
 	} else if (from.nodeType === Node.TEXT_NODE || from.nodeType === Node.COMMENT_NODE) {
@@ -225,8 +250,15 @@ function importMapKeys(doc: Document): Set<string> {
 	}
 }
 
+/**
+ * The specifiers the server's import map carried. Recorded like `serverAssetIds`: once the shell
+ * has moved to another screen, that screen's own modules are in its document's map and not in
+ * this page's, and they are not news.
+ */
+let serverImportKeys = importMapKeys(document);
+
 /** A live copy of a parsed `<script>` or `<link>`, which (unlike the parsed one) will execute. */
-function liveCopy(node: Element): HTMLElement {
+export function liveCopy(node: Element): HTMLElement {
 	const copy = document.createElement(node.tagName.toLowerCase());
 
 	Array.from(node.attributes).forEach(({ name, value }) => copy.setAttribute(name, value));
@@ -236,7 +268,7 @@ function liveCopy(node: Element): HTMLElement {
 }
 
 /** Insert an element and, when it loads something, wait for it. Failures resolve too. */
-function insertAndWait(element: HTMLElement, parent: HTMLElement): Promise<void> {
+export function insertAndWait(element: HTMLElement, parent: HTMLElement): Promise<void> {
 	const loads = element.hasAttribute('src') || element.tagName === 'LINK';
 
 	return new Promise((resolve) => {
@@ -321,9 +353,9 @@ export async function refreshChrome(): Promise<ChromeRefreshResult> {
 	});
 
 	// Module specifiers the live import map cannot resolve.
-	const liveKeys = importMapKeys(document);
-	importMapKeys(doc).forEach((key) => {
-		if (!liveKeys.has(key)) {
+	const freshKeys = importMapKeys(doc);
+	freshKeys.forEach((key) => {
+		if (!serverImportKeys.has(key)) {
 			reasons.push(`import map entry added: ${key}`);
 		}
 	});
@@ -342,6 +374,11 @@ export async function refreshChrome(): Promise<ChromeRefreshResult> {
 	REGIONS.forEach((selector) => {
 		const live = document.querySelector(selector);
 		const fresh = doc.querySelector(selector);
+
+		if ('#adminmenumain' === selector && menuRenderer) {
+			menuRenderer(doc);
+			return;
+		}
 
 		if (live && fresh) {
 			morph(live, fresh);
@@ -411,6 +448,7 @@ export async function refreshChrome(): Promise<ChromeRefreshResult> {
 	});
 
 	serverAssetIds = freshIds;
+	serverImportKeys = freshKeys;
 
 	window.dispatchEvent(new CustomEvent(CHROME_REFRESHED_EVENT, { detail: { doc } }));
 

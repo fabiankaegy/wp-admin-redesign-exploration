@@ -91,12 +91,13 @@ export const LazyPaneCanvas = ({ fallback, ...props }) => (
  * One grid card's live preview.
  *
  * @param {object}   props          Component props.
+ * @param {string}   props.postType The list's post type.
  * @param {number}   props.postId   The item's id.
  * @param {Function} props.fallback Renders the card's plain media.
  * @returns {object} The canvas.
  */
-export const LazyCardCanvas = ({ postId, fallback }) => (
+export const LazyCardCanvas = ({ postType, postId, fallback }) => (
 	<Lazy fallback={fallback()}>
-		<CardCanvas postId={postId} fallback={fallback} />
+		<CardCanvas postType={postType} postId={postId} fallback={fallback} />
 	</Lazy>
 );
