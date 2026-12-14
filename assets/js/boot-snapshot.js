@@ -269,7 +269,8 @@
 			var idle = window.requestIdleCallback || setTimeout;
 
 			idle(function () {
-				if (!interacted && !document.hidden) {
+				// Still the screen this page was loaded as: the app shell may have moved on since.
+				if (!interacted && !document.hidden && namespace + screen() === ownKey) {
 					capture();
 				}
 			});
