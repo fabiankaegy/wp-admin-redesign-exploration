@@ -324,6 +324,34 @@ export function sizeThumbnails(fields, tileSize) {
 }
 
 /**
+ * Whether two rows are the same file in the same state, for the thumbnail's memo.
+ *
+ * Comparing the rows themselves never matches: DataViews hands its layouts a shallow copy of every
+ * item on every render (`useData` spreads each one), so a tile is never given the same object twice.
+ * The copy keeps each value, nested ones included, so comparing the values is as good.
+ * `permissions` is left out: `useMedia` rebuilds it for every row whenever a batch arrives, and
+ * the thumbnail does not read it.
+ *
+ * @param {object} a A row.
+ * @param {object} b Another row.
+ * @returns {boolean} Whether nothing the thumbnail could read differs.
+ */
+function isSameRow(a, b) {
+	if (a === b) {
+		return true;
+	}
+
+	const keys = Object.keys(a ?? {});
+
+	return (
+		!!a &&
+		!!b &&
+		keys.length === Object.keys(b).length &&
+		keys.every((key) => key === 'permissions' || a[key] === b[key])
+	);
+}
+
+/**
  * Every field the screen knows.
  *
  * @param {object} options            Options.
@@ -365,7 +393,8 @@ export default function getFields({ coreFields = [] } = {}) {
 					);
 				},
 				(before, after) =>
-					before.item === after.item && before.config?.sizes === after.config?.sizes,
+					isSameRow(before.item, after.item) &&
+					before.config?.sizes === after.config?.sizes,
 			);
 
 			return { ...field, render: Thumbnail };
