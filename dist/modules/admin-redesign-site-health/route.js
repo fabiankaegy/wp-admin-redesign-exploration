@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignSiteHealth?.title||e(`Site Health`,`admin-redesign-exploration`)};export{t as route};

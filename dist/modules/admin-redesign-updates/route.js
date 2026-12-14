@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignUpdates?.title||e(`WordPress Updates`,`admin-redesign-exploration`)};export{t as route};

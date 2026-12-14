@@ -1,0 +1,1 @@
+var{Path:e,SVG:t}=window.wp.primitives,{jsx:n}=window.ReactJSXRuntime,r=n(t,{xmlns:`http://www.w3.org/2000/svg`,viewBox:`0 0 24 24`,style:{fill:`none`},stroke:`currentColor`,strokeWidth:`1.5`,children:n(e,{d:`M12 3V16M6 10.5L12 16L17.5 10.5M4.75 15V19.25H19.25V15`})});export{r as t};

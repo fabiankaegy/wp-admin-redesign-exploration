@@ -1,0 +1,1 @@
+<?php return array( 'dependencies' => array( 'react', 'react-jsx-runtime', 'wp-components', 'wp-data', 'wp-element', 'wp-i18n', 'wp-notices', 'wp-primitives', 'wp-theme' ), 'version' => 'bdf4c6e4ef4cd0ad93d5', 'type' => 'module', 'source' => 'assets/js/admin-pages/admin-redesign-updates/content.jsx' );

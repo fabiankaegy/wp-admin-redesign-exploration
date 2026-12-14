@@ -35,6 +35,53 @@ Pages::register(
 	'admin-redesign',
 	array(
 		array(
+			'slug'         => 'admin-redesign-comments',
+			'capability'   => 'edit_posts',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(
+				array(
+					'/wp/v2/comments',
+					'OPTIONS',
+				),
+			),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-comments',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
+			'slug'         => 'admin-redesign-core-settings',
+			'capability'   => 'manage_options',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(
+				'/wp/v2/settings',
+				array(
+					'/wp/v2/settings',
+					'OPTIONS',
+				),
+			),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-core-settings',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
 			'slug'         => 'admin-redesign-list',
 			'capability'   => 'manage_options',
 			'modes'        => array(
@@ -74,6 +121,30 @@ Pages::register(
 			),
 		),
 		array(
+			'slug'         => 'admin-redesign-options-general',
+			'capability'   => 'manage_options',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(
+				'/wp/v2/settings',
+				array(
+					'/wp/v2/settings',
+					'OPTIONS',
+				),
+			),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-options-general',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
 			'slug'         => 'admin-redesign-plugins',
 			'capability'   => 'activate_plugins',
 			'modes'        => array(
@@ -98,6 +169,42 @@ Pages::register(
 			),
 		),
 		array(
+			'slug'         => 'admin-redesign-privacy-requests',
+			'capability'   => 'export_others_personal_data',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-privacy-requests',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
+			'slug'         => 'admin-redesign-profile',
+			'capability'   => 'read',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-profile',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
 			'slug'         => 'admin-redesign-settings',
 			'capability'   => 'manage_options',
 			'modes'        => array(
@@ -116,6 +223,24 @@ Pages::register(
 					'name'        => 'index',
 					'path'        => '/',
 					'dir'         => 'modules/admin-redesign-settings',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
+			'slug'         => 'admin-redesign-site-health',
+			'capability'   => 'view_site_health_checks',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-site-health',
 					'has_content' => true,
 					'has_route'   => true,
 				),
@@ -163,8 +288,135 @@ Pages::register(
 				),
 			),
 		),
+		array(
+			'slug'         => 'admin-redesign-updates',
+			'capability'   => 'update_core',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-updates',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
+		array(
+			'slug'         => 'admin-redesign-users',
+			'capability'   => 'list_users',
+			'modes'        => array(
+				'wp-admin',
+			),
+			'init_modules' => array(),
+			'rest_preload' => array(
+				array(
+					'/wp/v2/users',
+					'OPTIONS',
+				),
+			),
+			'routes'       => array(
+				array(
+					'name'        => 'index',
+					'path'        => '/',
+					'dir'         => 'modules/admin-redesign-users',
+					'has_content' => true,
+					'has_route'   => true,
+				),
+			),
+		),
 	)
 );
+
+/**
+ * Register a route for the admin-redesign-comments-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_comments_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-comments-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-comments-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_comments_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-comments-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-comments-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_comments_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-comments-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-comments-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_comments_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-comments-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-comments-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_comments_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-comments-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-core-settings-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_core_settings_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-core-settings-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-core-settings-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_core_settings_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-core-settings-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-core-settings-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_core_settings_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-core-settings-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-core-settings-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_core_settings_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-core-settings-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-core-settings-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_core_settings_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-core-settings-wp-admin' )->render_page();
+}
 
 /**
  * Register a route for the admin-redesign-list-wp-admin page.
@@ -253,6 +505,49 @@ function admin_redesign_admin_redesign_media_wp_admin_render_page() {
 }
 
 /**
+ * Register a route for the admin-redesign-options-general-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_options_general_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-options-general-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-options-general-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_options_general_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-options-general-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-options-general-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_options_general_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-options-general-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-options-general-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_options_general_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-options-general-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-options-general-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_options_general_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-options-general-wp-admin' )->render_page();
+}
+
+/**
  * Register a route for the admin-redesign-plugins-wp-admin page.
  *
  * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
@@ -296,6 +591,92 @@ function admin_redesign_admin_redesign_plugins_wp_admin_render_page() {
 }
 
 /**
+ * Register a route for the admin-redesign-privacy-requests-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_privacy_requests_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-privacy-requests-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-privacy-requests-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_privacy_requests_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-privacy-requests-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-privacy-requests-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_privacy_requests_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-privacy-requests-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-privacy-requests-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_privacy_requests_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-privacy-requests-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-privacy-requests-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_privacy_requests_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-privacy-requests-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-profile-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_profile_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-profile-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-profile-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_profile_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-profile-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-profile-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_profile_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-profile-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-profile-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_profile_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-profile-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-profile-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_profile_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-profile-wp-admin' )->render_page();
+}
+
+/**
  * Register a route for the admin-redesign-settings-wp-admin page.
  *
  * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
@@ -336,6 +717,49 @@ function admin_redesign_get_admin_redesign_settings_wp_admin_menu_items() {
  */
 function admin_redesign_admin_redesign_settings_wp_admin_render_page() {
 	Pages::get( 'admin-redesign-settings-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-site-health-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_site_health_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-site-health-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-site-health-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_site_health_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-site-health-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-site-health-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_site_health_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-site-health-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-site-health-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_site_health_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-site-health-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-site-health-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_site_health_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-site-health-wp-admin' )->render_page();
 }
 
 /**
@@ -422,6 +846,92 @@ function admin_redesign_get_admin_redesign_themes_wp_admin_menu_items() {
  */
 function admin_redesign_admin_redesign_themes_wp_admin_render_page() {
 	Pages::get( 'admin-redesign-themes-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-updates-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_updates_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-updates-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-updates-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_updates_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-updates-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-updates-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_updates_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-updates-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-updates-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_updates_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-updates-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-updates-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_updates_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-updates-wp-admin' )->render_page();
+}
+
+/**
+ * Register a route for the admin-redesign-users-wp-admin page.
+ *
+ * @param string      $path           Route path, e.g. '/types/$type/edit/$id'.
+ * @param string|null $content_module Script Module id of the route's content.
+ * @param string|null $route_module   Script Module id of the route's lifecycle hooks.
+ */
+function admin_redesign_register_admin_redesign_users_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+	Pages::get( 'admin-redesign-users-wp-admin' )->register_route( $path, $content_module, $route_module );
+}
+
+/**
+ * Register a menu item for the admin-redesign-users-wp-admin page.
+ */
+function admin_redesign_register_admin_redesign_users_wp_admin_menu_item( $id, $label, $to, $parent_id = '' ) {
+	Pages::get( 'admin-redesign-users-wp-admin' )->register_menu_item( $id, $label, $to, $parent_id );
+}
+
+/**
+ * The registered routes of the admin-redesign-users-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_users_wp_admin_routes() {
+	return Pages::get( 'admin-redesign-users-wp-admin' )->routes();
+}
+
+/**
+ * The registered menu items of the admin-redesign-users-wp-admin page.
+ *
+ * @return array
+ */
+function admin_redesign_get_admin_redesign_users_wp_admin_menu_items() {
+	return Pages::get( 'admin-redesign-users-wp-admin' )->menu_items();
+}
+
+/**
+ * Render the admin-redesign-users-wp-admin page: the callback for add_menu_page() and friends.
+ */
+function admin_redesign_admin_redesign_users_wp_admin_render_page() {
+	Pages::get( 'admin-redesign-users-wp-admin' )->render_page();
 }
 
 endif;

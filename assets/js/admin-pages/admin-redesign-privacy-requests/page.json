@@ -1,0 +1,6 @@
+{
+	"title": "Personal Data",
+	"capability": "export_others_personal_data",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

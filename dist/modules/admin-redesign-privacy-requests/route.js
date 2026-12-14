@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignPrivacyRequests?.title||e(`Personal Data`,`admin-redesign-exploration`)};export{t as route};

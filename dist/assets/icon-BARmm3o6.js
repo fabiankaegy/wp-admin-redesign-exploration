@@ -1,0 +1,1 @@
+var{cloneElement:e,forwardRef:t}=window.wp.element,n=t(({icon:t,size:n=24,style:r,...i},a)=>{let o=t.props.style,s=o||r?{...o,...r}:void 0;return e(t,{width:n,height:n,...i,...s?{style:s}:{},ref:a})});export{n as t};

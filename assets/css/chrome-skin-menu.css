@@ -24,6 +24,105 @@
 
 /* stylelint-disable selector-max-id -- core's admin menu CSS and colour schemes are `#adminmenu` ID selectors; only IDs beat them */
 
+/*
+ * ── A boot page's backdrop, in the scheme's colour ──
+ *
+ * Core's boot layout paints the area around the content frame from its own map of
+ * the nine core schemes, which is close to the menu's colour but not the same, and
+ * knows nothing of any other scheme. It also copies that colour onto `body`. Both
+ * take the skin's background instead, so menu, toolbar and backdrop are one surface
+ * whatever the scheme. The layout element's classes are hashed per build
+ * (`<hash>__layout`); the attribute selectors match that suffix, not a hash,
+ * and the `:not()` keeps it to the outermost match: components inside the
+ * page (DataForm's input wrappers among them) end in `__layout` too.
+ */
+body:has(.boot-layout-container),
+.boot-layout-container :is([class$="__layout"], [class*="__layout "]):not(:is([class$="__layout"], [class*="__layout "]) *) {
+	background-color: var(--admin-redesign-skin-bg) !important;
+}
+
+/*
+ * A fully dark scheme's content frame, from the first paint. Boot draws its
+ * stage light (`<hash>__stage`) while a page's own module is still loading,
+ * and the page then covers it in the dark surface: without this, every page
+ * load flashes a white frame first.
+ */
+body.admin-redesign-scheme-dark .boot-layout-container :is([class$="__stage"], [class*="__stage "]) {
+	background-color: var(--admin-redesign-dark-surface) !important;
+}
+
+/*
+ * ── Moving between boot pages ──
+ *
+ * Core cross-fades every wp-admin navigation, and boot names its stage so a
+ * stage that only one side of the swap has zooms in or out. But a boot page's
+ * stage doesn't exist yet when the browser captures the new page: the page's
+ * module draws it after first paint. So every move between two boot pages
+ * zoomed the old page away over the bare backdrop (a grey flash), then popped
+ * the new one in.
+ *
+ * Instead the frame holds still and only what's inside it changes:
+ *
+ * - The frame is drawn from the first paint, at the stage's inset, radius and
+ *   colour, so the page looks the same before and after its module renders.
+ *   Boot's layout is opaque and covers it once it renders.
+ * - The stage loses boot's transition name; `#wpbody`, the same box on every
+ *   boot page, takes one instead, so the old content fades out in place.
+ * - The new content fades in as it renders, over a frame that's already there.
+ */
+body:has(.boot-layout-container) #wpbody::before {
+	background-color: #fcfcfc;
+	border-radius: var(--wpds-border-radius-xl, 12px);
+	content: "";
+	inset: 0 var(--wpds-dimension-padding-sm, 8px) var(--wpds-dimension-padding-sm, 8px) 0;
+	position: absolute;
+}
+
+body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
+	background-color: var(--admin-redesign-dark-surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+	body:has(.boot-layout-container) #wpbody {
+		view-transition-name: admin-redesign-frame;
+	}
+
+	.boot-layout-container :is([class$="__stage"], [class*="__stage "]) {
+		view-transition-name: none !important;
+	}
+
+	::view-transition-group(admin-redesign-frame) {
+		animation-duration: 0s;
+	}
+
+	::view-transition-old(admin-redesign-frame) {
+		animation: admin-redesign-content-out 120ms ease-out both;
+	}
+
+	::view-transition-new(admin-redesign-frame) {
+		animation: none;
+	}
+
+	.boot-layout-container :is([class$="__stage"], [class*="__stage "]) > * {
+		animation: admin-redesign-content-in 180ms ease-out both;
+	}
+
+	@keyframes admin-redesign-content-out {
+
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes admin-redesign-content-in {
+
+		from {
+			opacity: 0;
+		}
+	}
+}
+
 @media screen and (min-width: 783px) {
 
 	#adminmenumain :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
@@ -119,11 +218,12 @@
 		color: var(--admin-redesign-skin-fg);
 	}
 
-	/* The current item: an accent pill, no notch. */
+	/* The current item: a pill, no notch (see `--admin-redesign-skin-current-*`). */
 	#adminmenumain #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
 	#adminmenumain #adminmenu li.current a.menu-top {
-		background: var(--admin-redesign-skin-accent);
-		color: var(--wpds-color-foreground-interactive-brand-strong);
+		background: var(--admin-redesign-skin-current-bg);
+		box-shadow: var(--admin-redesign-skin-current-shadow);
+		color: var(--admin-redesign-skin-current-fg);
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image,
@@ -166,7 +266,7 @@
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) :is(.awaiting-mod, .update-plugins) {
-		background: color-mix(in sRGB, var(--wpds-color-foreground-interactive-brand-strong) 24%, transparent);
+		background: color-mix(in sRGB, var(--admin-redesign-skin-current-fg) 16%, transparent);
 	}
 
 	/* ── The current item's submenu, on the menu's own surface ── */
@@ -307,8 +407,9 @@
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top {
-		background: var(--admin-redesign-skin-accent);
-		color: var(--wpds-color-foreground-interactive-brand-strong);
+		background: var(--admin-redesign-skin-current-bg);
+		box-shadow: var(--admin-redesign-skin-current-shadow);
+		color: var(--admin-redesign-skin-current-fg);
 	}
 
 	#adminmenumain #adminmenu :is(li.wp-has-current-submenu, li.current):hover > a.menu-top div.wp-menu-image::before {

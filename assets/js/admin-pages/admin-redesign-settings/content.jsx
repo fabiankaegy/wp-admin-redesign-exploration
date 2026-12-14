@@ -17,7 +17,7 @@
  * — so `formData` converts them to booleans for the toggles and `onChange` converts back.
  */
 
-import { useState, useCallback, useMemo } from '@wordpress/element';
+import { createInterpolateElement, useState, useCallback, useMemo } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { Button, Modal, Spinner } from '@wordpress/components';
 import { EntitiesSavedStates } from '@wordpress/editor';
@@ -25,6 +25,8 @@ import { __, sprintf } from '@wordpress/i18n';
 import { DataForm } from '@wordpress/dataviews';
 
 import AdminPageLayout from '../../admin-shared/AdminPageLayout';
+import { withColorScheme } from '../../admin-shared/color-scheme';
+import SettingsSection from '../../admin-shared/settings-section';
 // DataViews is bundled from node_modules (it is not a WP classic global), so its
 // stylesheet travels with it.
 import '@wordpress/dataviews/build-style/style.css';
@@ -143,103 +145,56 @@ const Note = ({ tone = 'info', children }) => (
 );
 
 /**
- * One boolean toggle per registered list.
+ * One toggle per registered screen, labelled with the screen's own name ("Posts", "Categories").
+ * What switching one off does is said once, in its section's description, instead of under
+ * every toggle.
  *
  * `type: 'boolean'` with `Edit: 'toggle'` — the stored `'1'`/`'0'` strings are converted at
  * the `formData`/`onChange` boundary rather than handed to the control, because a toggle
  * bound to the string `'0'` reads as on.
  */
+const toggle = (id, label) => ({ id, label, type: 'boolean', Edit: 'toggle' });
+
 const FIELDS = [
-	...POST_TYPES.map((entry) => ({
-		id: entry.postType,
-		label: sprintf(
-			/* translators: %s: post type label, e.g. "Posts". */
-			__('Use DataViews for %s', 'admin-redesign-exploration'),
-			entry.label,
-		),
-		description: sprintf(
-			/* translators: %s: post type label, e.g. "Posts". */
-			__(
-				'When off, %s keeps the classic list table. The DataViews screen is still reachable at its own URL, and the classic table is always reachable with ?classic=1.',
-				'admin-redesign-exploration',
-			),
-			entry.label,
-		),
-		type: 'boolean',
-		Edit: 'toggle',
-	})),
-	...TAXONOMIES.map((entry) => ({
-		id: entry.key,
-		label: sprintf(
-			/* translators: %s: taxonomy label, e.g. "Categories". */
-			__('Use DataViews for %s', 'admin-redesign-exploration'),
-			entry.label,
-		),
-		description: sprintf(
-			/* translators: %s: taxonomy label, e.g. "Categories". */
-			__(
-				'When off, %s keeps the classic term table and its add-term form. The DataViews screen is still reachable at its own URL, and the classic table is always reachable with ?classic=1.',
-				'admin-redesign-exploration',
-			),
-			entry.label,
-		),
-		type: 'boolean',
-		Edit: 'toggle',
-	})),
-	...SCREENS.map((entry) => ({
-		id: entry.key,
-		label: sprintf(
-			/* translators: %s: admin screen label, e.g. "Plugins". */
-			__('Use DataViews for %s', 'admin-redesign-exploration'),
-			entry.label,
-		),
-		description: sprintf(
-			/* translators: %s: admin screen label, e.g. "Plugins". */
-			__(
-				'When off, %s keeps the classic screen and nothing is redirected. The classic screen is always reachable with ?classic=1.',
-				'admin-redesign-exploration',
-			),
-			entry.label,
-		),
-		type: 'boolean',
-		Edit: 'toggle',
-	})),
+	...POST_TYPES.map((entry) => toggle(entry.postType, entry.label)),
+	...TAXONOMIES.map((entry) => toggle(entry.key, entry.label)),
+	...SCREENS.map((entry) => toggle(entry.key, entry.label)),
 ];
 
 /**
- * Two titled cards: the post-type lists, then the screens that are not a post type's list.
- *
- * DataForm's own `card` layout, not a hand-built Card wearing its classnames: dataviews 14
- * rebuilt the card layout on `@wordpress/ui` and renamed its internal parts, so mimicking the
- * chrome from outside is a per-release maintenance debt. Letting DataForm draw the card means
- * the surface cannot drift from the version we ship.
- *
- * A card with no children is omitted rather than rendered empty — DataForm would draw a titled
- * card with nothing in it, which reads as a loading failure.
+ * The page's sections, in the admin-redesign settings pattern (Gutenberg #63624): what a group
+ * of screens is and what switching one off does on the left, the toggles on the right. A
+ * section with no screens is left out rather than drawn empty.
  */
-const FORM = {
-	fields: [
-		POST_TYPES.length > 0 && {
-			id: 'post-types',
-			label: __('Post types', 'admin-redesign-exploration'),
-			// Short cards: hiding either behind a chevron costs more than it saves.
-			layout: { type: 'card', isCollapsible: false },
-			children: POST_TYPES.map((entry) => entry.postType),
-		},
-		TAXONOMIES.length > 0 && {
-			id: 'taxonomies',
-			label: __('Taxonomies', 'admin-redesign-exploration'),
-			layout: { type: 'card', isCollapsible: false },
-			children: TAXONOMIES.map((entry) => entry.key),
-		},
-		SCREENS.length > 0 && {
-			id: 'screens',
-			label: __('Admin screens', 'admin-redesign-exploration'),
-			layout: { type: 'card', isCollapsible: false },
-			children: SCREENS.map((entry) => entry.key),
-		},
-	].filter(Boolean),
-};
+const SECTIONS = [
+	{
+		id: 'post-types',
+		title: __('Post types', 'admin-redesign-exploration'),
+		description: __(
+			'Each post type’s list as a DataViews table, grid or split view. Switched off, it keeps the classic list table.',
+			'admin-redesign-exploration',
+		),
+		fields: POST_TYPES.map((entry) => entry.postType),
+	},
+	{
+		id: 'taxonomies',
+		title: __('Taxonomies', 'admin-redesign-exploration'),
+		description: __(
+			'Each taxonomy’s terms as a list beside the term’s form. Switched off, it keeps the classic term table and add-term form.',
+			'admin-redesign-exploration',
+		),
+		fields: TAXONOMIES.map((entry) => entry.key),
+	},
+	{
+		id: 'screens',
+		title: __('Admin screens', 'admin-redesign-exploration'),
+		description: __(
+			'Screens that aren’t a post type’s list. Switched off, the classic screen stays where it is and nothing redirects.',
+			'admin-redesign-exploration',
+		),
+		fields: SCREENS.map((entry) => entry.key),
+	},
+].filter((section) => section.fields.length > 0);
 
 const SettingsStage = () => {
 	const siteSettings = useSelect(
@@ -307,18 +262,18 @@ const SettingsStage = () => {
 	}
 
 	return (
-		<AdminPageLayout title={__('Admin DataViews', 'admin-redesign-exploration')} footer={<SaveButton />}>
-			<section>
-				<h2 className="admin-redesign-boot-section-title">
-					{__('DataViews screens', 'admin-redesign-exploration')}
-				</h2>
-				<p className="admin-redesign-boot-section-description">
-					{__(
-						'Which wp-admin screens are replaced by their DataViews equivalent. Switching one off restores the classic screen everywhere, including its menu item and the redirect.',
-						'admin-redesign-exploration',
-					)}
-				</p>
-
+		<AdminPageLayout
+			title={__('Admin DataViews', 'admin-redesign-exploration')}
+			description={createInterpolateElement(
+				__(
+					'Which wp-admin screens use their DataViews version. Switching one off brings back the classic screen everywhere, its menu item and its address included. The classic screen is always one <code>?classic=1</code> away.',
+					'admin-redesign-exploration',
+				),
+				{ code: <code className="admin-redesign-settings__code" /> },
+			)}
+			footer={<SaveButton />}
+		>
+			<div className="admin-redesign-settings">
 				{!canSave && (
 					<Note tone="warning">
 						{__(
@@ -328,7 +283,7 @@ const SettingsStage = () => {
 					</Note>
 				)}
 
-				{FIELDS.length === 0 ? (
+				{SECTIONS.length === 0 ? (
 					<Note>
 						{__(
 							'No DataViews screens are registered. Posts, pages, categories, tags, plugins and themes are all registered by default, so this usually means another plugin removed them.',
@@ -336,13 +291,27 @@ const SettingsStage = () => {
 						)}
 					</Note>
 				) : (
-					<div className="admin-redesign-settings__cards">
-						<DataForm data={formData} fields={FIELDS} form={FORM} onChange={onChange} />
+					<div className="admin-redesign-settings-sections">
+						{SECTIONS.map((section) => (
+							<SettingsSection
+								key={section.id}
+								id={section.id}
+								title={section.title}
+								description={section.description}
+							>
+								<DataForm
+									data={formData}
+									fields={FIELDS}
+									form={{ layout: { type: 'regular' }, fields: section.fields }}
+									onChange={onChange}
+								/>
+							</SettingsSection>
+						))}
 					</div>
 				)}
-			</section>
+			</div>
 		</AdminPageLayout>
 	);
 };
 
-export const stage = SettingsStage;
+export const stage = withColorScheme(SettingsStage);
