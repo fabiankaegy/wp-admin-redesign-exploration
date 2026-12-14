@@ -18,6 +18,7 @@
 
 namespace AdminRedesign\Admin\BootPages;
 
+use AdminRedesign\Admin\BootPreload;
 use AdminRedesign\Settings;
 use AdminRedesign\Framework\Module;
 use AdminRedesign\Framework\ModuleInterface;
@@ -141,6 +142,18 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 	protected function render_server_markup(): void {}
 
 	/**
+	 * The REST path of the records the app asks for first, to preload with the page, or null.
+	 *
+	 * It has to be the path the app requests for its opening view, query args and all, or the
+	 * preload is wasted: apiFetch only answers a request from one whose path matches.
+	 *
+	 * @return string|null
+	 */
+	protected function first_batch_path(): ?string {
+		return null;
+	}
+
+	/**
 	 * Can this module be registered? The network admin keeps its own screens.
 	 *
 	 * @return bool
@@ -171,6 +184,25 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 		add_filter( $handle . '_is_current_page', [ $this, 'is_current_page' ] );
 		add_filter( $handle . '_style_dependencies', [ $this, 'filter_style_dependencies' ] );
 		add_action( $handle . '_init', [ $this, 'enqueue_config' ] );
+		add_filter( BootPreload::preload_filter( $handle ), [ $this, 'preload_first_batch' ] );
+	}
+
+	/**
+	 * Preload the screen's first batch of records, so the first rows do not wait on a request.
+	 *
+	 * @param array $paths Paths the page preloads.
+	 *
+	 * @return array
+	 */
+	public function preload_first_batch( $paths ): array {
+		$paths = is_array( $paths ) ? $paths : [];
+		$path  = $this->is_taking_over ? $this->first_batch_path() : null;
+
+		if ( null !== $path ) {
+			$paths[] = $path;
+		}
+
+		return $paths;
 	}
 
 	/**

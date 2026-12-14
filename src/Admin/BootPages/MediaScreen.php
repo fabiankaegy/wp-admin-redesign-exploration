@@ -558,14 +558,8 @@ class MediaScreen implements ModuleInterface {
 	 * @return array
 	 */
 	public function preload_first_batch( $paths ): array {
-		global $wpdb;
-
-		$paths = is_array( $paths ) ? $paths : [];
-
-		// Router search params live inside boot's `p` query arg: `p=/?orderby=title`.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading the requested view.
-		$route = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '';
-		parse_str( (string) wp_parse_url( $route, PHP_URL_QUERY ), $search );
+		$paths  = is_array( $paths ) ? $paths : [];
+		$search = InitialView::search();
 
 		foreach ( $search as $param => $value ) {
 			if ( in_array( $param, self::NARROWING_PARAMS, true ) || str_starts_with( (string) $param, 'tax_' ) ) {
@@ -573,15 +567,12 @@ class MediaScreen implements ModuleInterface {
 			}
 		}
 
-		// `@wordpress/preferences` keeps every scope in one user meta row (see `ListScreen`).
-		$preferences = get_user_meta( get_current_user_id(), $wpdb->get_blog_prefix() . 'persisted_preferences', true );
-		$remembered  = is_array( $preferences ) ? ( $preferences['admin-redesign/dataviews'][ Constants::MEDIA_PAGE_SLUG ] ?? [] ) : [];
-		$remembered  = is_array( $remembered ) ? $remembered : [];
-		$sort        = is_array( $remembered['sort'] ?? null ) ? $remembered['sort'] : [];
+		$remembered = InitialView::remembered( Constants::MEDIA_PAGE_SLUG );
+		$sort       = is_array( $remembered['sort'] ?? null ) ? $remembered['sort'] : [];
 
-		$per_page = self::pick( (int) ( $search['per_page'] ?? 0 ), (int) ( $remembered['perPage'] ?? 0 ), self::PER_PAGE_SIZES );
-		$orderby  = self::pick( $search['orderby'] ?? '', $sort['field'] ?? '', self::SORTABLE );
-		$order    = self::pick( $search['order'] ?? '', $sort['direction'] ?? '', [ 'desc', 'asc' ] );
+		$per_page = InitialView::pick( self::PER_PAGE_SIZES, self::PER_PAGE_SIZES[0], InitialView::int( $search['per_page'] ?? 0 ), InitialView::int( $remembered['perPage'] ?? 0 ) );
+		$orderby  = InitialView::pick( self::SORTABLE, self::SORTABLE[0], $search['orderby'] ?? '', $sort['field'] ?? '' );
+		$order    = InitialView::pick( [ 'desc', 'asc' ], 'desc', $search['order'] ?? '', $sort['direction'] ?? '' );
 
 		$paths[] = add_query_arg(
 			[
@@ -596,25 +587,6 @@ class MediaScreen implements ModuleInterface {
 		);
 
 		return $paths;
-	}
-
-	/**
-	 * The URL's value when it is allowed, then the remembered one, then the default.
-	 *
-	 * @param mixed $requested From the URL.
-	 * @param mixed $stored    From the actor's preferences.
-	 * @param array $allowed   Allowed values, the default first.
-	 *
-	 * @return mixed
-	 */
-	private static function pick( $requested, $stored, array $allowed ) {
-		foreach ( [ $requested, $stored ] as $value ) {
-			if ( in_array( $value, $allowed, true ) ) {
-				return $value;
-			}
-		}
-
-		return $allowed[0];
 	}
 
 	/**

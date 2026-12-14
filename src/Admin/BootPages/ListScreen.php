@@ -99,6 +99,13 @@ class ListScreen {
 	public const LARGE_LIST_ROWS = 100000;
 
 	/**
+	 * Page sizes the list offers (`PER_PAGE_SIZES` in `view-url.js`).
+	 *
+	 * @var int[]
+	 */
+	private const PER_PAGE_SIZES = [ 10, 20, 50, 100 ];
+
+	/**
 	 * The list config this screen renders.
 	 *
 	 * @var array<string, mixed>
@@ -935,14 +942,16 @@ class ListScreen {
 			return;
 		}
 
+		$config = $this->get_app_config();
+
 		wp_register_script( self::HANDLE . '-config', false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
 		wp_add_inline_script(
 			self::HANDLE . '-config',
-			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $this->get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
 		);
 		wp_enqueue_script( self::HANDLE . '-config' );
 
-		$this->add_rest_preloads();
+		$this->add_rest_preloads( $config );
 		$this->enqueue_media_frame();
 
 		if ( $this->wants_editor_stack() ) {
@@ -962,26 +971,140 @@ class ListScreen {
 
 	/**
 	 * Preload what the list asks for before its first row: the post type's registered fields and
-	 * actions (the stage renders once they are in), and the post type collection core-data
-	 * resolves before it can build the records URL. Each is a REST round trip otherwise, one
-	 * after the other.
+	 * actions (the stage renders once they are in), the post type collection core-data resolves
+	 * before it can build the records URL, and the first page of records itself. Each is a REST
+	 * round trip otherwise, one after the other.
+	 *
+	 * @param array<string, mixed> $config The config payload the app reads.
 	 *
 	 * @return void
 	 */
-	private function add_rest_preloads(): void {
-		$post_type = $this->get_post_type();
+	private function add_rest_preloads( array $config ): void {
+		$post_type   = $this->get_post_type();
+		$first_batch = $this->first_batch_path( $config );
 
 		add_filter(
 			BootPreload::preload_filter( self::HANDLE ),
-			static function ( $paths ) use ( $post_type ): array {
+			static function ( $paths ) use ( $post_type, $first_batch ): array {
 				$paths   = is_array( $paths ) ? $paths : [];
 				$paths[] = '/wp/v2/entity-fields?kind=postType&name=' . $post_type;
 				$paths[] = '/wp/v2/entity-actions?kind=postType&name=' . $post_type;
 				$paths[] = '/wp/v2/types?context=view';
 
+				if ( null !== $first_batch ) {
+					$paths[] = $first_batch;
+				}
+
 				return $paths;
 			}
 		);
+	}
+
+	/**
+	 * The records path core-data asks for first, or null when the view is searched or filtered.
+	 *
+	 * Resolved the way `viewFromSearch()` / `getDefaultView()` in `view-url.js` resolve the view and
+	 * `viewToRecordsQuery()` in `use-posts.js` turns it into a query: each of page size, sort and
+	 * layout from the URL, then the actor's remembered view, then the entity view configuration,
+	 * then the built-in default. apiFetch sorts a path's query args before it compares them, so
+	 * their order here does not matter.
+	 *
+	 * A miss costs the query run here and nothing else: the app asks the server as it would have.
+	 * That is what happens to a layout or sort only a plugin registers in the browser, or a request
+	 * a plugin changes through `adminRedesign.queryArgs`.
+	 *
+	 * @param array<string, mixed> $config The config payload the app reads.
+	 *
+	 * @return string|null
+	 */
+	private function first_batch_path( array $config ): ?string {
+		$search = InitialView::search();
+
+		if ( InitialView::is_narrowed( $search ) ) {
+			return null;
+		}
+
+		$hierarchical = ! empty( $config['hierarchical'] );
+		$remembered   = InitialView::remembered( $this->get_page_slug() . ':2' );
+		$configured   = is_array( $config['viewConfig']['default_view'] ?? null ) ? $config['viewConfig']['default_view'] : [];
+		$sortable     = self::sortable( $config );
+		$sort         = InitialView::remembered_sort( $remembered, $sortable );
+		$built_in     = $hierarchical ? [ 'menu_order', 'asc' ] : [ 'date', 'desc' ];
+		$layouts      = [ 'table', 'grid', 'list' ];
+
+		$per_page = InitialView::pick(
+			self::PER_PAGE_SIZES,
+			(int) $config['perPageDefault'],
+			InitialView::int( $search['per_page'] ?? 0 ),
+			InitialView::int( $remembered['perPage'] ?? 0 ),
+			InitialView::int( $configured['perPage'] ?? 0 )
+		);
+		$orderby  = InitialView::pick( $sortable, $built_in[0], $search['orderby'] ?? '', $sort['field'] ?? '', $configured['sort']['field'] ?? '' );
+		$order    = InitialView::pick( [ 'asc', 'desc' ], $built_in[1], $search['order'] ?? '', $sort['direction'] ?? '', $configured['sort']['direction'] ?? '' );
+
+		// A configured `list` opens as the table; see `getViewConfig()`.
+		$configured_type = 'list' === ( $configured['type'] ?? '' ) ? 'table' : ( $configured['type'] ?? 'table' );
+		$remembered_type = in_array( $remembered['type'] ?? null, $layouts, true ) ? $remembered['type'] : null;
+		$type            = InitialView::pick( $layouts, 'table', $search['layout'] ?? '', $remembered_type, $configured_type );
+
+		$args = [
+			'orderby' => $orderby,
+			'order'   => $order,
+		];
+
+		/*
+		 * `withLevels()`: the tree is drawn on a hierarchical table unless `showLevels` was turned
+		 * off, and sorting by `menu_order` turns it back on. The remembered and configured views
+		 * only count in the layout they were written for.
+		 */
+		if ( $hierarchical && 'table' === $type ) {
+			$show_levels = null;
+
+			if ( null === $remembered_type || $type === $remembered_type ) {
+				$show_levels = is_bool( $remembered['showLevels'] ?? null ) ? $remembered['showLevels'] : null;
+			}
+
+			if ( null === $show_levels && $type === $configured_type && is_bool( $configured['showLevels'] ?? null ) ) {
+				$show_levels = $configured['showLevels'];
+			}
+
+			if ( false !== $show_levels || 'menu_order' === $orderby ) {
+				$args['hierarchy'] = 1;
+			}
+		}
+
+		return add_query_arg(
+			[
+				'context'        => 'edit',
+				'_embed'         => 'author,wp:featuredmedia',
+				'page'           => InitialView::page( $search ),
+				'per_page'       => min( $per_page, (int) $config['perPageMax'] ),
+				'admin_redesign' => $args,
+			],
+			(string) $config['restPath']
+		);
+	}
+
+	/**
+	 * Fields the list sorts by (`SORTABLE` in `view-url.js`), given its sort limit.
+	 *
+	 * @param array<string, mixed> $config The config payload the app reads.
+	 *
+	 * @return string[]
+	 */
+	private static function sortable( array $config ): array {
+		$search = array_merge( [ 'title', 'date', 'modified', 'id' ], empty( $config['hierarchical'] ) ? [] : [ 'menu_order' ] );
+
+		switch ( $config['sortLimit'] ?? 'all' ) {
+			case 'date':
+				return [ 'date', 'id' ];
+			case 'search':
+				return $search;
+		}
+
+		$meta = array_filter( (array) ( $config['meta'] ?? [] ), static fn ( $entry ): bool => is_array( $entry ) && true === ( $entry['sortable'] ?? false ) );
+
+		return array_merge( $search, [ 'author', 'slug' ], array_column( $meta, 'fieldId' ) );
 	}
 
 	/**
@@ -1019,22 +1142,14 @@ class ListScreen {
 	 * @return string
 	 */
 	private function initial_layout(): string {
-		global $wpdb;
-
-		// Router search params live inside boot's `p` query arg: `p=/?layout=grid&paged=2`.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading the requested view.
-		$route = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '';
-		$query = (string) wp_parse_url( $route, PHP_URL_QUERY );
-		parse_str( $query, $search );
+		$search = InitialView::search();
 
 		if ( ! empty( $search['layout'] ) && is_string( $search['layout'] ) ) {
 			return sanitize_key( $search['layout'] );
 		}
 
-		// `@wordpress/preferences` stores every scope in one user meta row; the key is the JS
-		// side's `PREFERENCE_KEY`.
-		$preferences = get_user_meta( get_current_user_id(), $wpdb->get_blog_prefix() . 'persisted_preferences', true );
-		$remembered  = is_array( $preferences ) ? ( $preferences['admin-redesign/dataviews'][ $this->get_page_slug() . ':2' ]['type'] ?? null ) : null;
+		// The key is the JS side's `PREFERENCE_KEY`.
+		$remembered = InitialView::remembered( $this->get_page_slug() . ':2' )['type'] ?? null;
 
 		if ( is_string( $remembered ) && '' !== $remembered ) {
 			return sanitize_key( $remembered );
