@@ -29,11 +29,12 @@ import {
 	prepare,
 	readScreen,
 	styleFor,
+	unaccounted,
 } from './document';
 import { mountMenu, parseMenu } from './menu';
 import { hideCopy, settle, showCopy } from './overlay';
 import { getState, setState } from './store';
-import { configure, isShellUrl, routeOf, screenKey } from './urls';
+import { configure, forgetPageLoads, isPage, isShellUrl, loadAsPage, routeOf, screenKey } from './urls';
 
 /** Kept out of the bundler's sight: core serves it, through the import map. */
 const BOOT = '@wordpress/boot';
@@ -272,7 +273,24 @@ export async function navigate(target, { pop = false } = {}) {
 			return;
 		}
 
-		await prepare(page.doc);
+		const reasons = unaccounted(page.doc);
+
+		if (reasons.length) {
+			// The next click on this screen goes straight to the browser.
+			loadAsPage(href);
+			// eslint-disable-next-line no-console
+			console.info(`[admin-redesign] Loading the page: it carries scripts the shell cannot account for (${reasons.join('; ')}).`);
+			leave();
+			return;
+		}
+
+		if (!(await prepare(page.doc))) {
+			loadAsPage(href);
+			// eslint-disable-next-line no-console
+			console.info('[admin-redesign] Loading the page: it carries scripts the shell cannot account for (a script that waits for the page to load).');
+			leave();
+			return;
+		}
 
 		const Stage = await loadStage(page);
 
@@ -396,6 +414,11 @@ export function onShown(screen) {
 function shellLink(event) {
 	const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
 
+	// A screen that had to be loaded as a page is left by loading one.
+	if (isPage(window.location.href)) {
+		return null;
+	}
+
 	if (!link || link.hasAttribute('download') || (link.target && '_self' !== link.target)) {
 		return null;
 	}
@@ -477,6 +500,7 @@ function listen() {
 		const menu = parseMenu(doc.getElementById('adminmenu'));
 
 		pages.clear();
+		forgetPageLoads();
 
 		if (menu) {
 			flushSync(() => setState({ menu }));

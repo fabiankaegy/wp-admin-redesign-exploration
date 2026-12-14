@@ -35,6 +35,45 @@ const CLOSE_MS = 200;
 /** How long the menu may count as moving when nothing says it has stopped. */
 const SETTLE_MS = 1000;
 
+/** Recoloured icons, by source and colour. */
+const painted = new Map();
+
+/**
+ * A plugin's SVG menu icon in one of the colour scheme's icon colours.
+ *
+ * Plugins hand `add_menu_page()` a base64 SVG, which core prints as a background image and
+ * recolours by script (`wp.svgPainter`): once at load, and on hover. The painter keeps the
+ * elements it found at load, and the shell's menu is other elements, so the shell does the same
+ * recolouring itself, the way core does it.
+ *
+ * @param {string} icon  The icon, base64.
+ * @param {string} color A hex colour.
+ * @returns {string|null} The icon in that colour, base64; null when it cannot be read.
+ */
+function paintIcon(icon, color) {
+	const key = `${color}:${icon}`;
+
+	if (!painted.has(key)) {
+		let result = null;
+
+		try {
+			result = window.btoa(
+				window
+					.atob(icon)
+					.replace(/fill="(.+?)"/g, `fill="${color}"`)
+					.replace(/style="(.+?)"/g, `style="fill:${color}"`)
+					.replace(/fill:.*?;/g, `fill: ${color};`),
+			);
+		} catch {
+			// Not base64, or not Latin-1: the icon stays as the server printed it.
+		}
+
+		painted.set(key, result);
+	}
+
+	return painted.get(key);
+}
+
 /**
  * An element's classes without the state ones.
  *
@@ -94,6 +133,7 @@ export function parseMenu(list) {
 		}
 
 		const submenu = li.querySelector(':scope > .wp-submenu');
+		const icon = link.querySelector('.wp-menu-image')?.getAttribute('style')?.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/)?.[1];
 
 		if (li.classList.contains('wp-has-current-submenu') || li.classList.contains('current')) {
 			current.top = key;
@@ -104,7 +144,7 @@ export function parseMenu(list) {
 			key,
 			props: baseProps(li),
 			className: baseClasses(li),
-			link: { props: baseProps(link), className: baseClasses(link), html: link.innerHTML },
+			link: { props: baseProps(link), className: baseClasses(link), html: link.innerHTML, icon },
 			submenu: submenu && {
 				className: submenu.className,
 				items: Array.from(submenu.children, (child, childIndex) => {
@@ -263,6 +303,26 @@ function MenuItem({ item, isCurrent, currentSub, isOpen, isClosing, animates, on
 	// After the browser has laid the flyout out, before it paints it.
 	useLayoutEffect(() => (isOpen && ref.current ? fitFlyout(ref.current) : undefined), [isOpen]);
 
+	// A plugin's SVG icon, in the colour of the item's state (`paintIcon()`).
+	const [hovered, setHovered] = useState(false);
+	const scheme = window._wpColorScheme?.icons;
+	let color = scheme?.base;
+
+	if (isCurrent) {
+		color = scheme?.current;
+	} else if (hovered || isOpen) {
+		color = scheme?.focus;
+	}
+
+	useLayoutEffect(() => {
+		const image = link.icon && /^#[0-9a-f]{3,8}$/i.test(color ?? '') ? ref.current?.querySelector(':scope > a .wp-menu-image') : null;
+		const icon = image && paintIcon(link.icon, color);
+
+		if (icon) {
+			image.setAttribute('style', `background-image: url("data:image/svg+xml;base64,${icon}") !important;`);
+		}
+	}, [link.icon, link.html, color]);
+
 	/*
 	 * A submenu that was closing in place has closed: it is a flyout from here. Only the end of
 	 * the movement says so. Turning around halfway cancels the movement it interrupts, and that
@@ -292,9 +352,21 @@ function MenuItem({ item, isCurrent, currentSub, isOpen, isClosing, animates, on
 			ref={ref}
 			className={`${item.className} ${isClosing ? inPlace : state}${isOpen ? ' opensub' : ''}`}
 			data-submenu={expansion}
-			onPointerEnter={(event) => 'mouse' === event.pointerType && onOpen(true, ref.current, event)}
+			onPointerEnter={(event) => {
+				setHovered(true);
+
+				if ('mouse' === event.pointerType) {
+					onOpen(true, ref.current, event);
+				}
+			}}
 			onPointerMove={(event) => 'mouse' === event.pointerType && !isOpen && onOpen(true, ref.current, event)}
-			onPointerLeave={(event) => 'mouse' === event.pointerType && onOpen(false, ref.current)}
+			onPointerLeave={(event) => {
+				setHovered(false);
+
+				if ('mouse' === event.pointerType) {
+					onOpen(false, ref.current);
+				}
+			}}
 			onFocus={() => onOpen(true, ref.current)}
 			onBlur={(event) => !ref.current?.contains(event.relatedTarget) && onOpen(false, ref.current)}
 		>
@@ -355,11 +427,6 @@ function Menu({ list }) {
 		() => (pendingUrl && currentFor(menu.items, pendingUrl)) || menu.current,
 		[menu, pendingUrl],
 	);
-
-	// Core paints plugins' SVG icons by script, once, at load.
-	useEffect(() => {
-		window.wp?.svgPainter?.paint?.();
-	}, [menu, current]);
 
 	/*
 	 * Submenus open and close in place only where one is in place to begin with: not folded, where

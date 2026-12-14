@@ -179,8 +179,8 @@ Two rules follow for every screen:
   shared by every instance, so a `config.js` that a lazy chunk imports would be hoisted into one
   and read once for all of them. Hand a lazy chunk what it needs as props, as
   `card-preview.jsx` hands `preview-editor.jsx` the post type. After a build,
-  `grep -o "window.adminRedesign[A-Za-z]*" dist/assets/*.js` should list only the colour scheme
-  and the list's preview settings.
+  `grep -o "window.adminRedesign[A-Za-z]*" dist/assets/*.js` should list only the colour scheme,
+  the list's preview settings and the shell's own `adminRedesignShellLoose`.
 - **Nothing direct in `#wpbody-content` may be a `div`.** The generated page hides every `div`
   there but its mount, which is why the shell's hairline and veil, like the snapshot's host, are
   custom elements.
