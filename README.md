@@ -836,12 +836,22 @@ Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Sea
 filter are query arguments, so totals are exact at any library size.
 
 The library loads in batches of the view's page size (48 by default) rather than pages. The next
-batch is requested when the end of the list comes within about a screen of the viewport, and a "Load
-more" button does the same from the keyboard. Each batch is its own cached request. Changing the
+batch is requested when the end of the list comes within 200px of the bottom of the screen, once the
+grid has settled on its column count, and a "Load more" button does the same from the keyboard. Each batch is its own cached request. Changing the
 search, a filter or the sort starts again from the first batch. The number of batches loaded and the
 scroll offset are kept in `sessionStorage` against the current query, and restored only on a back,
 forward or reload navigation; arriving from the menu starts at the top. Everything loaded stays in
 the DOM, so a session that scrolls through many thousands of files will grow heavy.
+
+The first batch is preloaded into the page, so the first tiles don't wait on a REST request. The
+server resolves the page size and sort the way the app does: from the URL, then the remembered view,
+then the defaults. A search or a filter in the URL isn't preloaded and is fetched as usual, and so is
+a query changed through `adminRedesign.mediaQuery`.
+
+Grid thumbnails are fetched at the size the tile is drawn at. DataViews asks every grid tile for a
+900px image whatever its size, which made core's thumbnail fetch the `large` size for a 140px tile.
+The screen asks for the smallest registered size that covers the square tile at the screen's pixel
+density: `medium` on a standard screen, `medium_large` on a 2x one.
 
 ### Fields and actions come from core
 
