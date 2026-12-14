@@ -4,26 +4,39 @@
  * per-card preview (`card-preview.jsx`).
  */
 
-import { CONFIG } from './config';
-
 /**
  * Editor settings for a preview-only render.
  *
  * `styles` and `__unstableResolvedAssets` are what `BlockPreview` injects into its iframe, and
  * `__experimentalFeatures` is the theme.json feature set block supports read — the three keys
- * `ListScreen::get_preview_settings()` trims the payload down to. `isPreviewMode` is core's own
- * flag for "this editor is not for editing", which is what makes the render skip editor chrome.
+ * `ListScreen::get_preview_settings()` trims the payload down to. They arrive with the editor
+ * stack (`window.adminRedesignListPreviewSettings`), not in the config, so a list that never
+ * previews never computes them; read on first use, after the stack is here. `isPreviewMode` is
+ * core's own flag for "this editor is not for editing", which is what makes the render skip
+ * editor chrome.
+ *
+ * @returns {object} Settings.
  */
-export const PREVIEW_SETTINGS = {
-	...CONFIG.previewSettings,
-	isPreviewMode: true,
-	styles: [
-		...(CONFIG.previewSettings?.styles ?? []),
-		// An empty Page List says so in the editor ("Cannot retrieve Pages."); on the site it
-		// renders nothing, and a preview should look like the site.
-		{ css: '.wp-block-page-list > .components-notice { display: none; }' },
-	],
-};
+let previewSettings = null;
+
+export function getPreviewSettings() {
+	if (!previewSettings) {
+		const server = window.adminRedesignListPreviewSettings ?? {};
+
+		previewSettings = {
+			...server,
+			isPreviewMode: true,
+			styles: [
+				...(server.styles ?? []),
+				// An empty Page List says so in the editor ("Cannot retrieve Pages."); on the site
+				// it renders nothing, and a preview should look like the site.
+				{ css: '.wp-block-page-list > .components-notice { display: none; }' },
+			],
+		};
+	}
+
+	return previewSettings;
+}
 
 /**
  * A centered placeholder, for every "there is nothing to draw" case.

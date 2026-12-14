@@ -42,6 +42,8 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\UpdatesScreen::class,
 		\AdminRedesign\Admin\BootPages\UsersScreen::class,
 		\AdminRedesign\Admin\BootPages\WritingSettingsScreen::class,
+		\AdminRedesign\Admin\BootPreload::class,
+		\AdminRedesign\Admin\BootSnapshot::class,
 		\AdminRedesign\Admin\ChromeSkin::class,
 		\AdminRedesign\Admin\ClassicChrome::class,
 		\AdminRedesign\Admin\ClassicListNotice::class,

@@ -46,6 +46,8 @@ const config: ViteUserConfig = {
 	],
 	build: {
 		outDir: 'dist',
+		// `dist/.vite/manifest.json`: each page's static chunk graph, which `BootPreload` modulepreloads.
+		manifest: true,
 		rollupOptions: {
 			input: {
 				'css/admin-styles': './assets/css/admin.css',

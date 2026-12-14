@@ -68,8 +68,9 @@
 	position: relative;
 }
 
-.admin-redesign__preview-document > .block-editor-block-preview__container,
-.admin-redesign__preview-document > .components-disabled {
+/* Through the frame wrapper, which has no box: these are the document's flex items. */
+.admin-redesign__preview-frame > .block-editor-block-preview__container,
+.admin-redesign__preview-frame > .components-disabled {
 	flex: 1;
 }
 
@@ -165,21 +166,53 @@
 
 /* Loading and placeholder states ----------------------------------------- */
 
-/* The spinner waits 150ms before it shows, so a record that resolves fast never flashes one. */
+/* The spinner waits 150ms before it fades in, so a record that resolves fast never flashes one. */
 .admin-redesign__preview-loading {
 	align-items: center;
-	animation: admin-redesign-delayed-show 0s linear 150ms both;
+	animation: admin-redesign-delayed-fade-in 150ms cubic-bezier(0.32, 0.72, 0, 1) 150ms both;
 	display: flex;
 	flex: 1;
 	justify-content: center;
 	min-block-size: 200px;
 }
 
-@keyframes admin-redesign-delayed-show {
+@keyframes admin-redesign-delayed-fade-in {
 
 	from {
-		visibility: hidden;
+		opacity: 0;
 	}
+}
+
+/* A preview iframe stays hidden until its document has drawn (use-frame-settled.js), then
+ * fades in once, finished: no white box first, no header and footer pushing the page down. */
+[data-preview-frame] .block-editor-block-preview__container {
+	transition: opacity 150ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-preview-frame]:not([data-preview-frame="settled"]) .block-editor-block-preview__container {
+	opacity: 0;
+	transition: none;
+}
+
+/* A grid card's preview is a picture appearing in place rather than a canvas being handed over,
+ * so it takes a little longer. Each card fades once, when its first preview has drawn. */
+.admin-redesign__card-preview[data-preview-frame] .block-editor-block-preview__container {
+	transition-duration: 200ms;
+}
+
+/* The pane's frame wrapper only names the region the hook watches; it adds no box of its own. */
+.admin-redesign__preview-frame {
+	display: contents;
+}
+
+/* While the iframe is hidden it still has its height, so the spinner covers the canvas's
+ * visible area instead of following it in the flow. */
+.admin-redesign__preview-loading.is-over-frame {
+	block-size: 100%;
+	inset-block-start: 0;
+	inset-inline: 0;
+	max-block-size: calc(100dvh - 64px);
+	position: absolute;
 }
 
 .admin-redesign__preview-placeholder {
@@ -614,14 +647,15 @@
 }
 
 /* The preview ENTERS, so it decelerates in on the drawer's own curve; it
- * leaves faster and travels half as far, because the actor already moved on.
+ * leaves in half the time and travels half as far, because the actor already
+ * moved on. An ease-in exit has to be this short or its slow start reads as lag.
  */
 :root.is-admin-redesign-layout-switch::view-transition-new(admin-redesign-preview):only-child {
 	animation: admin-redesign-preview-in var(--wpds-motion-duration-lg) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 :root.is-admin-redesign-layout-switch::view-transition-old(admin-redesign-preview):only-child {
-	animation: admin-redesign-preview-out var(--wpds-motion-duration-md) ease-in both;
+	animation: admin-redesign-preview-out 150ms ease-in both;
 }
 
 @keyframes admin-redesign-preview-in {

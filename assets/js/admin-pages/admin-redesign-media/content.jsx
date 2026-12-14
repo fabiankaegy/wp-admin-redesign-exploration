@@ -23,7 +23,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { DataViews } from '@wordpress/dataviews';
 import { Button, DropZone, FormFileUpload, SlotFillProvider, Spinner } from '@wordpress/components';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -43,7 +43,7 @@ import { isSameSearch } from '../../admin-shared/is-same-search';
 import useNotices from '../../admin-shared/use-notices';
 import usePersistedView, { PREFERENCES_SCOPE } from '../../admin-shared/use-persisted-view';
 import { CONFIG, canUpload } from './config';
-import getFields from './fields';
+import getFields, { sizeThumbnails } from './fields';
 import getActions from './actions';
 import useMedia, { viewToQuery } from './use-media';
 import useScrollMemory, { readScrollMemory } from './use-scroll-memory';
@@ -307,6 +307,11 @@ const AddMediaButton = ({ onFiles, variant = 'primary' }) => (
 );
 
 /**
+ * How far below the screen the end of the list starts the next batch, in pixels.
+ */
+const LOAD_MORE_MARGIN = 200;
+
+/**
  * The end of the list: loads the next batch as it comes near the bottom of the screen.
  *
  * An observed element rather than a scroll listener, so nothing runs while the library is being
@@ -331,18 +336,41 @@ const LoadMore = ({ hasMore, isLoading, onLoadMore }) => {
 			return undefined;
 		}
 
+		const root = element.closest('.admin-redesign-boot-content');
+		let frame;
+
+		/*
+		 * The observer's first answer can come from the frame before `useGridColumns` has set the
+		 * column count, when DataViews' own, shorter grid leaves this element on screen. It then
+		 * moved below the fold a frame later, after a second batch had already been asked for on
+		 * most first loads. So a sighting is checked again on the next frame, against the layout
+		 * as it has settled.
+		 */
+		const isNear = () =>
+			element.getBoundingClientRect().top <
+			(root?.getBoundingClientRect().bottom ?? window.innerHeight) + LOAD_MORE_MARGIN;
+
 		const observer = new IntersectionObserver(
 			([entry]) => {
+				cancelAnimationFrame(frame);
+
 				if (entry.isIntersecting) {
-					onLoadMore();
+					frame = requestAnimationFrame(() => {
+						if (isNear()) {
+							onLoadMore();
+						}
+					});
 				}
 			},
-			{ root: element.closest('.admin-redesign-boot-content'), rootMargin: '0px 0px 200px 0px' },
+			{ root, rootMargin: `0px 0px ${LOAD_MORE_MARGIN}px 0px` },
 		);
 
 		observer.observe(element);
 
-		return () => observer.disconnect();
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
 	}, [hasMore, onLoadMore]);
 
 	if (!hasMore && !isLoading) {
@@ -423,10 +451,20 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	const { uploads, addFiles, dismiss, retry, clearDone } = useUploads({ onUploaded: refresh });
 
 	// Written here, read elsewhere: see `useDetailsOpen` for why the stage does not subscribe.
+	// Read at call time instead, because every write is saved to the actor's account: a click on a
+	// tile opens the panel, and with the panel already open it was a request per click.
+	const registry = useRegistry();
 	const { set: setPreference } = useDispatch(preferencesStore);
 	const setDetailsOpen = useCallback(
-		(isOpen) => setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen),
-		[setPreference],
+		(isOpen) => {
+			const wasOpen =
+				registry.select(preferencesStore).get(PREFERENCES_SCOPE, DETAILS_PREFERENCE) !== false;
+
+			if (wasOpen !== isOpen) {
+				setPreference(PREFERENCES_SCOPE, DETAILS_PREFERENCE, isOpen);
+			}
+		},
+		[registry, setPreference],
 	);
 
 	const recordsRef = useRef(null);
@@ -478,6 +516,15 @@ const MediaStage = ({ coreFields, coreActions }) => {
 			}
 		},
 		[navigate, fieldIds],
+	);
+
+	// What DataViews draws with: the thumbnail fetched for the tile size. A tile is stretched
+	// past its preview size to fill the row, by at most about the gap the column count assumes,
+	// since the gap drawn here is a smaller one.
+	const previewSize = view.layout?.previewSize ?? DEFAULT_PREVIEW_SIZE;
+	const viewFields = useMemo(
+		() => sizeThumbnails(fields, previewSize + ASSUMED_GAP),
+		[fields, previewSize],
 	);
 
 	const actions = useMemo(
@@ -603,7 +650,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		() => (
 			<DataViews
 				data={data}
-				fields={fields}
+				fields={viewFields}
 				view={view}
 				onChangeView={onChangeView}
 				actions={actions}
@@ -622,7 +669,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 		),
 		[
 			data,
-			fields,
+			viewFields,
 			view,
 			onChangeView,
 			actions,
