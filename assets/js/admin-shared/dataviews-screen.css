@@ -98,6 +98,20 @@
 	white-space: normal;
 }
 
+/* The selected list row: DataViews 22 draws it in neutral grey between strong neutral rules,
+ * which reads heavier than anything else on the screen. A soft accent tint between brand
+ * surface rules is what the site editor shows. Mixed toward the neutral surface, so the dark
+ * schemes get a quiet tint rather than a saturated navy.
+ */
+.admin-redesign .dataviews-view-list :is(div[role="row"], div[role="article"]).is-selected.is-selected,
+.admin-redesign .dataviews-view-list :is(div[role="row"], div[role="article"]).is-selected.is-selected + :is(div[role="row"], div[role="article"]) {
+	border-top-color: color-mix(in oklab, var(--wpds-color-stroke-surface-brand, #aebbda) 70%, var(--wpds-color-stroke-surface-neutral, #d8d8d8));
+}
+
+.admin-redesign .dataviews-view-list :is(div[role="row"], div[role="article"]).is-selected .dataviews-view-list__item-wrapper {
+	background-color: color-mix(in oklab, var(--wpds-color-background-interactive-brand-weak-active, #e4eaf7) 75%, var(--wpds-color-background-surface-neutral, #fff));
+}
+
 /* stylelint-disable order/properties-alphabetical-order -- the -webkit- clamp properties only work beside display: -webkit-box */
 .admin-redesign .dataviews-view-grid .dataviews-title-field :is(.admin-redesign__title-link, span.admin-redesign__title) {
 	display: -webkit-box;
