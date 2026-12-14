@@ -221,16 +221,21 @@ function taxonomyField({ restBase, label, canAssign }) {
 		getValue: ({ item }) => (item?.[restBase] ?? []).map(String),
 		// A token is a term's ID when it was picked from the suggestions and its name when it
 		// was typed. Anything that is neither is not a term, and is dropped rather than created.
+		// Once each: typing the name of a term already there gave the same ID twice.
 		setValue: ({ value }) => ({
-			[restBase]: [].concat(value ?? []).flatMap((token) => {
-				const match = terms.find(
-					(term) =>
-						term.value === String(token) ||
-						term.label.toLowerCase() === String(token).trim().toLowerCase(),
-				);
+			[restBase]: [
+				...new Set(
+					[].concat(value ?? []).flatMap((token) => {
+						const match = terms.find(
+							(term) =>
+								term.value === String(token) ||
+								term.label.toLowerCase() === String(token).trim().toLowerCase(),
+						);
 
-				return match ? [Number(match.value)] : [];
-			}),
+						return match ? [Number(match.value)] : [];
+					}),
+				),
+			],
 		}),
 		// One request, shared by the column, the filter and the form. 100 is the route's
 		// ceiling; a taxonomy larger than that still shows and filters by its first hundred.

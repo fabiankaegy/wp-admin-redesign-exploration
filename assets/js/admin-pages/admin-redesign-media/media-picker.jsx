@@ -40,7 +40,7 @@ import {
 	SnackbarList,
 	Spinner,
 } from '@wordpress/components';
-import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
+import { resolveSelect, select, useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
 import { drawerRight, upload as uploadIcon } from '@wordpress/icons';
@@ -77,6 +77,32 @@ const RECORD_QUERY = {
 	_embed: 'author,wp:attached-to',
 };
 const isAttachment = (item) => !isUpload(item);
+
+/**
+ * A record with the details panel's unsaved edits over it. The panel saves a moment after typing
+ * stops, so alt text typed just before "Select" would otherwise be handed back as it was. Edits
+ * hold raw strings where the record has `{ raw, rendered }`.
+ *
+ * @param {object} record REST attachment record.
+ * @returns {object} The record as edited.
+ */
+function withEdits(record) {
+	const edits =
+		record && select(coreStore).getEntityRecordEdits('postType', 'attachment', record.id);
+
+	if (!edits) {
+		return record;
+	}
+
+	const merged = { ...record, ...edits };
+	['title', 'caption', 'description'].forEach((key) => {
+		if (typeof edits[key] === 'string') {
+			merged[key] = { ...record[key], raw: edits[key] };
+		}
+	});
+
+	return merged;
+}
 
 /**
  * The view the picker opens with: the screen's dense grid, newest first. Not the actor's
@@ -517,7 +543,7 @@ const PickerStage = ({
 	const confirm = useCallback(async () => {
 		if (!multiple) {
 			if (selected) {
-				onSelect(selected);
+				onSelect(withEdits(selected));
 			}
 			return;
 		}
@@ -538,7 +564,7 @@ const PickerStage = ({
 				),
 			);
 			if (isMounted.current) {
-				onSelect(records.filter(Boolean));
+				onSelect(records.filter(Boolean).map(withEdits));
 			}
 		} finally {
 			if (isMounted.current) {
@@ -712,6 +738,7 @@ const PickerStage = ({
 						onDeleted={() => onChangeSelection([])}
 						notifySuccess={notifySuccess}
 						notifyError={notifyError}
+						editTarget="_blank"
 					/>
 				)}
 			</div>

@@ -207,3 +207,19 @@
 	position: absolute;
 	width: auto;
 }
+
+/*
+ * The details form's labels in sentence case, as `boot-layout.css` draws every form's on a boot
+ * page. The picker also opens in the block editor, which loads no boot layout, and there the
+ * components' own small capitals came back for all but the "Attached to" label.
+ */
+.admin-redesign-media-picker .dataforms-layouts__wrapper :is(label, legend):not(.components-toggle-control__label),
+.admin-redesign-media-picker
+	.dataforms-layouts__wrapper
+	.components-input-control__label.components-input-control__label.components-input-control__label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	text-transform: none;
+}
