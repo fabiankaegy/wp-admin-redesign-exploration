@@ -818,7 +818,7 @@ handlers run first: ACF checks its required fields there and shows what is missi
 
 Core's own `#name`, `#slug`, `#parent` and `#description` are in the plugin form too, hidden, and
 kept in step with the page's form both ways, because plugin scripts read and write them by id.
-Yoast SEO's analysis reads them for its snippet preview, its snippet editor writes the slug, and it
+Yoast SEO's analysis reads them (and reruns on their `input` events), its snippet editor writes the slug, and it
 moves its description editor into core's description row, where it stays hidden: the description is
 edited in the form.
 
