@@ -257,6 +257,13 @@ class Constants {
 	public const SCREEN_EXPORT = 'export';
 
 	/**
+	 * Settings record key for Tools → Import.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_IMPORT = 'import';
+
+	/**
 	 * Settings record key for Comments.
 	 *
 	 * @var string

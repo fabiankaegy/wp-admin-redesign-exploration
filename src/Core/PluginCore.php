@@ -27,6 +27,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\ExportPersonalDataScreen::class,
 		\AdminRedesign\Admin\BootPages\ExportScreen::class,
 		\AdminRedesign\Admin\BootPages\GeneralSettingsScreen::class,
+		\AdminRedesign\Admin\BootPages\ImportScreen::class,
 		\AdminRedesign\Admin\BootPages\MediaSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PermalinkSettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\PrivacySettingsScreen::class,
