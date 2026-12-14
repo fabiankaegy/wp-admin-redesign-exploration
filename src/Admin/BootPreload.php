@@ -2,7 +2,7 @@
 /**
  * What every boot page preloads, and how early it asks for its route's code.
  *
- * Two fixes to the generated `@wordpress/boot` page, both measured on the list screens:
+ * Three fixes to the generated `@wordpress/boot` page, all measured on the list screens:
  *
  * 1. **The page's own REST preloads are never dropped.** Core's boot route loader awaits the
  *    site entity (`/?_fields=…`) before it renders a route, and core-data cannot resolve ANY
@@ -14,6 +14,11 @@
  *    loader resolves, after DOMContentLoaded; declared `static`, core prints a
  *    `<link rel="modulepreload">` for it, so the browser has fetched and compiled it by then.
  *    It still only RUNS when boot imports it.
+ * 3. **So are the chunks that module imports.** A modulepreload fetches only the module it names,
+ *    not its static imports, and the shared chunks a content module pulls from `dist/assets/` are
+ *    plain relative imports no Script Module registry knows about. Without this the browser only
+ *    learns of them once the content module is parsed: a second round trip for most of the page's
+ *    code. The graph comes from the Vite manifest, so nothing here names a chunk.
  *
  * Screens add their own preloads on the same filter (`ListScreen`, for one, preloads its post
  * type's entity fields, actions and the post type collection core-data needs before it can build
@@ -44,6 +49,20 @@ class BootPreload implements ModuleInterface {
 	private const PAGE_CLASS = '\\TenUp\\WpBoot\\AdminRedesign\\Page';
 
 	/**
+	 * The Vite build manifest, relative to the build directory.
+	 *
+	 * @var string
+	 */
+	private const MANIFEST = '.vite/manifest.json';
+
+	/**
+	 * Build-relative paths of the content modules this request promoted to `static`.
+	 *
+	 * @var string[]
+	 */
+	private array $content_files = [];
+
+	/**
 	 * Only where the build is present: without it there are no boot pages to preload for.
 	 *
 	 * @return bool
@@ -62,6 +81,9 @@ class BootPreload implements ModuleInterface {
 			add_filter( self::preload_filter( $handle ), [ $this, 'add_core_preloads' ], 1 );
 			add_filter( $handle . '_boot_dependencies', [ $this, 'preload_content_modules' ] );
 		}
+
+		// Right after core's own modulepreloads, so after the import map: some chunks import bare specifiers.
+		add_action( 'admin_print_footer_scripts', [ $this, 'print_chunk_preloads' ] );
 	}
 
 	/**
@@ -130,11 +152,81 @@ class BootPreload implements ModuleInterface {
 
 		foreach ( $dependencies as &$dependency ) {
 			if ( isset( $dependency['id'], $dependency['import'] ) && 'dynamic' === $dependency['import'] && str_ends_with( (string) $dependency['id'], '/content' ) ) {
-				$dependency['import'] = 'static';
+				$dependency['import']   = 'static';
+				$this->content_files[] = self::content_file( (string) $dependency['id'] );
 			}
 		}
 		unset( $dependency );
 
 		return $dependencies;
+	}
+
+	/**
+	 * The build-relative file of a content module: `<prefix>/routes/<slug>/<route>/content`
+	 * is `modules/<slug>/content.js`, where `wpAdminPages` emits every page's single route.
+	 *
+	 * @param string $id Script Module id.
+	 *
+	 * @return string
+	 */
+	private static function content_file( string $id ): string {
+		$parts = explode( '/', $id );
+
+		return 'modules/' . ( $parts[ count( $parts ) - 3 ] ?? '' ) . '/content.js';
+	}
+
+	/**
+	 * Print a `modulepreload` for every chunk the promoted content modules import statically.
+	 *
+	 * Dynamic imports (the list's preview editor, say) are left to load on demand.
+	 *
+	 * @return void
+	 */
+	public function print_chunk_preloads(): void {
+		if ( empty( $this->content_files ) ) {
+			return;
+		}
+
+		$manifest = self::manifest();
+		$queue    = [];
+		$chunks   = [];
+
+		foreach ( $manifest as $key => $entry ) {
+			if ( in_array( $entry['file'] ?? '', $this->content_files, true ) ) {
+				$queue = array_merge( $queue, $entry['imports'] ?? [] );
+			}
+		}
+
+		while ( $queue ) {
+			$key = array_shift( $queue );
+
+			if ( isset( $chunks[ $key ] ) || ! isset( $manifest[ $key ]['file'] ) ) {
+				continue;
+			}
+
+			$chunks[ $key ] = $manifest[ $key ]['file'];
+			$queue          = array_merge( $queue, $manifest[ $key ]['imports'] ?? [] );
+		}
+
+		foreach ( $chunks as $file ) {
+			printf( "<link rel=\"modulepreload\" href=\"%s\">\n", esc_url( ADMIN_REDESIGN_DIST_URL . $file ) );
+		}
+	}
+
+	/**
+	 * The build's Vite manifest, keyed by chunk; empty when the build wrote none.
+	 *
+	 * @return array<string, array{file?: string, imports?: string[]}>
+	 */
+	private static function manifest(): array {
+		$path = ADMIN_REDESIGN_DIST_PATH . self::MANIFEST;
+
+		if ( ! is_readable( $path ) ) {
+			return [];
+		}
+
+		$manifest = json_decode( (string) file_get_contents( $path ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local build file.
+
+		return is_array( $manifest ) ? $manifest : [];
 	}
 }
