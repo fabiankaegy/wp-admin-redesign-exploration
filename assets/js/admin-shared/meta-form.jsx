@@ -23,7 +23,7 @@ import buildMediaControl from './media-control';
  * @param {object} entry Meta entry from the config payload.
  * @returns {boolean} True when the control should be a select.
  */
-function usesElements(entry) {
+export function usesElements(entry) {
 	return entry.elements.length > 0 && entry.type !== 'boolean';
 }
 
