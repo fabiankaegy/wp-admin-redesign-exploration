@@ -364,9 +364,10 @@ export default function getFields({ coreFields = [] } = {}) {
 			const Render = field.render;
 
 			/*
-			 * Memoized on the row and the size it is drawn at. DataViews re-renders every tile
-			 * when the selection changes, and the thumbnail is most of what a tile is: without
-			 * this, selecting one file re-rendered every image in the library.
+			 * Memoized on the row and the size it is drawn at, because DataViews re-renders every
+			 * tile when the selection changes. It saves little: with 286 files loaded, a selection
+			 * costs about 100 ms, and the thumbnails were about 2 ms of it. The rest is DataViews'
+			 * own card (its checkbox, tooltips and actions), which this screen cannot skip.
 			 */
 			const Thumbnail = memo(
 				function Thumbnail(props) {
