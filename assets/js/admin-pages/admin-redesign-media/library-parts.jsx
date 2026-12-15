@@ -49,18 +49,22 @@ export function useGridColumns(ref, previewSize, layoutType) {
 
 		// The bar of ticked files sticks under the search bar, so it needs that bar's height.
 		const bar = new ResizeObserver(([entry]) => {
-			host.style.setProperty(
-				'--admin-redesign-media-toolbar-size',
-				// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
-				`${Math.floor(entry.borderBoxSize[0].blockSize)}px`,
-			);
+			// Rounded down: a sliver of overlap is hidden, a sliver of gap shows the tiles.
+			const size = `${Math.floor(entry.borderBoxSize[0].blockSize)}px`;
+
+			// Only when it changes: every element under the host inherits it.
+			if (host.style.getPropertyValue('--admin-redesign-media-toolbar-size') !== size) {
+				host.style.setProperty('--admin-redesign-media-toolbar-size', size);
+			}
 		});
 
 		const sizes = new ResizeObserver(([entry]) => {
 			const width = Math.floor(entry.borderBoxSize[0].inlineSize);
 			const columns = Math.max(1, Math.floor((width + ASSUMED_GAP) / (previewSize + ASSUMED_GAP)));
 
-			host.style.setProperty('--admin-redesign-media-columns', String(columns));
+			// On the grid itself and not inherited (`@property` in admin.css), so writing it
+			// does not restyle the tiles.
+			entry.target.style.setProperty('--admin-redesign-media-columns', String(columns));
 		});
 
 		// The grid element is DataViews' to create and replace (loading, empty, a layout
@@ -87,9 +91,9 @@ export function useGridColumns(ref, previewSize, layoutType) {
 			observed = grid;
 
 			if (grid) {
+				// Marks the grid as laid out by admin.css.
+				grid.setAttribute('data-media-columns', '');
 				sizes.observe(grid, { box: 'border-box' });
-			} else {
-				host.style.removeProperty('--admin-redesign-media-columns');
 			}
 		};
 

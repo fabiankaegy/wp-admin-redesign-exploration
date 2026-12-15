@@ -186,6 +186,9 @@ const Panels = ({ library, details }) => {
 			>
 				{library}
 				{state !== 'closed' && details}
+				{/* Keeps the library from becoming the last child when the details leave, which
+				    makes Safari restyle the whole library. */}
+				<span hidden />
 			</div>
 		</div>
 	);
@@ -485,7 +488,7 @@ const MediaStage = ({ coreFields, coreActions }) => {
 	);
 
 	const library = (
-		<div className="admin-redesign-media__library">
+		<div className="admin-redesign-media__library" data-layout={view.type}>
 			<AdminPageLayout
 				title={CONFIG.pageTitle || __('Media Library', 'admin-redesign-exploration')}
 				subtitle={subtitle}
