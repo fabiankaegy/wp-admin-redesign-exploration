@@ -188,8 +188,13 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
 	}
 
+	/*
+	 * Centred in our 24px box. `background-position` overrides plugins that offset an SVG icon for
+	 * core's 34px box (Site Kit: `center 7px`), which would sit it low here.
+	 */
 	#adminmenumain #adminmenu div.wp-menu-image {
 		align-items: center;
+		background-position: center;
 		block-size: 24px;
 		display: flex;
 		flex: none;
@@ -210,8 +215,14 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		position: static;
 	}
 
+	/*
+	 * Core's back-compat for an icon drawn in `::before` (Elementor masks its logo there): the
+	 * `::before` fills the box and pushes the inline SVG out of view. That needs the row to start
+	 * at the left; centred, half of each shows. A lone SVG still centres itself (`margin: auto`).
+	 */
 	#adminmenumain #adminmenu div.wp-menu-image.svg-icon {
 		color: var(--admin-redesign-skin-fg-muted);
+		justify-content: flex-start;
 	}
 
 	#adminmenumain #adminmenu div.wp-menu-image img {
