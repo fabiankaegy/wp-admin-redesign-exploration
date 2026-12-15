@@ -21,6 +21,7 @@
  */
 
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
+import parseAdminHtml from '../../admin-shared/parse-html';
 
 const EDITOR_STACK_ARG = 'admin_redesign_editor';
 
@@ -106,7 +107,7 @@ export default function ensureEditorStack() {
 				}
 				return response.text();
 			})
-			.then((html) => applyAssets(new DOMParser().parseFromString(html, 'text/html')))
+			.then((html) => applyAssets(parseAdminHtml(html)))
 			.then(() => {
 				if (!isLoaded()) {
 					throw new Error('The editor loaded without its scripts.');

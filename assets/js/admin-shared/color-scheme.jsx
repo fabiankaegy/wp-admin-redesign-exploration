@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { ThemeProvider } from '@wordpress/theme';
+import parseAdminHtml from './parse-html';
 
 /** Dispatched on `window` with the new seeds when the scheme changes under the page. */
 export const COLOR_SCHEME_EVENT = 'admin-redesign:color-scheme';
@@ -132,7 +133,7 @@ export async function applyColorScheme({ scheme, nonce, ajax }) {
 	}
 
 	const html = await window.fetch(window.location.href, { credentials: 'same-origin' }).then((response) => response.text());
-	const doc = new window.DOMParser().parseFromString(html, 'text/html');
+	const doc = parseAdminHtml(html);
 
 	// Body classes: the scheme's own (`admin-color-*`) and the dark marker.
 	const owned = (name) => name.startsWith('admin-color-') || name === 'admin-redesign-scheme-dark';
