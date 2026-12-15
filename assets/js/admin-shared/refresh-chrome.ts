@@ -29,6 +29,8 @@
  * whether to say "Reload to finish", and where to surface the notices and a redirect.
  */
 
+import parseAdminHtml from './parse-html';
+
 /** A notice the fresh render carried that the page has not shown. */
 export interface ChromeNotice {
 	text: string;
@@ -365,7 +367,7 @@ export async function refreshChrome(): Promise<ChromeRefreshResult> {
 		return { ...empty, status: 'failed', reasons: [`http ${response.status}`], redirectTo };
 	}
 
-	const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+	const doc = parseAdminHtml(await response.text());
 
 	// A login screen, or an error page, is not a newer version of this page.
 	if (!REGIONS.every((selector) => doc.querySelector(selector))) {

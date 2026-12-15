@@ -35,6 +35,7 @@ import { mountMenu, parseMenu } from './menu';
 import { hideCopy, settle, showCopy } from './overlay';
 import { getState, setState } from './store';
 import { configure, forgetPageLoads, isPage, isShellUrl, loadAsPage, routeOf, screenKey } from './urls';
+import parseAdminHtml from '../../admin-shared/parse-html';
 
 /** Kept out of the bundler's sight: core serves it, through the import map. */
 const BOOT = '@wordpress/boot';
@@ -99,7 +100,7 @@ function request(href) {
 				throw new Error(`The screen could not be loaded (${response.status}).`);
 			}
 
-			const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+			const doc = parseAdminHtml(await response.text());
 
 			adoptSettingsClock(doc);
 

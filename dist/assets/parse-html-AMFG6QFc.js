@@ -1,0 +1,1 @@
+function e(e){let t=e.replace(/<link\b[^>]*\brel\s*=\s*["']?expect\b[^>]*>/gi,``);return new DOMParser().parseFromString(t,`text/html`)}export{e as t};
