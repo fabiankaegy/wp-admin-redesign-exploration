@@ -24,6 +24,7 @@ import { stopRowInteraction } from '../../admin-shared/meta-fields';
 import { metaControl } from '../../admin-shared/meta-form';
 import { CONFIG, KIND_ELEMENTS, getEditUrl, getMetaEntries, kindOf } from './config';
 import { useIsOpenFile, useIsPickedFile } from './open-file';
+import termsControl from './terms-control';
 import { isUpload } from './use-uploads';
 import { ATTACHED_FIELD, KIND_FIELD, SORTABLE } from './view-url';
 
@@ -203,10 +204,10 @@ function withoutUploads(field) {
  * The value is the list of term IDs core's REST response already carries under the taxonomy's REST
  * base, and writing that same list back is how terms are assigned.
  *
- * @param {object} taxonomy `{ restBase, label, canAssign }`.
+ * @param {object} taxonomy `{ restBase, label, hierarchical, canAssign }`.
  * @returns {object} Field.
  */
-function taxonomyField({ restBase, label, canAssign }) {
+function taxonomyField({ restBase, label, hierarchical, canAssign }) {
 	let request;
 	let terms = [];
 
@@ -244,10 +245,15 @@ function taxonomyField({ restBase, label, canAssign }) {
 				path: addQueryArgs(`/wp/v2/${restBase}`, {
 					per_page: 100,
 					orderby: 'name',
-					_fields: 'id,name',
+					_fields: 'id,name,parent',
 				}),
 			}).then((records) => {
-				terms = records.map(({ id, name }) => ({ value: String(id), label: name }));
+				// `parent` is for the form's checkbox tree (terms-control.jsx).
+				terms = records.map(({ id, name, parent }) => ({
+					value: String(id),
+					label: name,
+					parent: parent ?? 0,
+				}));
 
 				return terms;
 			});
@@ -256,6 +262,7 @@ function taxonomyField({ restBase, label, canAssign }) {
 		},
 		isValid: { elements: true },
 		filterBy: { operators: ['isAny'] },
+		Edit: termsControl(!!hierarchical),
 	};
 }
 
