@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignCorePage?.title||e(`About WordPress`,`admin-redesign-exploration`)};export{t as route};

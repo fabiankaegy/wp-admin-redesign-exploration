@@ -77,6 +77,10 @@ class SettingsScreen implements ModuleInterface {
 		Constants::SCREEN_OPTIONS_MEDIA      => 'options-media.php',
 		Constants::SCREEN_OPTIONS_PERMALINK  => 'options-permalink.php',
 		Constants::SCREEN_OPTIONS_PRIVACY    => 'options-privacy.php',
+		Constants::SCREEN_PRIVACY_POLICY_GUIDE => 'privacy-policy-guide.php',
+		Constants::SCREEN_ALL_SETTINGS       => 'options.php',
+		Constants::SCREEN_ABOUT              => 'about.php',
+		Constants::SCREEN_AUTHORIZE_APPLICATION => 'authorize-application.php',
 	];
 
 	/**
@@ -338,6 +342,10 @@ class SettingsScreen implements ModuleInterface {
 			Constants::SCREEN_OPTIONS_MEDIA      => __( 'Settings → Media', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_PERMALINK  => __( 'Settings → Permalinks', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_PRIVACY    => __( 'Settings → Privacy', 'admin-redesign-exploration' ),
+			Constants::SCREEN_PRIVACY_POLICY_GUIDE => __( 'Settings → Privacy → Policy Guide', 'admin-redesign-exploration' ),
+			Constants::SCREEN_ALL_SETTINGS       => __( 'All Settings (options.php)', 'admin-redesign-exploration' ),
+			Constants::SCREEN_ABOUT              => __( 'About WordPress (What’s New, Credits, Freedoms, Privacy, Get Involved)', 'admin-redesign-exploration' ),
+			Constants::SCREEN_AUTHORIZE_APPLICATION => __( 'Authorize Application', 'admin-redesign-exploration' ),
 		];
 
 		return $labels[ $key ] ?? $key;

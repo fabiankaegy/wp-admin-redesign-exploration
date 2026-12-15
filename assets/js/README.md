@@ -127,6 +127,15 @@ assets/js/
 │   │   └── admin.css
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
+│   ├── admin-redesign-core-pages/ # core screens whose file still renders (AbstractAdoptedScreen)
+│   │   ├── content.jsx       # exports `stage` — picks the screen from the config's `screen`
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # About sections on the design system, the policy panels, the options table
+│   │   ├── adopt.js          # read and move in the markup core printed for the screen
+│   │   ├── about.jsx         # What's New, Credits, Freedoms, Privacy, Get Involved
+│   │   ├── authorize.jsx     # Authorize Application: approve / reject, as auth-app.js does
+│   │   ├── policy-guide.jsx  # the Privacy Policy Guide, a copy button per policy text
+│   │   └── all-settings.jsx  # options.php: core's form with a search and the save bar
 │   ├── settings/             # boot page "settings" (Settings → Admin DataViews)
 │   │   ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
 │   │   ├── route.js          # exports `route`

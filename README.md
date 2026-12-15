@@ -64,6 +64,11 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Add Themes | `theme-install.php` | An exploration: the theme directory as a grid of screenshots, with search, the Feature Filter, a theme's details in a drawer, and install and activate without leaving the page. Rendered in place, so the URL stays the same. |
 | Dashboard | `index.php` | An exploration: core's widgets rewritten (At a Glance, Activity with reply, moderation and undo, Quick Draft that saves blocks, Site Health, Events and News, Welcome), and every plugin widget shown in a card in compatibility mode. Drag-and-drop or keyboard moves across up to four columns, Configure inside the card, and the same order, hidden and collapsed boxes as the classic screen. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
+| About pages | `about.php`, `credits.php`, `freedoms.php`, `privacy.php`, `contribute.php` | Core's own content for the release, in the design system's type and colours, with the tabs as the header's views row. Core's file still renders, so the next release's content and the credits from WordPress.org show up as they are. |
+| Authorize Application | `authorize-application.php` | The app's request in two sections and approve or reject in the footer. Core validates the request, and approving goes through the same REST route and `wp.hooks` as core's `auth-app.js`. A password shown here looks like the one Profile shows. |
+| Privacy Policy Guide | `privacy-policy-guide.php` | Core's guide, then a section per policy text, WordPress's and every plugin's from `wp_add_privacy_policy_content()`, each with a copy button that leaves the notes out. |
+| All Settings | `options.php` | Core's form of every option, with a search and the save bar. Serialized options stay read-only, and the save is core's own POST. |
+| Install and update progress | `update.php` | Not a boot page: core's upgrader output keeps streaming, under the boot header, with the log in a panel and the result actions (Activate, Replace current with uploaded, Go to …) as design-system buttons. Part of the classic frame, so `admin_redesign_classic_chrome` turns it off. |
 | Import | `import.php` | An exploration: the importers as cards, the registered ones and WordPress.org's popular ones, with install and run without leaving the page. Run importer opens the importer's own screen, which stays the plugin's and gains a link back to the list. Rendered in place, so the URL stays the same. |
 | Theme and Plugin File Editors | `theme-editor.php`, `plugin-editor.php` | Core's screens, laid out as an editor: the file tree in a column on the left, the code filling the rest, Update File in a bar under it. Saving, the syntax and loopback checks, and the warning on the first visit are core's own. |
 
@@ -214,7 +219,7 @@ The screen needs `manage_options` and shows one switch per screen, in three grou
 
 ## The way back to classic
 
-A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Media, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
+A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Media, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The About pages, Authorize Application, the Privacy Policy Guide and All Settings work the other way round: core's own file still runs, POST handling, nonces and hooks included, and the boot page is drawn inside it, so a POST or a page without JavaScript simply is core's screen. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
 
 ```text
 /wp-admin/edit.php?classic=1
@@ -225,6 +230,8 @@ A replaced screen redirects to its DataViews page, and `?classic=1` always wins.
 /wp-admin/post.php?post=123&action=edit&classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
+/wp-admin/about.php?classic=1
+/wp-admin/options.php?classic=1
 /wp-admin/import.php?classic=1
 /wp-admin/theme-editor.php?classic=1
 ```
@@ -332,7 +339,7 @@ The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_
 | --- | --- | --- |
 | Post types | "Use DataViews for Posts", one per discovered post type | The post type slug, e.g. `recipe` |
 | Taxonomies | One per discovered taxonomy | `taxonomy_{slug}` |
-| Admin screens | Plugins, Themes | `plugins`, `themes` |
+| Admin screens | Plugins, Themes, and the in-place screens (Dashboard, Updates, Settings, Tools, Users, About, Authorize Application, Policy Guide, All Settings, …) | `plugins`, `themes`, and one key per screen, e.g. `about`, `authorize_application`, `privacy_policy_guide`, `all_settings` |
 
 All toggles live in one option, `admin_redesign_settings`, registered with `register_setting()` and exposed on `/wp/v2/settings`. Values are the strings `'1'` and `'0'`. Read them through the settings class:
 

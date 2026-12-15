@@ -384,6 +384,26 @@
     "src": "assets/js/admin-pages/admin-redesign-comments/route.js",
     "isEntry": true
   },
+  "assets/js/admin-pages/admin-redesign-core-pages/content.jsx": {
+    "file": "modules/admin-redesign-core-pages/content.js",
+    "name": "modules/admin-redesign-core-pages/content",
+    "src": "assets/js/admin-pages/admin-redesign-core-pages/content.jsx",
+    "isEntry": true,
+    "imports": [
+      "_color-scheme-Bq6yes29.js",
+      "_core-settings-Dh_mTP2s.js",
+      "_settings-section-Cd_-j_Bx.js"
+    ],
+    "css": [
+      "modules/admin-redesign-core-pages/content.css"
+    ]
+  },
+  "assets/js/admin-pages/admin-redesign-core-pages/route.js": {
+    "file": "modules/admin-redesign-core-pages/route.js",
+    "name": "modules/admin-redesign-core-pages/route",
+    "src": "assets/js/admin-pages/admin-redesign-core-pages/route.js",
+    "isEntry": true
+  },
   "assets/js/admin-pages/admin-redesign-core-settings/content.jsx": {
     "file": "modules/admin-redesign-core-settings/content.js",
     "name": "modules/admin-redesign-core-settings/content",
