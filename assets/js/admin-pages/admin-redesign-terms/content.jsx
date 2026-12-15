@@ -640,7 +640,9 @@ const TermsStage = () => {
 					<div className="admin-redesign-split__pane admin-redesign">{formPane}</div>
 				</div>
 
-				<div className="admin-redesign">{extras}</div>
+				{/* Unwrapped, as the post list's split view: a `.admin-redesign` box takes the full height,
+				    and under the panels it made the stage scroll to an empty second screen. */}
+				{extras}
 			</div>
 		);
 	}
