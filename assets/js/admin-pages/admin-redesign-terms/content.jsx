@@ -40,6 +40,7 @@ import CountSubtitle from '../../admin-shared/count-subtitle';
 import { formatNumber } from '../../admin-shared/format-number';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import usePersistedView from '../../admin-shared/use-persisted-view';
+import plainTitles from '../../admin-shared/plain-titles';
 import useNotices from '../../admin-shared/use-notices';
 import { CONFIG, canEdit } from './config';
 import getFields from './fields';
@@ -384,6 +385,12 @@ const TermsStage = () => {
 		[onCommitName, onCommitMeta, onFilterByParent],
 	);
 
+	// A list layout's titles select the row rather than open the editor (see plain-titles.js).
+	const shownFields = useMemo(
+		() => (isSplitForm ? plainTitles(fields) : fields),
+		[isSplitForm, fields],
+	);
+
 	const actions = useMemo(
 		() =>
 			getActions({
@@ -507,7 +514,7 @@ const TermsStage = () => {
 	const dataViews = (
 		<DataViews
 			data={items}
-			fields={fields}
+			fields={shownFields}
 			view={view}
 			onChangeView={onChangeView}
 			actions={actions}

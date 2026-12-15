@@ -45,6 +45,7 @@ import ClassicViewCommand from './commands';
 import { HeaderActionsSlot, PageExtrasSlot } from './slots';
 import { viewFromSearch, searchFromView, withLevels, PREFERENCE_KEY } from './view-url';
 import usePersistedView from '../../admin-shared/use-persisted-view';
+import plainTitles from '../../admin-shared/plain-titles';
 import { getDefaultLayouts, hasSplitPreview } from './layouts';
 import PreviewPane from './preview-pane';
 import { loadPreviewEditor } from './lazy-preview';
@@ -333,6 +334,12 @@ const ListStage = ({ coreActions }) => {
 	 */
 	const isSplitPreview = hasSplitPreview(view.type);
 
+	// A list layout's titles select the row rather than open the editor (see plain-titles.js).
+	const shownFields = useMemo(
+		() => (isSplitPreview ? plainTitles(fields) : fields),
+		[isSplitPreview, fields],
+	);
+
 	/*
 	 * A list that opens on the table has no block editor yet, so the first switch to the grid or
 	 * the split view used to wait for it. Load it once the table has drawn and the browser is
@@ -432,7 +439,7 @@ const ListStage = ({ coreActions }) => {
 	const dataViews = (
 		<DataViews
 			data={items}
-			fields={fields}
+			fields={shownFields}
 			view={shownView}
 			onChangeView={onChangeView}
 			actions={actions}

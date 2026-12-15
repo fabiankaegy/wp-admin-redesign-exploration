@@ -161,6 +161,20 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 					</span>
 				);
 			},
+			// The list layout's name: text, not a link (see admin-shared/plain-titles.js).
+			renderPlain: function PlainNameField({ item }) {
+				const name = termName(item);
+
+				return name ? (
+					<span className="admin-redesign__title" dir="auto" title={name}>
+						{name}
+					</span>
+				) : (
+					<em className="admin-redesign__empty">
+						{_x('(no name)', 'term with an empty name', 'admin-redesign-exploration')}
+					</em>
+				);
+			},
 		},
 		{
 			id: 'description',
