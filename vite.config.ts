@@ -6,7 +6,8 @@
  * belongs to a `@wordpress/boot` admin screen and is emitted as Script Modules;
  * `input` is the stylesheets that load outside a boot bundle: one
  * for the classic `edit.php` table, one for the classic-chrome frame that
- * `ClassicChrome` enqueues on ordinary wp-admin screens, one for the
+ * `ClassicChrome` enqueues on ordinary wp-admin screens, one that
+ * `FileEditorSkin` lays the Theme and Plugin File Editors out with, one for the
  * floating version badge `VersionBadge` enqueues on every admin screen, and
  * the two `ChromeSkin` enqueues for the toolbar (wp-admin and the frontend)
  * and the admin menu.
@@ -53,6 +54,7 @@ const config: ViteUserConfig = {
 			input: {
 				'css/admin-styles': './assets/css/admin.css',
 				'css/classic-chrome': './assets/css/classic-chrome.css',
+				'css/file-editor': './assets/css/file-editor.css',
 				'css/version-badge': './assets/css/version-badge.css',
 				'css/chrome-skin-toolbar': './assets/css/chrome-skin-toolbar.css',
 				'css/chrome-skin-menu': './assets/css/chrome-skin-menu.css',

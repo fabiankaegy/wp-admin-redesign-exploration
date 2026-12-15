@@ -93,6 +93,11 @@ assets/js/
 │   │   ├── theme-action.jsx  # the one button that applies, or "Active"
 │   │   ├── feature-filter.jsx # core's Feature Filter as a menu
 │   │   └── details-drawer.jsx # screenshot, facts, description, features
+│   ├── admin-redesign-import/ # Tools → Import, in place on import.php
+│   │   ├── content.jsx       # exports `stage` — the importer cards, install and run in place
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards
+│   │   └── importer-card.jsx # an importer, where it stands, and the one thing to do next
 │   ├── media/                # boot page "media" (replaces upload.php)
 │   │   ├── content.jsx       # exports `stage` — the library beside the details panel
 │   │   ├── route.js          # exports `route`
