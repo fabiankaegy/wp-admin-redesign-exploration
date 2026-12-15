@@ -1,0 +1,457 @@
+/*
+ * The core screens whose markup core still prints: the About pages, Authorize
+ * Application, the Privacy Policy Guide and All Settings.
+ *
+ * Page chrome is boot-layout.css; sections are settings-sections.css; adopted
+ * notices are core-settings.css.
+ */
+
+/*
+ * Core's markup stays in the document for the page to read. The generated page
+ * hides the `div`s it printed; this hides the rest of it (a heading, a rule).
+ */
+body.js:has(#admin-redesign-core-pages-wp-admin-app) #wpbody-content > :is(h1, h2, h3, hr, p, form, table, nav, ul) {
+	display: none;
+}
+
+/* `about.css` pads the About pages' content area and paints it white; the frame does both. */
+body.js:has(#admin-redesign-core-pages-wp-admin-app) #wpcontent {
+	background: transparent;
+	padding-inline-end: 0;
+}
+
+.admin-redesign-core-page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	max-inline-size: 1080px;
+}
+
+/*
+ * ── The About pages ──
+ *
+ * Core's sections, moved in whole. `about.css` draws them from a handful of
+ * custom properties and a type scale of its own; both are pointed at the
+ * design system here, so the sections read like the rest of the admin in
+ * every colour scheme. Core's header and tabs are the page header now.
+ */
+.admin-redesign-about .about__container {
+	--background: var(--wpds-color-background-surface-neutral-weak);
+	--subtle-background: var(--wpds-color-background-surface-neutral-weak);
+	--text: var(--wpds-color-foreground-content-neutral);
+	--text-light: var(--wpds-color-foreground-content-neutral);
+	--accent-1: var(--wpds-color-foreground-interactive-brand);
+	--accent-2: var(--wpds-color-background-interactive-brand-strong);
+	--accent-3: var(--wpds-color-stroke-surface-neutral-weak);
+	--border-radius: var(--wpds-border-radius-lg);
+	--gap: var(--wpds-dimension-gap-2xl);
+
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg);
+	line-height: var(--wpds-typography-line-height-md);
+	margin: 0;
+	max-inline-size: 960px;
+}
+
+.admin-redesign-about .about__container > :is(.about__header, .about__header-navigation) {
+	display: none;
+}
+
+/* The first section opens the page, under the header's own padding. */
+.admin-redesign-about .about__container > .about__header-navigation + .about__section .column {
+	padding-block-start: 0;
+}
+
+.admin-redesign-about .about__container :is(h1, h2, h3.is-larger-heading) {
+	font-size: var(--wpds-typography-font-size-2xl);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-2xl);
+	margin-block-end: var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-about .about__container :is(h3, h1.is-smaller-heading, h2.is-smaller-heading) {
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-xl);
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-about .about__container :is(h4, h3.is-smaller-heading) {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-md);
+}
+
+.admin-redesign-about .about__container :is(p, li) {
+	font-size: var(--wpds-typography-font-size-lg);
+	line-height: var(--wpds-typography-line-height-md);
+}
+
+.admin-redesign-about .about__container p.is-subheading,
+.admin-redesign-about .about__container .about-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: var(--wpds-typography-font-weight-default);
+	line-height: var(--wpds-typography-line-height-xl);
+}
+
+.admin-redesign-about .about__container .about__image {
+	border-radius: var(--wpds-border-radius-lg);
+	overflow: hidden;
+}
+
+/* The release's icons are drawn in near-black; they take the text colour. */
+.admin-redesign-about .about__container .about__image svg path {
+	fill: currentcolor;
+}
+
+.admin-redesign-about .about__container .about__image svg path[stroke] {
+	stroke: var(--wpds-color-background-surface-neutral);
+}
+
+.admin-redesign-about .about__container hr {
+	background: var(--wpds-color-stroke-surface-neutral-weak);
+	border: 0;
+	block-size: 1px;
+	margin-block: var(--wpds-dimension-gap-2xl);
+}
+
+.admin-redesign-about .about__container hr.is-invisible {
+	background: transparent;
+}
+
+/* A section on a tint ("And much more") is a card. */
+.admin-redesign-about .about__container .about__section.has-subtle-background-color {
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+}
+
+/* The one call to action, as the design system's primary button. */
+.admin-redesign-about .about__section a.button.button-primary {
+	background: var(--wpds-color-background-interactive-brand-strong);
+	border: 0;
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: none;
+	color: var(--wpds-color-foreground-interactive-brand-strong);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	min-block-size: 40px;
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-lg);
+	text-decoration: none;
+}
+
+.admin-redesign-about .about__section a.button.button-primary:hover {
+	background: var(--wpds-color-background-interactive-brand-strong-active);
+}
+
+/* The links back to the dashboard: quiet, at the end. */
+.admin-redesign-about .return-to-dashboard {
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+}
+
+.admin-redesign-about .return-to-dashboard a {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/* Credits: names and roles in the page's type. */
+.admin-redesign-about .about__section .wp-person .web {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.admin-redesign-about .about__section .wp-person .title {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+}
+
+.admin-redesign-about .about__section .wp-credits-list {
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+/* The Freedoms artwork is line art in core's grey; it takes the text colour in a dark scheme. */
+body.admin-redesign-scheme-dark .admin-redesign-about :is(.freedom-image, .privacy-image),
+body.admin-redesign-scheme-dark .admin-redesign-about .about__section img[src*="contribute-"] {
+	filter: invert(1) hue-rotate(180deg);
+}
+
+/*
+ * ── Authorize Application ──
+ */
+.admin-redesign-authorize__fields {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+	max-inline-size: var(--wpds-dimension-surface-width-lg);
+}
+
+.admin-redesign-authorize__outcomes {
+	display: grid;
+	gap: var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-xl);
+	grid-template-columns: max-content minmax(0, 1fr);
+	margin: 0;
+}
+
+.admin-redesign-authorize__outcomes dt {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-md);
+}
+
+.admin-redesign-authorize__outcomes dd {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md);
+	margin: 0 0 var(--wpds-dimension-gap-md);
+	min-inline-size: 0;
+}
+
+.admin-redesign-authorize__url {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-content-neutral);
+	display: block;
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin-block-start: var(--wpds-dimension-gap-xs);
+	overflow-wrap: anywhere;
+	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+}
+
+.admin-redesign-authorize__password p {
+	margin: 0 0 var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-authorize__done {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-sm);
+	margin-block-start: var(--wpds-dimension-gap-md);
+}
+
+/* The password, as the Profile screen shows a new one. */
+.admin-redesign-authorize .admin-redesign-profile__new-password {
+	background: var(--wpds-color-background-surface-neutral);
+	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-lg);
+	inline-size: 100%;
+	max-inline-size: 28em;
+	min-block-size: 40px;
+	padding-inline: var(--wpds-dimension-padding-md);
+}
+
+/* What plugins print into the form: classic fields, drawn like the page's own. */
+.admin-redesign-authorize__extras :is(input[type="text"], input[type="email"], input[type="url"], select, textarea) {
+	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	font-size: var(--wpds-typography-font-size-md);
+	inline-size: 100%;
+	min-block-size: 40px;
+}
+
+.admin-redesign-authorize__extras label {
+	color: var(--wpds-color-foreground-content-neutral);
+	display: block;
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: 500;
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+/*
+ * ── Privacy Policy Guide ──
+ */
+.admin-redesign-policy-guide__intro p {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md);
+	margin: 0 0 var(--wpds-dimension-gap-md);
+	max-inline-size: 75ch;
+}
+
+.admin-redesign-policy-guide__heading {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-xl);
+	margin: 0;
+	padding-block-start: var(--wpds-dimension-padding-3xl);
+}
+
+/* The section after the heading starts the list; its rule would repeat the heading's. */
+.admin-redesign-policy-guide__heading + .admin-redesign-settings-sections > .admin-redesign-settings-section:first-child {
+	border-block-start: 0;
+	padding-block-start: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-policy {
+	background: var(--wpds-color-background-surface-neutral);
+	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	overflow: hidden;
+}
+
+.admin-redesign-policy__text {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md);
+	max-block-size: 240px;
+	overflow: hidden;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+	-webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+	mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.admin-redesign-policy__text:is([data-open], [data-fits]) {
+	max-block-size: none;
+	-webkit-mask-image: none;
+	mask-image: none;
+}
+
+.admin-redesign-policy__text :is(h1, h2, h3, h4) {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-md);
+	margin: var(--wpds-dimension-gap-xl) 0 var(--wpds-dimension-gap-sm);
+}
+
+/* RawHTML wraps the text in a `div`, and core's guide wraps it in another. */
+.admin-redesign-policy__text > div > :first-child,
+.admin-redesign-policy__text > div > div:first-child > :first-child {
+	margin-block-start: 0;
+}
+
+.admin-redesign-policy__text p {
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md);
+	margin: 0 0 var(--wpds-dimension-gap-md);
+}
+
+/* The notes on what a part should say, set apart from the text itself. */
+.admin-redesign-policy__text .privacy-policy-tutorial:not(strong) {
+	border-inline-start: 2px solid var(--wpds-color-stroke-surface-info);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	padding-inline-start: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-policy__text strong.privacy-policy-tutorial {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-weight: 500;
+}
+
+.admin-redesign-policy__actions {
+	align-items: center;
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	justify-content: space-between;
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-policy__badge {
+	border-radius: var(--wpds-border-radius-sm);
+	display: inline-block;
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-default);
+	line-height: var(--wpds-typography-line-height-xs);
+	margin-inline-start: var(--wpds-dimension-gap-xs);
+	padding: 2px var(--wpds-dimension-padding-sm);
+	vertical-align: middle;
+}
+
+.admin-redesign-policy__badge.is-updated {
+	background: var(--wpds-color-background-surface-info-weak);
+	color: var(--wpds-color-foreground-content-info);
+}
+
+.admin-redesign-policy__badge.is-removed {
+	background: var(--wpds-color-background-surface-error-weak);
+	color: var(--wpds-color-foreground-content-error);
+}
+
+/*
+ * ── All Settings ──
+ *
+ * Core's form-table, one option per row: the name in the first column, in
+ * monospace as it is a key, the value beside it. Core's own submit button is
+ * the save bar's now.
+ */
+.admin-redesign-all-settings__search {
+	max-inline-size: var(--wpds-dimension-surface-width-md);
+}
+
+.admin-redesign-all-settings__empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+}
+
+.admin-redesign-all-settings__form p.submit {
+	display: none;
+}
+
+.admin-redesign-all-settings__form .form-table {
+	border-collapse: collapse;
+	margin: 0;
+}
+
+.admin-redesign-all-settings__form .form-table tr {
+	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+.admin-redesign-all-settings__form .form-table :is(th, td) {
+	padding: var(--wpds-dimension-padding-sm) 0;
+	vertical-align: middle;
+}
+
+.admin-redesign-all-settings__form .form-table th {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-default);
+	inline-size: 32%;
+	overflow-wrap: anywhere;
+	padding-inline-end: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-all-settings__form .form-table th label {
+	color: inherit;
+}
+
+.admin-redesign-all-settings__form .form-table td :is(input.regular-text, input[type="text"], textarea) {
+	background: var(--wpds-color-background-interactive-neutral-weak, transparent);
+	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: none;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	inline-size: 100%;
+	max-inline-size: none;
+	min-block-size: 32px;
+	padding-inline: var(--wpds-dimension-padding-sm);
+}
+
+.admin-redesign-all-settings__form .form-table td textarea {
+	padding-block: var(--wpds-dimension-padding-xs);
+}
+
+.admin-redesign-all-settings__form .form-table td :is(input, textarea):focus {
+	border-color: var(--wpds-color-stroke-focus);
+	box-shadow: 0 0 0 1px var(--wpds-color-stroke-focus);
+	outline: none;
+}
+
+/* Serialized options are read-only in core; they look it. */
+.admin-redesign-all-settings__form .form-table td input:disabled {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-sm);
+}

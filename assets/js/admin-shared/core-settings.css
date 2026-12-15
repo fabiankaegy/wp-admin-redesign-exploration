@@ -46,7 +46,7 @@
 }
 
 :is(.admin-redesign-core-settings__notices, .admin-redesign-core-settings) > .notice p {
-	/* Core's common.css gives notice text its own near-black, unreadable on a dark scheme. */
+	/* `common.css` writes near-black into `.notice p`, unreadable on a dark scheme's notice. */
 	color: inherit;
 	font-size: var(--wpds-typography-font-size-md);
 	margin: 0;

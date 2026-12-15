@@ -1,0 +1,5 @@
+---
+"admin-redesign": minor
+---
+
+The About pages (What's New, Credits, Freedoms, Privacy, Get Involved), Authorize Application, the Privacy Policy Guide and All Settings (`options.php`) are boot pages now, each with its own switch in Settings → Admin DataViews. They keep their URLs, and core's own file still renders under them: the About pages show core's release content and credits in the design system's type and colours with the tabs as the header's views row; Authorize Application lays the request out in sections and approves or rejects through the same REST route and `wp.hooks` as core's `auth-app.js`; the Policy Guide shows a section per policy text from `wp_add_privacy_policy_content()` with a copy button; and All Settings adds a search and the save bar to core's form. The `update.php` install and upload screens no longer hide the text of their primary button ("Activate Plugin", "Replace current with uploaded") or drop links like "Go to Plugin Installer", lay out the replace comparison in the page's type, and use the full width for the header. Adopted admin notices are readable on dark schemes.

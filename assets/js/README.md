@@ -95,6 +95,11 @@ assets/js/
 │   │   ├── theme-action.jsx  # the one button that applies, or "Active"
 │   │   ├── feature-filter.jsx # core's Feature Filter as a menu
 │   │   └── details-drawer.jsx # screenshot, facts, description, features
+│   ├── admin-redesign-import/ # Tools → Import, in place on import.php
+│   │   ├── content.jsx       # exports `stage` — the importer cards, install and run in place
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards
+│   │   └── importer-card.jsx # an importer, where it stands, and the one thing to do next
 │   ├── media/                # boot page "media" (replaces upload.php)
 │   │   ├── content.jsx       # exports `stage` — the library beside the details panel
 │   │   ├── route.js          # exports `route`
@@ -113,8 +118,26 @@ assets/js/
 │   │   ├── open-file.js      # which file the panel shows, outside the DataViews tree
 │   │   ├── details-panel.jsx # the open file: preview, URL, autosaving DataForm
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
+│   ├── admin-redesign-media-new/ # Media → Add Media File, in place on media-new.php
+│   │   ├── content.jsx       # exports `stage` — the drop area and the list of uploads (the library's queue)
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
+│   ├── admin-redesign-attachment/ # one file's edit screen, in place on post.php
+│   │   ├── content.jsx       # exports `stage` — the file beside the library's details form and plugin boxes
+│   │   ├── image-editor.jsx  # crop, rotate, flip, scale, saved in place through core's image-editor handler
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
+│   ├── admin-redesign-core-pages/ # core screens whose file still renders (AbstractAdoptedScreen)
+│   │   ├── content.jsx       # exports `stage` — picks the screen from the config's `screen`
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # About sections on the design system, the policy panels, the options table
+│   │   ├── adopt.js          # read and move in the markup core printed for the screen
+│   │   ├── about.jsx         # What's New, Credits, Freedoms, Privacy, Get Involved
+│   │   ├── authorize.jsx     # Authorize Application: approve / reject, as auth-app.js does
+│   │   ├── policy-guide.jsx  # the Privacy Policy Guide, a copy button per policy text
+│   │   └── all-settings.jsx  # options.php: core's form with a search and the save bar
 │   ├── settings/             # boot page "settings" (Settings → Admin DataViews)
 │   │   ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
 │   │   ├── route.js          # exports `route`

@@ -1,0 +1,6 @@
+{
+	"title": "About WordPress",
+	"capability": "read",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

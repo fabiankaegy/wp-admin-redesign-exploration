@@ -1,0 +1,377 @@
+/**
+ * One attachment's edit screen: the Media Library's two panels (see that screen's admin.css), with
+ * the file in the large one and the details beside it, always open.
+ */
+
+/* Wider than the library's details: plugin fields and meta boxes sit in it too. */
+.admin-redesign-attachment .admin-redesign-media__panels {
+	--admin-redesign-media-details-size: clamp(360px, 32%, 460px);
+}
+
+/* The details panel is a column: header, the form scrolling, the save bar. */
+.admin-redesign-attachment__details {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-redesign-attachment__details .admin-redesign-media__details-scroll {
+	flex: 1;
+	min-block-size: 0;
+}
+
+/*
+ * A file's title can be any length. The titles keep at least 16rem, so when the actions do not
+ * fit beside them they wrap under, and what is still too long is cut rather than run under them.
+ */
+.admin-redesign-attachment .admin-redesign-boot-header__titles {
+	flex: 1 1 16rem;
+	flex-wrap: nowrap;
+	overflow: hidden;
+}
+
+.admin-redesign-attachment .admin-redesign-boot-header :is(h1, .admin-redesign-boot-header__subtitle) {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-attachment .admin-redesign-boot-header__subtitle {
+	flex-shrink: 2;
+}
+
+/* --- The file --------------------------------------------------------------------------------- */
+
+/*
+ * The ground the file sits on, a step off the panel's surface either way (as the Site Icon's crop
+ * draws it), so a white image or a dark one has an edge.
+ */
+.admin-redesign-attachment__view,
+.admin-redesign-attachment__canvas {
+	background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 6%, var(--admin-redesign-dark-surface, #fcfcfc));
+	block-size: 100%;
+	box-sizing: border-box;
+	position: relative;
+}
+
+.admin-redesign-attachment__view {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-attachment__view :is(img, video) {
+	display: block;
+	max-block-size: 100%;
+	max-inline-size: 100%;
+	object-fit: contain;
+}
+
+.admin-redesign-attachment__view img {
+	box-shadow: 0 0 0 var(--wpds-border-width-xs) color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 8%, transparent);
+}
+
+/* A document's preview is a page: white, with the edge a sheet of paper has. */
+.admin-redesign-attachment__view.is-document img {
+	background: #fff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+}
+
+.admin-redesign-attachment__file {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+	inline-size: min(100%, 480px);
+	text-align: center;
+}
+
+.admin-redesign-attachment__file svg {
+	fill: currentColor;
+}
+
+.admin-redesign-attachment__file-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	overflow-wrap: anywhere;
+}
+
+.admin-redesign-attachment__file audio {
+	inline-size: 100%;
+}
+
+/* --- Editing an image ------------------------------------------------------------------------- */
+
+/*
+ * The editor's stage is all ground. A dark scheme paints anything named `…__stage` in a boot page
+ * as the page's surface (chrome-skin-menu.css, meant for boot's own stage), which drew a box inside
+ * the ground here.
+ */
+body.admin-redesign-scheme-dark .boot-layout-container .admin-redesign-attachment__canvas .wp-image-editor__stage {
+	background-color: transparent !important;
+}
+
+.admin-redesign-attachment__canvas-notice.components-notice {
+	inset: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) auto;
+	margin: 0;
+	position: absolute;
+	z-index: 1;
+}
+
+/* The bar under the canvas: leave on the left, the tools in the middle, the size and Save. */
+.admin-redesign-attachment .admin-redesign-boot-footer:has(.admin-redesign-attachment__tools) {
+	padding-block: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-attachment__tools {
+	align-items: center;
+	display: grid;
+	flex: 1;
+	gap: var(--wpds-dimension-gap-md);
+	grid-template-areas: "start center end";
+	grid-template-columns: 1fr auto 1fr;
+}
+
+.admin-redesign-attachment__tools-start,
+.admin-redesign-attachment__tools-center,
+.admin-redesign-attachment__tools-end {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-xs);
+	min-inline-size: 0;
+}
+
+.admin-redesign-attachment__tools-start {
+	grid-area: start;
+}
+
+.admin-redesign-attachment__tools-center {
+	grid-area: center;
+	justify-content: center;
+}
+
+.admin-redesign-attachment__tools-end {
+	gap: var(--wpds-dimension-gap-md);
+	grid-area: end;
+	justify-content: flex-end;
+}
+
+.admin-redesign-attachment__divider {
+	align-self: stretch;
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral);
+	margin: 4px;
+}
+
+.admin-redesign-attachment__size {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+@container (max-width: 760px) {
+	.admin-redesign-attachment__tools {
+		grid-template-areas:
+			"center center"
+			"start end";
+		grid-template-columns: auto 1fr;
+	}
+}
+
+.admin-redesign-attachment__scale {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+	inline-size: 280px;
+	padding: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-attachment__scale p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+}
+
+.admin-redesign-attachment__scale-fields {
+	display: grid;
+	gap: var(--wpds-dimension-gap-md);
+	grid-template-columns: 1fr 1fr;
+}
+
+.admin-redesign-attachment__scale .components-button.is-primary {
+	justify-content: center;
+}
+
+.admin-redesign-attachment__modal-actions {
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	justify-content: flex-end;
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}
+
+/* --- The details ------------------------------------------------------------------------------ */
+
+.admin-redesign-attachment .admin-redesign-media__details-header .components-button {
+	flex-shrink: 0;
+}
+
+.admin-redesign-attachment__footer {
+	align-items: center;
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	display: flex;
+	flex-shrink: 0;
+	gap: var(--wpds-dimension-gap-md);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-attachment__footer .components-button.is-primary {
+	justify-content: center;
+	margin-inline-start: auto;
+	min-inline-size: 100px;
+}
+
+.admin-redesign-attachment .admin-redesign-core-settings__notices:empty,
+.admin-redesign-attachment .admin-redesign-core-settings__legacy:empty {
+	display: none;
+}
+
+/*
+ * What plugins add, and core's own boxes: one section each, under a rule, with the classic
+ * screen's tables and paragraphs laid out as the form above them is: a label over its control.
+ */
+.admin-redesign-attachment-box {
+	border-block-start: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	padding-block-start: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-attachment-box + .admin-redesign-attachment-box {
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}
+
+.admin-redesign-attachment-box__title {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	margin: 0 0 var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-attachment-box .inside > :first-child {
+	margin-block-start: 0;
+}
+
+.admin-redesign-attachment-box .inside > :last-child {
+	margin-block-end: 0;
+}
+
+.admin-redesign-attachment-box :is(table, tbody, tr, th, td) {
+	display: block;
+	inline-size: auto;
+	padding: 0;
+	text-align: start;
+}
+
+.admin-redesign-attachment-box tr + tr {
+	margin-block-start: var(--wpds-dimension-gap-lg);
+}
+
+.admin-redesign-attachment-box th,
+.admin-redesign-attachment-box label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: 500;
+}
+
+.admin-redesign-attachment-box th {
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+/*
+ * Plugin controls drawn as the form's own fields are: the same stroke, corners, height and colours,
+ * in every scheme. wp-admin's own field styles are light-only, and the classic screens' dark layer
+ * is not loaded on a boot page.
+ */
+.admin-redesign-attachment-box :is(input[type="text"], input[type="url"], input[type="number"], input[type="email"], input[type="tel"], input[type="date"], select, textarea) {
+	background-color: var(--wp-components-color-background, #fff);
+	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: none;
+	box-sizing: border-box;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	inline-size: 100%;
+	max-inline-size: none;
+	min-block-size: 40px;
+	padding-inline: var(--wpds-dimension-padding-md);
+}
+
+.admin-redesign-attachment-box :is(input, select, textarea):focus {
+	border-color: var(--wpds-color-stroke-focus);
+	box-shadow: 0 0 0 1px var(--wpds-color-stroke-focus);
+	outline: none;
+}
+
+/* Unticked only: a ticked box is the accent, with a white tick drawn over it. */
+.admin-redesign-attachment-box :is(input[type="checkbox"], input[type="radio"]):not(:checked) {
+	background-color: var(--wp-components-color-background, #fff);
+	border-color: var(--wpds-color-stroke-interactive-neutral-strong);
+}
+
+.admin-redesign-attachment-box :is(.help, .description, p.howto) {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-style: normal;
+	margin-block-start: var(--wpds-dimension-gap-xs);
+}
+
+/* Core prints these labels for screen readers only; the box's title says what they are. */
+.admin-redesign-attachment-box .screen-reader-text {
+	block-size: 1px;
+	clip-path: inset(50%);
+	inline-size: 1px;
+	overflow: hidden;
+	position: absolute;
+}
+
+/*
+ * Narrow: no room beside the file, so the details lie under it and the screen scrolls as one. The
+ * file keeps a sensible height rather than the whole screen.
+ */
+@container (max-width: 820px) {
+	.admin-redesign-attachment .admin-redesign-media__panels[data-details="open"] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: max-content max-content;
+		overflow-y: auto;
+	}
+
+	.admin-redesign-attachment .admin-redesign-media__details {
+		box-shadow: none;
+		inline-size: auto;
+		inset: auto;
+		position: static;
+		transform: none;
+	}
+
+	.admin-redesign-attachment__main {
+		block-size: min(70vh, 560px);
+	}
+
+	.admin-redesign-attachment__details .admin-redesign-media__details-scroll {
+		overflow: visible;
+	}
+}
+
+/* wp-admin draws a select's chevron dark; on a dark field it takes the field's text colour. */
+body.admin-redesign-scheme-dark .admin-redesign-attachment-box select {
+	background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 6l5 5 5-5 2 1-7 7-7-7 2-1z' fill='%23cccccc'/%3E%3C/svg%3E");
+}
+
+/* Core prints "Required fields are marked *" above every set of attachment fields. */
+.admin-redesign-attachment-box:not(:has(tr .required)) .media-types-required-info {
+	display: none;
+}
+
+/* wp-admin's forms.css puts a pixel either side of every control; the form above has none. */
+.admin-redesign-attachment-box :is(input, select, textarea) {
+	margin-inline: 0;
+}

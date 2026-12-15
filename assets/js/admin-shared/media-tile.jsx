@@ -12,6 +12,8 @@
  * after every reload — which is what makes it a recognizable mark rather than decoration.
  */
 
+import { useState } from '@wordpress/element';
+
 /**
  * Up to two initials for a name.
  *
@@ -76,7 +78,12 @@ export function hueFor(name) {
  * @returns {object} The cell element.
  */
 export default function MediaTile({ src, name, alt = '', className = '' }) {
-	if (src) {
+	// The URL that failed, so a new `src` gets its own try.
+	const [failedSrc, setFailedSrc] = useState(null);
+
+	// An icon that does not load (a remote host that is down, a site offline) is no better than
+	// none: the initials tile, rather than the browser's broken-image glyph.
+	if (src && src !== failedSrc) {
 		return (
 			<img
 				className={`admin-redesign-screen__media ${className}`.trim()}
@@ -84,6 +91,7 @@ export default function MediaTile({ src, name, alt = '', className = '' }) {
 				alt={alt}
 				loading="lazy"
 				decoding="async"
+				onError={() => setFailedSrc(src)}
 			/>
 		);
 	}
