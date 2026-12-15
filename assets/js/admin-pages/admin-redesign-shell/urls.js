@@ -13,6 +13,54 @@ export function configure(next) {
 
 export const getConfig = () => config;
 
+/** Where the screens that have to be loaded as pages are kept, for the tab's session. */
+const AS_PAGES = 'adminRedesignShellPages';
+
+/**
+ * Screens whose documents the shell could not account for (`unaccounted()`, `prepare()`). They
+ * are loaded as pages from then on, and left by loading a page too: what their scripts set up
+ * cannot be taken down again.
+ */
+const asPages = new Set();
+
+try {
+	JSON.parse(window.sessionStorage.getItem(AS_PAGES) ?? '[]').forEach((key) => asPages.add(key));
+} catch {
+	// No storage, or not ours: every screen gets a first try.
+}
+
+function storePages() {
+	try {
+		window.sessionStorage.setItem(AS_PAGES, JSON.stringify([...asPages]));
+	} catch {
+		// Remembered for this page only.
+	}
+}
+
+/**
+ * Leave a screen to the browser from here on.
+ *
+ * @param {string|URL} url The screen's URL.
+ */
+export function loadAsPage(url) {
+	asPages.add(screenKey(url));
+	storePages();
+}
+
+/**
+ * @param {string|URL} url A screen's URL.
+ * @returns {boolean} Whether the screen is one the browser loads.
+ */
+export function isPage(url) {
+	return asPages.has(screenKey(url));
+}
+
+/** Give every screen another try: what their documents carry may have changed. */
+export function forgetPageLoads() {
+	asPages.clear();
+	storePages();
+}
+
 /**
  * Query arguments that make a link something other than "show me this screen": an action the
  * server performs on the way, or the way back to a classic screen.
@@ -77,6 +125,10 @@ export function isShellUrl(url) {
 
 	// The network and user admins keep their own screens.
 	if (file.includes('/') || NOT_A_VIEW.some((name) => parsed.searchParams.has(name))) {
+		return false;
+	}
+
+	if (isPage(parsed)) {
 		return false;
 	}
 

@@ -1,54 +1,53 @@
 /**
  * Site Icon for the General form.
  *
- * The classic screen draws this field in PHP and wires it with `site-icon.js`: wp-admin's media
- * frame with a library step and a square cropper, then a hidden `site_icon` input. That script
- * binds to its own markup, so the boot page needs a control of its own. It opens the same frame
- * with the same two states, so picking, uploading and cropping behave exactly as they do on the
- * classic screen, and writes the attachment ID into `site_icon` on the `root/site` entity.
- *
- * Core's `MediaEdit` (the Site Editor's version of this control) is a private API of
- * `@wordpress/media-utils`, so it is not an option here. See `admin-shared/media-control.jsx`
- * for the same reasoning on meta fields.
+ * The classic screen draws this field in PHP and wires it to wp-admin's Backbone media frame. Here
+ * the button opens the boot Media Library instead, as a picker in a modal (`MediaPicker`), locked
+ * to images. A pick that is not already a square of the icon's size goes on to a crop step in the
+ * same modal, and the result is written as the attachment ID into `site_icon` on the
+ * `root/site` entity.
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { createInterpolateElement, useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import {
+	Suspense,
+	createInterpolateElement,
+	lazy,
+	useCallback,
+	useState,
+} from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { BaseControl, Button } from '@wordpress/components';
+import { BaseControl, Button, Modal, Spinner } from '@wordpress/components';
 
+import { PickerHeader } from '../admin-redesign-media/picker-frame';
 import './site-icon-control.css';
 
-/**
- * The crop rectangle `site-icon.js` starts from: the largest centred square.
- *
- * @param {object} attachment Backbone attachment model.
- * @param {number} size       Target size in pixels.
- * @returns {object} imgAreaSelect options.
- */
-function cropOptions(attachment, size) {
-	const width = attachment.get('width');
-	const height = attachment.get('height');
-	const side = Math.min(width, height);
-	const x1 = (width - side) / 2;
-	const y1 = (height - side) / 2;
+const IMAGE_KINDS = ['image'];
 
-	return {
-		aspectRatio: '1:1',
-		handles: true,
-		keys: true,
-		instance: true,
-		persistent: true,
-		imageWidth: width,
-		imageHeight: height,
-		minWidth: Math.min(size, side),
-		minHeight: Math.min(size, side),
-		x1,
-		y1,
-		x2: x1 + side,
-		y2: y1 + side,
-	};
-}
+/**
+ * The smallest square size of an attachment that still covers the 64px preview on a 2x screen:
+ * WordPress's own thumbnail, which is a square crop. The original only when there is none, since a
+ * cropped icon can be thousands of pixels across.
+ *
+ * @param {object} attachment REST attachment record.
+ * @returns {string} Image URL.
+ */
+const previewUrl = (attachment) =>
+	attachment?.media_details?.sizes?.thumbnail?.source_url ?? attachment?.source_url ?? '';
+
+/*
+ * The picker and the cropper are most of the library and an image editor, and the form needs
+ * neither until the button is pressed. They load on first use, and a hover or focus on the button
+ * starts that early.
+ */
+const loadPicker = () => import('../admin-redesign-media/media-picker');
+const loadCropper = () => import('./site-icon-cropper');
+const preload = () => {
+	loadPicker();
+	loadCropper();
+};
+const MediaPicker = lazy(loadPicker);
+const SiteIconCropper = lazy(loadCropper);
 
 /**
  * Build the control. A factory, so the first preview can come from the server config instead
@@ -63,11 +62,8 @@ export default function buildSiteIconControl(config = {}) {
 	return function SiteIconControl({ data, field, onChange, hideLabelFromVision }) {
 		const iconId = parseInt(field.getValue({ item: data }), 10) || 0;
 		const [picked, setPicked] = useState(null);
-		const latestRef = useRef({ data, field, onChange });
-
-		useEffect(() => {
-			latestRef.current = { data, field, onChange };
-		});
+		// `null` while closed, then `{ step: 'library', initialId? }` or `{ step: 'crop', attachment }`.
+		const [modal, setModal] = useState(null);
 
 		// Once the icon changes in this session the server's URL is stale; ask core-data.
 		const mediaUrl = useSelect(
@@ -75,7 +71,7 @@ export default function buildSiteIconControl(config = {}) {
 				if (!iconId || picked?.id === iconId) {
 					return null;
 				}
-				return select('core').getMedia(iconId, { context: 'view' })?.source_url ?? null;
+				return previewUrl(select('core').getMedia(iconId, { context: 'view' })) || null;
 			},
 			[iconId, picked],
 		);
@@ -85,61 +81,34 @@ export default function buildSiteIconControl(config = {}) {
 			preview = picked?.id === iconId ? picked.url : mediaUrl || config.url || '';
 		}
 
-		const media = window.wp?.media;
-		const canOpen = typeof media === 'function' && !!media.controller?.SiteIconCropper;
+		const commit = useCallback(
+			(attachment) => {
+				setModal(null);
+				setPicked({ id: attachment.id, url: previewUrl(attachment) });
+				onChange(field.setValue({ item: data, value: attachment.id }));
+			},
+			[data, field, onChange],
+		);
 
-		const commit = useCallback((attachment) => {
-			const { data: draft, field: current, onChange: change } = latestRef.current;
-			setPicked({ id: attachment.id, url: attachment.url });
-			change(current.setValue({ item: draft, value: attachment.id }));
-		}, []);
-
-		const openFrame = useCallback(() => {
-			if (!canOpen) {
-				return;
-			}
-
-			// A fresh frame each time, as `site-icon.js` does: the cropper state keeps the last image.
-			const frame = media({
-				button: { text: __('Set as Site Icon', 'admin-redesign-exploration'), close: false },
-				states: [
-					new media.controller.Library({
-						title: __('Choose a Site Icon', 'admin-redesign-exploration'),
-						library: media.query({ type: 'image' }),
-						date: false,
-						suggestedWidth: size,
-						suggestedHeight: size,
-					}),
-					new media.controller.SiteIconCropper({
-						control: { params: { width: size, height: size } },
-						imgSelectOptions: (attachment) => cropOptions(attachment, size),
-					}),
-				],
-			});
-
-			frame.on('cropped', (attachment) => {
-				commit(attachment);
-				frame.close();
-			});
-
-			frame.on('select', () => {
-				const attachment = frame.state().get('selection').first();
-
-				if (!attachment) {
-					return;
-				}
+		const onSelect = useCallback(
+			(attachment) => {
+				const { width, height } = attachment.media_details ?? {};
 
 				// Already exactly square at the right size: no crop needed.
-				if (attachment.get('width') === size && attachment.get('height') === size) {
-					commit(attachment.toJSON());
-					frame.close();
+				if (width === size && height === size) {
+					commit(attachment);
 				} else {
-					frame.setState('cropper');
+					setModal({ step: 'crop', attachment });
 				}
-			});
+			},
+			[commit],
+		);
 
-			frame.open();
-		}, [canOpen, media, commit]);
+		const close = useCallback(() => setModal(null), []);
+		const modalTitle =
+			modal?.step === 'crop'
+				? __('Crop the Site Icon', 'admin-redesign-exploration')
+				: __('Choose a Site Icon', 'admin-redesign-exploration');
 
 		const onRemove = useCallback(() => {
 			setPicked(null);
@@ -184,9 +153,9 @@ export default function buildSiteIconControl(config = {}) {
 							<Button
 								variant="secondary"
 								size="compact"
-								onClick={openFrame}
-								disabled={!canOpen}
-								accessibleWhenDisabled
+								onClick={() => setModal({ step: 'library' })}
+								onPointerEnter={preload}
+								onFocus={preload}
 							>
 								{iconId
 									? __('Change Site Icon', 'admin-redesign-exploration')
@@ -200,6 +169,52 @@ export default function buildSiteIconControl(config = {}) {
 						</div>
 					)}
 				</div>
+
+				{modal && (
+					<Modal
+						title={modalTitle}
+						size="fill"
+						className="admin-redesign-media-picker-modal"
+						onRequestClose={close}
+						// The picker and the cropper draw their own header (see `picker-frame.jsx`): the
+						// upload action belongs beside the close button, and it lives in the picker.
+						// The title stays the dialog's accessible name.
+						__experimentalHideHeader
+						// A stray click on the backdrop should not throw away an upload or a crop.
+						shouldCloseOnClickOutside={false}
+					>
+						<Suspense
+							fallback={
+								<div className="admin-redesign-media-picker">
+									<PickerHeader title={modalTitle} onClose={close} />
+									<div className="admin-redesign-media-picker--status">
+										<Spinner />
+									</div>
+								</div>
+							}
+						>
+							{modal.step === 'crop' ? (
+								<SiteIconCropper
+									title={modalTitle}
+									attachment={modal.attachment}
+									size={size}
+									onBack={() => setModal({ step: 'library', initialId: modal.attachment.id })}
+									onCropped={commit}
+									onClose={close}
+								/>
+							) : (
+								<MediaPicker
+									title={modalTitle}
+									kinds={IMAGE_KINDS}
+									selectLabel={__('Set as Site Icon', 'admin-redesign-exploration')}
+									initialId={modal.initialId ?? iconId}
+									onSelect={onSelect}
+									onClose={close}
+								/>
+							)}
+						</Suspense>
+					</Modal>
+				)}
 			</BaseControl>
 		);
 	};

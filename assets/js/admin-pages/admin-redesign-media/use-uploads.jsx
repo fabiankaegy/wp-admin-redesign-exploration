@@ -99,8 +99,7 @@ async function mediaFinalize(id, subSizes) {
  * @param {number} id Attachment ID.
  * @returns {Promise<unknown>} The request.
  */
-const mediaDelete = (id) =>
-	apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' });
+const mediaDelete = (id) => apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' });
 
 const QUEUE_SETTINGS = {
 	...serverSettings,
@@ -151,7 +150,7 @@ function errorMessage(error) {
 /**
  * The files being uploaded, and a way to add more.
  *
- * An upload is `{ id, file, name, type, size, previewUrl, status, error, attachmentId }`, with
+ * An upload is `{ id, file, name, type, size, previewUrl, status, error, attachmentId, url }`, with
  * `status` one of `uploading`, `done` or `error`. A finished upload stays in the list until the
  * caller clears it, so the screen can keep its tile up until the real row has arrived to replace
  * it. `dismiss` drops one, cancelling it first if it is still in flight; `retry` sends a failed one
@@ -183,7 +182,11 @@ export default function useUploads({ onUploaded } = {}) {
 					return;
 				}
 				stoppers.current.delete(id);
-				patch(id, { status: 'done', attachmentId: attachment.id });
+				patch(id, {
+					status: 'done',
+					attachmentId: attachment.id,
+					url: attachment.url || attachment.source_url || '',
+				});
 				onUploadedRef.current?.(attachment);
 			};
 			// The uploader prefixes its messages with the file name, which every place that
@@ -222,6 +225,8 @@ export default function useUploads({ onUploaded } = {}) {
 			uploadMedia({
 				filesList: [file],
 				maxUploadFileSize: serverSettings.maxUploadFileSize,
+				// Refused before it is sent, with the message core's uploader gives.
+				wpAllowedMimeTypes: serverSettings.allowedMimeTypes,
 				signal: controller.signal,
 				onFileChange: ([attachment]) => succeed(attachment),
 				// An aborted request rejects like any other; the upload it belonged to is
@@ -252,6 +257,7 @@ export default function useUploads({ onUploaded } = {}) {
 						status: 'uploading',
 						error: '',
 						attachmentId: 0,
+						url: '',
 					},
 					...current,
 				]);
@@ -304,6 +310,17 @@ export default function useUploads({ onUploaded } = {}) {
 	);
 
 	const clearDone = useCallback(() => remove((upload) => upload.status === 'done'), [remove]);
+
+	/*
+	 * Gone with the component, the queue's previews go too: nothing can show them any more. A file
+	 * still in flight is not stopped. It was asked for, so it lands in the library; only the tile
+	 * that stood in for it is lost (the media picker closing mid-upload, say).
+	 */
+	useEffect(
+		() => () =>
+			uploadsRef.current.forEach((upload) => upload.previewUrl && revokeBlobURL(upload.previewUrl)),
+		[],
+	);
 
 	// Leaving while a file is in flight loses it, and with client-side processing it can also
 	// leave an attachment whose sizes were never sent.

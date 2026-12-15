@@ -1,0 +1,6 @@
+{
+	"title": "Add Themes",
+	"capability": "install_themes",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

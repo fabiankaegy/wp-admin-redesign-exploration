@@ -1,0 +1,105 @@
+/**
+ * Tools → Import: the importer cards, built like the Add Plugins screen's.
+ */
+
+.admin-redesign-import {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+.admin-redesign-import > .components-notice {
+	margin: 0;
+}
+
+.admin-redesign-import .admin-redesign-core-settings__notices:empty {
+	display: none;
+}
+
+.admin-redesign-import__grid {
+	display: grid;
+	gap: var(--wpds-dimension-gap-lg);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-import__card {
+	background: var(--wpds-color-background-surface-neutral-strong, #fff);
+	border: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-md);
+	margin: 0;
+	padding: var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-import__card-top {
+	align-items: flex-start;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-import__icon {
+	block-size: 48px;
+	border-radius: var(--wpds-border-radius-md);
+	flex: none;
+	inline-size: 48px;
+	overflow: hidden;
+}
+
+.admin-redesign-import__icon .admin-redesign-screen__initials {
+	font-size: var(--wpds-typography-font-size-lg);
+}
+
+.admin-redesign-import__heading {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.admin-redesign-import__name {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+	text-wrap: balance;
+}
+
+.admin-redesign-import__status {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+	margin: 2px 0 0;
+}
+
+.admin-redesign-import__card-top .components-button {
+	flex: none;
+}
+
+.admin-redesign-import__description {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+}
+
+.admin-redesign-import__links {
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+	margin: auto 0 0;
+}
+
+.admin-redesign-import__more {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+}
+
+/* `import_filters` output: the settings pattern's sections, under the cards. */
+.admin-redesign-import .admin-redesign-core-settings__legacy:empty {
+	display: none;
+}

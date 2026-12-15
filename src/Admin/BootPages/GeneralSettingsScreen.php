@@ -174,33 +174,56 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	}
 
 	/**
-	 * The config, plus the media frame the Site Icon control opens.
+	 * The config, plus what the Site Icon picker needs.
 	 *
-	 * The classic screen draws Site Icon in PHP and wires it up with `site-icon.js`, so the boot
-	 * page has to bring the same frame (library, then the 512px cropper) itself. Same gate as core:
-	 * only for users who can upload.
+	 * The picker is the boot Media Library in a modal, so it reads the library's own
+	 * `window.adminRedesignMedia`: the kinds of file, the upload limits and the registered fields.
+	 * Only for users who can use the picker (see `can_pick_site_icon()`).
 	 *
 	 * @return void
 	 */
 	public function enqueue_config(): void {
 		parent::enqueue_config();
 
-		if ( $this->is_taking_over && current_user_can( 'upload_files' ) ) {
-			wp_enqueue_media();
+		if ( ! $this->is_taking_over || ! self::can_pick_site_icon() ) {
+			return;
 		}
+
+		wp_add_inline_script(
+			$this->handle() . '-config',
+			'window.' . MediaScreen::CONFIG_VAR . ' = ' . wp_json_encode( MediaScreen::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+		);
+	}
+
+	/**
+	 * Can the current user choose the Site Icon here?
+	 *
+	 * Core's Site Icon asks only for `upload_files`. The picker also reads the attachment fields
+	 * from core's `/wp/v2/entity-fields`, which asks for the attachment type's `edit_posts`; a user
+	 * without it would open a picker that can only say it is not allowed to load.
+	 *
+	 * @return bool
+	 */
+	private static function can_pick_site_icon(): bool {
+		$attachment = get_post_type_object( 'attachment' );
+
+		return current_user_can( MediaScreen::CAPABILITY )
+			&& null !== $attachment
+			&& current_user_can( $attachment->cap->edit_posts );
 	}
 
 	/**
 	 * The Site Icon as the control first shows it. The value itself comes from `/wp/v2/settings`;
-	 * this only spares the form a media request for the preview.
+	 * this only spares the form a media request for the preview. The preview is 64px, so it asks
+	 * for the nearest size to 150px (the thumbnail) rather than the 512px icon.
 	 *
 	 * @return array{canEdit: bool, size: int, url: string}
 	 */
 	private static function get_site_icon_config(): array {
 		return [
-			'canEdit' => current_user_can( 'upload_files' ),
+			'canEdit' => self::can_pick_site_icon(),
 			'size'    => 512,
-			'url'     => (string) get_site_icon_url( 512 ),
+			'url'     => (string) get_site_icon_url( 150 ),
 		];
 	}
 

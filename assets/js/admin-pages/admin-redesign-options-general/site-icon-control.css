@@ -69,3 +69,36 @@
 	display: flex;
 	gap: var(--wpds-dimension-gap-sm, 8px);
 }
+
+/*
+ * The crop step, in the picker's modal. As in core's media editor modal: the canvas spans the
+ * modal on a light grey ground, and the tools sit in the bar below it.
+ */
+.admin-redesign-site-icon-cropper__canvas {
+	/* A step off the modal's surface either way, so the canvas reads as its own area on the
+	   dark schemes too: light grey on light, a lifted grey on dark. */
+	background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 10%, var(--wpds-color-background-surface-neutral-strong, #fff));
+	flex: 1;
+	min-block-size: 0;
+	position: relative;
+}
+
+.admin-redesign-site-icon-cropper .components-notice {
+	margin: var(--wpds-dimension-gap-md, 12px) var(--admin-redesign-media-picker-gutter, 24px) 0;
+}
+
+.admin-redesign-site-icon-cropper__divider {
+	align-self: stretch;
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+	margin: 4px;
+}
+
+.admin-redesign-site-icon-cropper__size {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.admin-redesign-site-icon-cropper__size.is-small {
+	color: var(--wpds-color-foreground-content-warning, #8a6100);
+}

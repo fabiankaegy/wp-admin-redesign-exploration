@@ -1,0 +1,654 @@
+/**
+ * Tools → Theme File Editor and Plugin File Editor, laid out as an editor.
+ *
+ * Core's markup and script, restyled: `FileEditorSkin` explains why these two
+ * screens are not boot pages. Nothing here moves an element out of the form
+ * or hides one core's script reads; the layout is a grid over the `.wrap`
+ * core prints:
+ *
+ *   Edit Themes            Editing Ipsum (active)  File: style.css
+ *   (notices, full width)
+ *   ┌──────────────┬──────────────────────────────────────────┐
+ *   │ theme picker │                                          │
+ *   │ file tree    │ CodeMirror                               │
+ *   │              ├──────────────────────────────────────────┤
+ *   │              │ documentation lookup · notices · Update  │
+ *   └──────────────┴──────────────────────────────────────────┘
+ *
+ * The panel fills the stage's height, so the code gets every pixel the
+ * notices leave. Below 783px core's own stacked layout stays, in the
+ * design system's colours.
+ *
+ * Colours are the design system's tokens on a light scheme. Classic screens
+ * have no dark tokens, so on Night and Slate the same names point at the
+ * `--admin-redesign-dark-*` surfaces `ColorSchemes` prints, and CodeMirror's
+ * syntax colours get a dark palette.
+ */
+
+/* stylelint-disable selector-max-id -- core's editor markup is only addressable by its ids. */
+
+body.admin-redesign-file-editor {
+	--admin-redesign-fe-surface: var(--wpds-color-background-surface-neutral-strong, #fff);
+	--admin-redesign-fe-sidebar: var(--wpds-color-background-surface-neutral-weak);
+	--admin-redesign-fe-stroke: var(--wpds-color-stroke-surface-neutral-weak);
+	--admin-redesign-fe-text: var(--wpds-color-foreground-content-neutral);
+	--admin-redesign-fe-muted: var(--wpds-color-foreground-content-neutral-weak);
+	--admin-redesign-fe-hover: color-mix(in sRGB, var(--admin-redesign-fe-text) 6%, transparent);
+	--admin-redesign-fe-current: color-mix(in sRGB, var(--wp-admin-theme-color, #3858e9) 12%, transparent);
+	--admin-redesign-fe-gutter: var(--wpds-color-background-surface-neutral-weak);
+	--admin-redesign-fe-selection: color-mix(in sRGB, var(--wp-admin-theme-color, #3858e9) 18%, transparent);
+	--admin-redesign-fe-active-line: color-mix(in sRGB, var(--admin-redesign-fe-text) 4%, transparent);
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark {
+	--admin-redesign-fe-surface: var(--admin-redesign-dark-field);
+	--admin-redesign-fe-sidebar: var(--admin-redesign-dark-raised);
+	--admin-redesign-fe-stroke: var(--admin-redesign-dark-stroke);
+	--admin-redesign-fe-text: var(--admin-redesign-dark-text);
+	--admin-redesign-fe-muted: var(--admin-redesign-dark-muted);
+	--admin-redesign-fe-current: color-mix(in sRGB, var(--wp-admin-theme-color, #3858e9) 30%, transparent);
+	--admin-redesign-fe-gutter: var(--admin-redesign-dark-field);
+	--admin-redesign-fe-selection: color-mix(in sRGB, var(--wp-admin-theme-color, #3858e9) 40%, transparent);
+}
+
+/* ── Header: the title, then what is being edited ── */
+
+body.admin-redesign-file-editor .fileedit-sub {
+	line-height: var(--wpds-typography-line-height-sm);
+	padding: 0;
+}
+
+body.admin-redesign-file-editor .fileedit-sub .alignleft {
+	align-items: baseline;
+	color: var(--admin-redesign-fe-muted);
+	column-gap: var(--wpds-dimension-gap-md);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+body.admin-redesign-file-editor .fileedit-sub .alignleft h2 {
+	color: var(--admin-redesign-fe-muted);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-default, 400);
+	line-height: inherit;
+}
+
+body.admin-redesign-file-editor .fileedit-sub .alignleft strong {
+	color: var(--admin-redesign-fe-text);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+}
+
+body.admin-redesign-file-editor .fileedit-sub br.clear,
+body.admin-redesign-file-editor .wrap > br.clear {
+	display: none;
+}
+
+/* ── The theme or plugin picker, at the top of the file column ── */
+
+body.admin-redesign-file-editor .fileedit-sub .alignright form {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+body.admin-redesign-file-editor .fileedit-sub .alignright label {
+	color: var(--admin-redesign-fe-muted);
+	flex-basis: 100%;
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-xs);
+}
+
+body.admin-redesign-file-editor .fileedit-sub :is(#theme, #plugin) {
+	flex: 1;
+	margin: 0;
+	max-inline-size: none;
+	min-block-size: 32px;
+	min-inline-size: 0;
+}
+
+body.admin-redesign-file-editor .fileedit-sub .alignright .button {
+	margin: 0;
+	min-block-size: 32px;
+}
+
+/* ── The file tree ── */
+
+body.admin-redesign-file-editor #templateside {
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+body.admin-redesign-file-editor #templateside > h2 {
+	color: var(--admin-redesign-fe-muted);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-xs);
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-xs);
+	text-transform: none;
+}
+
+body.admin-redesign-file-editor #templateside > ul {
+	background: transparent;
+	border: 0;
+	padding: 0 var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-md);
+}
+
+body.admin-redesign-file-editor #templateside li {
+	margin: 1px 0;
+}
+
+body.admin-redesign-file-editor #templateside li:not(.howto) > a,
+body.admin-redesign-file-editor #templateside .folder-label {
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--admin-redesign-fe-text);
+	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+}
+
+body.admin-redesign-file-editor #templateside li:not(.howto) > a:first-of-type,
+body.admin-redesign-file-editor #templateside li.current-file > a {
+	padding-block: var(--wpds-dimension-padding-xs);
+}
+
+@media (hover: hover) {
+
+	body.admin-redesign-file-editor #templateside li:not(.howto, .current-file) > a:hover,
+	body.admin-redesign-file-editor #templateside .folder-label:hover {
+		background: var(--admin-redesign-fe-hover);
+	}
+}
+
+body.admin-redesign-file-editor #templateside a:focus {
+	box-shadow: inset 0 0 0 var(--wpds-border-width-focus, 2px) var(--wp-admin-theme-color, #3858e9);
+	outline: none;
+}
+
+body.admin-redesign-file-editor #templateside .nonessential {
+	color: var(--admin-redesign-fe-muted);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-style: normal;
+}
+
+/* The open file: core marks it with an info notice. Here, an accent pill. */
+body.admin-redesign-file-editor #templateside li.current-file > a {
+	background: var(--admin-redesign-fe-current);
+}
+
+body.admin-redesign-file-editor #templateside .current-file .notice {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	color: inherit;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	margin: 0;
+	padding: 0;
+}
+
+body.admin-redesign-file-editor #templateside .current-file {
+	margin: 1px 0;
+}
+
+/* The guide lines core draws between a folder and its files. */
+body.admin-redesign-file-editor #templateside .tree-folder > li::before,
+body.admin-redesign-file-editor #templateside .tree-folder > li::after,
+body.admin-redesign-file-editor #templateside .tree-folder .tree-folder::after {
+	border-color: var(--admin-redesign-fe-stroke);
+}
+
+body.admin-redesign-file-editor #templateside .folder-label .icon::after {
+	border-inline-start-color: var(--admin-redesign-fe-muted);
+}
+
+/* ── The code ── */
+
+body.admin-redesign-file-editor #theme-plugin-editor-label {
+	block-size: 1px;
+	clip-path: inset(50%);
+	inline-size: 1px;
+	margin: 0;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+}
+
+body.admin-redesign-file-editor #template :is(textarea, .CodeMirror) {
+	background: var(--admin-redesign-fe-surface);
+	border: 0;
+	color: var(--admin-redesign-fe-text);
+	font-family: var(--wpds-typography-font-family-mono, Menlo, Consolas, monaco, monospace);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: 1.6;
+}
+
+body.admin-redesign-file-editor #template .CodeMirror-gutters {
+	background: var(--admin-redesign-fe-gutter);
+	border-inline-end: 1px solid var(--admin-redesign-fe-stroke);
+}
+
+body.admin-redesign-file-editor #template .CodeMirror-linenumber {
+	color: var(--admin-redesign-fe-muted);
+}
+
+body.admin-redesign-file-editor #template .CodeMirror-cursor {
+	border-inline-start-color: var(--admin-redesign-fe-text);
+}
+
+body.admin-redesign-file-editor #template .CodeMirror-selected,
+body.admin-redesign-file-editor #template .CodeMirror-focused .CodeMirror-selected {
+	background: var(--admin-redesign-fe-selection);
+}
+
+body.admin-redesign-file-editor #template .CodeMirror-activeline-background {
+	background: var(--admin-redesign-fe-active-line);
+}
+
+/* ── Under the code: documentation lookup, the save's notices, Update File ── */
+
+body.admin-redesign-file-editor #documentation {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-xs) var(--wpds-dimension-gap-sm);
+	margin: 0;
+}
+
+body.admin-redesign-file-editor #documentation label {
+	color: var(--admin-redesign-fe-muted);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-xs);
+}
+
+body.admin-redesign-file-editor #documentation :is(select, .button) {
+	margin: 0;
+	min-block-size: 32px;
+}
+
+body.admin-redesign-file-editor #documentation select {
+	max-inline-size: 260px;
+}
+
+body.admin-redesign-file-editor #template .submit {
+	align-items: center;
+	display: flex;
+	flex: none;
+	gap: var(--wpds-dimension-gap-sm);
+	margin: 0;
+	width: auto;
+}
+
+body.admin-redesign-file-editor #template .submit .spinner {
+	margin: 0;
+	order: -1;
+}
+
+body.admin-redesign-file-editor #template .submit .button-primary {
+	justify-content: center;
+	min-block-size: 32px;
+	min-inline-size: 100px;
+}
+
+body.admin-redesign-file-editor #template .editor-notices .notice {
+	margin: 0;
+}
+
+body.admin-redesign-file-editor #template .editor-notices .notice + .notice {
+	margin-block-start: var(--wpds-dimension-gap-sm);
+}
+
+/* "You need to make this file writable…" in place of the button. */
+body.admin-redesign-file-editor #template > p:not(.submit),
+body.admin-redesign-file-editor #template > div > p:not(.submit) {
+	color: var(--admin-redesign-fe-muted);
+	margin: 0;
+	width: auto;
+}
+
+/* The layout itself: from the width at which the admin menu sits beside the content. */
+@media (min-width: 783px) {
+
+	/*
+	 * The Help tab floats at the stage's top right, and a float narrows the grid
+	 * below it (a grid never flows around one). Kept in its place, in a box of
+	 * no height that holds its own float, it hangs over the header as before.
+	 */
+	body.admin-redesign-file-editor #screen-meta-links {
+		block-size: 0;
+		display: flex;
+		float: none;
+		justify-content: flex-end;
+		/* `ClassicChrome` pulls the tab up to the stage's edge; nothing else should follow it up. */
+		margin-block-end: var(--wpds-dimension-padding-xl);
+		overflow: visible;
+		position: relative;
+		z-index: 1;
+	}
+
+	body.admin-redesign-file-editor #wpbody-content > .wrap {
+		align-content: start;
+		column-gap: 0;
+		display: grid;
+		grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+		grid-template-rows: auto;
+		/* The stage's height, less its padding, plus the `.wrap`'s own pull-up. */
+		min-block-size: calc(100% + var(--wpds-dimension-padding-xl) - var(--wpds-dimension-padding-lg));
+	}
+
+	body.admin-redesign-file-editor .wrap > * {
+		grid-column: 1 / -1;
+		margin-inline: 0;
+	}
+
+	/* Title and subtitle on one row, the subtitle over the code. */
+	body.admin-redesign-file-editor #wpbody-content > .wrap > h1 {
+		align-self: center;
+		grid-column: 1;
+		grid-row: 1;
+		margin-block-end: var(--wpds-dimension-gap-lg);
+	}
+
+	body.admin-redesign-file-editor .fileedit-sub {
+		display: contents;
+	}
+
+	body.admin-redesign-file-editor .fileedit-sub .alignleft {
+		align-self: center;
+		float: none;
+		grid-column: 2;
+		grid-row: 1;
+		margin-block-end: var(--wpds-dimension-gap-lg);
+		padding-inline-start: var(--wpds-dimension-padding-lg);
+	}
+
+	/* Notices between the header and the panel, then the panel takes what is left. */
+	body.admin-redesign-file-editor #wpbody-content > .wrap > :is(.notice, div.error, div.updated) {
+		margin-block: 0 var(--wpds-dimension-gap-lg);
+	}
+
+	body.admin-redesign-file-editor .fileedit-sub .alignright {
+		background: var(--admin-redesign-fe-sidebar);
+		border: 1px solid var(--admin-redesign-fe-stroke);
+		border-block-end: 0;
+		border-inline-end: 0;
+		border-start-start-radius: var(--wpds-border-radius-lg);
+		box-sizing: border-box;
+		float: none;
+		grid-column: 1;
+		grid-row: 99;
+		margin: 0;
+		padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) 0;
+		text-align: start;
+		width: auto;
+	}
+
+	body.admin-redesign-file-editor #templateside {
+		background: var(--admin-redesign-fe-sidebar);
+		border: 1px solid var(--admin-redesign-fe-stroke);
+		border-block-start: 0;
+		border-end-start-radius: var(--wpds-border-radius-lg);
+		border-inline-end: 0;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		float: none;
+		grid-column: 1;
+		grid-row: 100;
+		min-block-size: 0;
+		width: auto;
+	}
+
+	body.admin-redesign-file-editor #templateside > ul {
+		flex: 1 1 0;
+		height: auto;
+		min-height: 0;
+		overflow: auto;
+	}
+
+	body.admin-redesign-file-editor #template {
+		background: var(--admin-redesign-fe-surface);
+		border: 1px solid var(--admin-redesign-fe-stroke);
+		border-end-end-radius: var(--wpds-border-radius-lg);
+		border-start-end-radius: var(--wpds-border-radius-lg);
+		display: grid;
+		grid-column: 2;
+		grid-row: 99 / span 2;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-rows: minmax(0, 1fr) auto auto;
+		min-block-size: 420px;
+		overflow: hidden;
+	}
+
+	/* The last row takes the stage's remaining height. */
+	body.admin-redesign-file-editor #wpbody-content > .wrap {
+		grid-auto-rows: auto;
+		grid-template-rows: repeat(98, auto) auto 1fr;
+	}
+
+	body.admin-redesign-file-editor #template > div {
+		margin: 0;
+	}
+
+	body.admin-redesign-file-editor #template > div:first-of-type {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		min-block-size: 0;
+		position: relative;
+	}
+
+	body.admin-redesign-file-editor #template :is(textarea, .CodeMirror) {
+		block-size: 100%;
+		height: 100%;
+		inset: 0;
+		min-height: 0;
+		position: absolute;
+	}
+
+	/*
+	 * The bar under the code. The theme editor wraps its notices and button
+	 * in a `div`, the plugin editor does not; unwrapped, both place the same
+	 * way: the save's notices across the top of the bar, the documentation
+	 * lookup at its start, Update File at its end.
+	 */
+	body.admin-redesign-file-editor #template::after {
+		background: var(--admin-redesign-fe-surface);
+		border-block-start: 1px solid var(--admin-redesign-fe-stroke);
+		content: "";
+		grid-column: 1 / -1;
+		grid-row: 2 / span 2;
+	}
+
+	body.admin-redesign-file-editor #template > div:not(:first-of-type, #documentation, .editor-notices) {
+		display: contents;
+	}
+
+	body.admin-redesign-file-editor #template .editor-notices {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		z-index: 1;
+	}
+
+	body.admin-redesign-file-editor #template .editor-notices:has(.notice) {
+		padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg) 0;
+	}
+
+	body.admin-redesign-file-editor #template > #documentation,
+	body.admin-redesign-file-editor #template > p,
+	body.admin-redesign-file-editor #template > div > p {
+		align-self: center;
+		box-sizing: border-box;
+		grid-row: 3;
+		min-block-size: 56px;
+		padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-lg);
+		z-index: 1;
+	}
+
+	body.admin-redesign-file-editor #template > #documentation {
+		grid-column: 1;
+	}
+
+	body.admin-redesign-file-editor #template > p,
+	body.admin-redesign-file-editor #template > div > p {
+		grid-column: 2 / -1;
+		justify-self: end;
+		margin: 0;
+		width: auto;
+	}
+}
+
+/* ── Core's own layout below 783px, in the same colours ── */
+@media (max-width: 782px) {
+
+	body.admin-redesign-file-editor #templateside > ul {
+		background: var(--admin-redesign-fe-sidebar);
+		border: 1px solid var(--admin-redesign-fe-stroke);
+		border-radius: var(--wpds-border-radius-md);
+	}
+
+	body.admin-redesign-file-editor #template .CodeMirror {
+		border: 1px solid var(--admin-redesign-fe-stroke);
+		border-radius: var(--wpds-border-radius-md);
+	}
+}
+
+/* ── "Heads up!" on the first visit, as a design-system modal ── */
+
+body.admin-redesign-file-editor #file-editor-warning .notification-dialog-background {
+	background: rgb(0 0 0 / 0.35);
+}
+
+body.admin-redesign-file-editor #file-editor-warning .notification-dialog {
+	background: var(--admin-redesign-fe-surface);
+	border-radius: var(--wpds-border-radius-lg, 8px);
+	box-shadow: 0 5px 15px rgb(0 0 0 / 0.08), 0 15px 27px rgb(0 0 0 / 0.07), 0 30px 36px rgb(0 0 0 / 0.04), 0 50px 43px rgb(0 0 0 / 0.02);
+	color: var(--admin-redesign-fe-text);
+	max-inline-size: 512px;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark #file-editor-warning .notification-dialog {
+	background: var(--admin-redesign-dark-raised);
+	box-shadow: 0 0 0 1px var(--admin-redesign-dark-stroke), 0 20px 40px rgb(0 0 0 / 0.4);
+}
+
+body.admin-redesign-file-editor #file-editor-warning .file-editor-warning-content {
+	margin: var(--wpds-dimension-padding-2xl, 32px);
+}
+
+body.admin-redesign-file-editor #file-editor-warning h1 {
+	color: var(--admin-redesign-fe-text);
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: 1.4;
+	margin: 0 0 var(--wpds-dimension-gap-lg);
+	padding: 0;
+}
+
+body.admin-redesign-file-editor #file-editor-warning p {
+	color: var(--admin-redesign-fe-text);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-md, 1.6);
+	margin: 0 0 var(--wpds-dimension-gap-md);
+}
+
+body.admin-redesign-file-editor #file-editor-warning .file-editor-warning-content > p:last-child {
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm);
+	justify-content: flex-end;
+	margin: var(--wpds-dimension-gap-xl) 0 0;
+}
+
+body.admin-redesign-file-editor #file-editor-warning .button {
+	margin: 0;
+	min-block-size: 40px;
+	padding-inline: var(--wpds-dimension-padding-lg);
+}
+
+/* ── CodeMirror's syntax colours on a dark scheme ── */
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-keyword {
+	color: #c792ea;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-atom {
+	color: #f78c6c;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-number {
+	color: #f78c6c;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-def {
+	color: #82aaff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-variable {
+	color: var(--admin-redesign-fe-text);
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-variable-2 {
+	color: #89ddff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-variable-3,
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-type {
+	color: #ffcb6b;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-property {
+	color: #82aaff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-operator {
+	color: #89ddff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-comment {
+	color: #7f8c98;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-string {
+	color: #c3e88d;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-string-2 {
+	color: #f07178;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-meta {
+	color: #ffcb6b;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-qualifier {
+	color: #ffcb6b;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-builtin {
+	color: #82aaff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-bracket {
+	color: var(--admin-redesign-fe-muted);
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-tag {
+	color: #f07178;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-attribute {
+	color: #ffcb6b;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-header {
+	color: #82aaff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-link {
+	color: #89ddff;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .cm-error {
+	color: #ff5370;
+}
+
+body.admin-redesign-file-editor.admin-redesign-scheme-dark .cm-s-default .CodeMirror-matchingbracket {
+	color: #fff !important; outline: 1px solid var(--admin-redesign-fe-muted);
+}

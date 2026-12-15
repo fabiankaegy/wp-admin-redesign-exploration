@@ -76,6 +76,26 @@ class Constants {
 	public const REST_ROUTE_THEMES = 'admin-dataviews/themes';
 
 	/**
+	 * REST route base for the Add Plugins screen's reads, relative to the namespace.
+	 *
+	 * Core has no REST route that searches the plugin directory, so these two answer from
+	 * `plugins_api()`. Installing and activating stay on core's `/wp/v2/plugins`.
+	 *
+	 * @var string
+	 */
+	public const REST_ROUTE_PLUGIN_DIRECTORY = 'admin-dataviews/plugin-directory';
+
+	/**
+	 * REST route base for the Add Themes screen, relative to the namespace.
+	 *
+	 * Core has no REST route that searches the theme directory or installs from it, so these
+	 * answer from `themes_api()` and `Theme_Upgrader`. Activating is `REST_ROUTE_THEMES`.
+	 *
+	 * @var string
+	 */
+	public const REST_ROUTE_THEME_DIRECTORY = 'admin-dataviews/theme-directory';
+
+	/**
 	 * Default `restPath` for a registered term list — the full path the client requests.
 	 *
 	 * @var string
@@ -237,6 +257,20 @@ class Constants {
 	public const SCREEN_EXPORT = 'export';
 
 	/**
+	 * Settings record key for Tools → Import.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_IMPORT = 'import';
+
+	/**
+	 * Settings record key for Tools → Theme File Editor and Plugin File Editor.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_FILE_EDITORS = 'file_editors';
+
+	/**
 	 * Settings record key for Comments.
 	 *
 	 * @var string
@@ -291,6 +325,69 @@ class Constants {
 	 * @var string
 	 */
 	public const SCREEN_DASHBOARD = 'dashboard';
+
+	/**
+	 * Settings record key for Plugins → Add Plugin.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PLUGIN_INSTALL = 'plugin_install';
+
+	/**
+	 * Settings record key for Appearance → Add Theme.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_THEME_INSTALL = 'theme_install';
+
+	/**
+	 * Settings record key for the single term editor (`term.php`: Edit Category, Edit Tag, …).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_TERM_EDIT = 'term_edit';
+
+	/**
+	 * Settings record key for the About pages (What's New, Credits, Freedoms, Privacy, Get Involved).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ABOUT = 'about';
+
+	/**
+	 * Settings record key for Authorize Application (`authorize-application.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_AUTHORIZE_APPLICATION = 'authorize_application';
+
+	/**
+	 * Settings record key for Settings → Privacy → Policy Guide (`privacy-policy-guide.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_PRIVACY_POLICY_GUIDE = 'privacy_policy_guide';
+
+	/**
+	 * Settings record key for All Settings (`options.php`).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ALL_SETTINGS = 'all_settings';
+
+	/**
+	 * Settings record key for Media → Add Media File.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_MEDIA_NEW = 'media_new';
+
+	/**
+	 * Settings record key for the single attachment's edit screen (`post.php` for an attachment).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ATTACHMENT_EDIT = 'attachment_edit';
 
 	/**
 	 * Slug of the generated boot page that renders Settings → General in place.

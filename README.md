@@ -35,7 +35,7 @@ Or download a tagged version's zip from [Releases](https://github.com/fabiankaeg
 
 - **DataViews Instead Of edit.php.** A table, grid and split-view DataViews app replaces the classic list table for every post type that has one: server-side search, sort, pagination and filters, with the view state round-tripped through the URL.
 - **Custom Post Types, Out Of The Box.** Every UI-visible, REST-visible post type is discovered on `init` and gets its own screen (submenu, redirect, REST scope and menu highlighting included) with no registration call at all.
-- **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` finally has a way back to the list you came from.
+- **Taxonomy Screens, List Beside Form.** Every UI-visible, REST-visible taxonomy gets a DataViews term screen that opens split: the term list on the left, the selected term's form in the pane on the right, which is the shape `edit-tags.php` always had. Registered term meta becomes real columns, filters and sorts there too, and `term.php` is drawn the same way, with a way back to the list you came from and the fields plugins add to it kept.
 - **Registered Meta Becomes Real Columns.** A post type's own labelled `register_post_meta` keys, and a taxonomy's own `register_term_meta` keys, become columns, numeric sorts, enum filters and capability-gated inline edits, from one shared derivation. Colours draw as swatches, attachment IDs as images, and on a post list one of those images is promotable to the grid's large card treatment.
 - **Built On WordPress 7.2's Entity Config.** Post lists read core records from `/wp/v2`, and their fields and actions come from core's entity fields and actions registries, so core's own cells and actions (trash, restore, rename, revisions) are used, and a field or action another plugin registers shows up with no code. The view configuration is core's too.
 - **Extensible By Filter, Not By Fork.** Fifteen PHP filters shape rows, query args, the client config payload, the derived taxonomy and meta field sets, and plugin icons, and twelve more cover discovery, legacy columns, block assets, preview loading and admin chrome; eighteen JS filters and eight SlotFills extend the apps themselves.
@@ -55,11 +55,23 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | --- | --- | --- |
 | Post lists | `edit.php` | Table, grid and a split view with a live preview of the selected post. Search, sort and every filter run on the server, and the URL keeps the view. |
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
+| Term editor | `term.php` | One term on its own page: the same form as the split view, with whatever plugins add to Edit Category and Edit Tag below it, saved the classic way. Rendered in place, so the URL stays the same. |
 | Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
+| Add Media File | `media-new.php` | A drop area and a list of the files as they upload, each a link to its edit screen once it is in. Rendered in place, so the URL stays the same. |
+| Edit Media | `post.php` (an attachment) | The file large beside the library's details form, an image editor that crops, rotates, flips and scales the file in place, and plugin fields and meta boxes under the form. Rendered in place, so the URL stays the same. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
+| Add Plugins | `plugin-install.php` | An exploration: the plugin directory as cards, with search, a plugin's details in a drawer, and install, activate and update without leaving the page. Rendered in place, so the URL stays the same. |
 | Themes | `themes.php` | A grid with the active theme first. |
+| Add Themes | `theme-install.php` | An exploration: the theme directory as a grid of screenshots, with search, the Feature Filter, a theme's details in a drawer, and install and activate without leaving the page. Rendered in place, so the URL stays the same. |
 | Dashboard | `index.php` | An exploration: core's widgets rewritten (At a Glance, Activity with reply, moderation and undo, Quick Draft that saves blocks, Site Health, Events and News, Welcome), and every plugin widget shown in a card in compatibility mode. Drag-and-drop or keyboard moves across up to four columns, Configure inside the card, and the same order, hidden and collapsed boxes as the classic screen. |
 | General settings | `options-general.php` | An exploration: core fields as a form, and anything plugins added through the Settings API below it, saved the classic way. Rendered in place, so the URL stays the same. |
+| About pages | `about.php`, `credits.php`, `freedoms.php`, `privacy.php`, `contribute.php` | Core's own content for the release, in the design system's type and colours, with the tabs as the header's views row. Core's file still renders, so the next release's content and the credits from WordPress.org show up as they are. |
+| Authorize Application | `authorize-application.php` | The app's request in two sections and approve or reject in the footer. Core validates the request, and approving goes through the same REST route and `wp.hooks` as core's `auth-app.js`. A password shown here looks like the one Profile shows. |
+| Privacy Policy Guide | `privacy-policy-guide.php` | Core's guide, then a section per policy text, WordPress's and every plugin's from `wp_add_privacy_policy_content()`, each with a copy button that leaves the notes out. |
+| All Settings | `options.php` | Core's form of every option, with a search and the save bar. Serialized options stay read-only, and the save is core's own POST. |
+| Install and update progress | `update.php` | Not a boot page: core's upgrader output keeps streaming, under the boot header, with the log in a panel and the result actions (Activate, Replace current with uploaded, Go to …) as design-system buttons. Part of the classic frame, so `admin_redesign_classic_chrome` turns it off. |
+| Import | `import.php` | An exploration: the importers as cards, the registered ones and WordPress.org's popular ones, with install and run without leaving the page. Run importer opens the importer's own screen, which stays the plugin's and gains a link back to the list. Rendered in place, so the URL stays the same. |
+| Theme and Plugin File Editors | `theme-editor.php`, `plugin-editor.php` | Core's screens, laid out as an editor: the file tree in a column on the left, the code filling the rest, Update File in a bar under it. Saving, the syntax and loopback checks, and the warning on the first visit are core's own. |
 
 Post lists and the Plugins screen have a row of views under the title: All, Mine and one per status, with counts. A view is just the status or author filter, so it combines with search and the other filters. The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
@@ -95,6 +107,8 @@ Categories, Tags and custom taxonomies open as a list of terms with the selected
 
 ![The Categories screen with the term list on the left and the selected category's form on the right](docs/screenshots/categories.png)
 
+A term's own page, `term.php` (Edit Category, Edit Tag, and every link core and plugins point at it), is drawn the same way: the term's name in the header, a link back to the exact list you came from, View and Delete, and the split view's form as a section. Fields plugins print on the classic screen, such as Yoast SEO's term box or an ACF field group, follow as sections of their own. See [The single term editor](#the-single-term-editor).
+
 ## The media library
 
 The library is a dense grid of thumbnails, or a table with file type, size, dimensions and what each file is attached to. Selecting a file opens its details in a panel beside the library: the image, or a player for video and audio, the file URL with a copy button, and the title, alt text, caption and description as fields that save as you type. The search and filter bar stays in place while the library scrolls, with All media, Mine and Unattached as the views row under the title, and a Type filter that narrows to images, audio, video, documents, spreadsheets or archives. The library loads more as you scroll instead of paging, and coming back to it with the back button returns you to where you were. A video's tile shows its first frame and plays when you hover it. Select several files to attach them to a post, detach them, add them to a category, or delete them.
@@ -103,17 +117,43 @@ Files dropped anywhere on the screen upload through the same queue the block edi
 
 ![The Media Library as a grid of thumbnails with the selected image's details in a panel on the right](docs/screenshots/media.png)
 
+## Uploading and editing a file
+
+Media → Add Media File is a drop area the width of the page. Files dropped anywhere on the screen, or chosen with Select files, upload through the library's own queue, so the size limit, the allowed types and the in-browser image processing are the library's. Each file gets a row at once with its picture or its kind, and once it is in the library the row links to the file, with Edit and Copy URL. A file the site refuses says why in its row. Whatever plugins print around core's uploader (`pre-upload-ui`, `post-upload-ui` and the two plupload hooks) is shown under the drop area. The browser uploader, and an upload attached to a post (`?post_id=`), stay core's.
+
+Editing a file shows it as large as the screen allows, with the Media Library's details form beside it. Images get an editor in place of the preview: crop with a free or fixed aspect ratio, rotate in quarter turns, flip, zoom, and scale down. It saves through core's own image editor handler, so the file is edited in place and Restore original brings the upload back, as on the classic screen. Fields that plugins add with `attachment_fields_to_edit`, their meta boxes, and core's own boxes (an audio file's Metadata, Discussion, Author) sit under the form, and one Update saves everything. Edit in the Media Library, and Edit image in its details panel, open this screen.
+
 ## The plugins screen
 
 Each plugin is a row with an on and off switch, its icon, description, version and author. A pending update shows as a badge beside the version, and bulk activate, deactivate and delete work on the selection.
 
 ![The Plugins screen as a table with toggle switches, plugin icons, descriptions, versions and authors](docs/screenshots/plugins.png)
 
+## The Add Plugins screen
+
+Plugins → Add Plugin shows the plugin directory as cards. The views row has the directory's lists: Featured, Popular, Recommended and Favorites. Search looks for a keyword, an author or a tag. Each card has the plugin's icon, author, description, rating, installs and last update, and one button: Install, then Activate, or Update when the installed version is behind. A plugin that cannot run on this site, or that needs another plugin first, says why and keeps its button disabled.
+
+Clicking a card opens the plugin's details in a drawer: banner, version, requirements, and the directory's sections (description, FAQ, changelog, screenshots, reviews) as tabs. Its tags search the directory. Upload plugin opens a dialog that takes a .zip file by click or by drop and hands it to core's own installer.
+
+![The Add Plugins screen with the Popular list as a grid of plugin cards, each with an Install button](docs/screenshots/add-plugins.png)
+
+The lists and the details come from core's `plugins_api()`, so the `plugins_api`, `plugins_api_args` and `plugins_api_result` filters apply, as do `install_plugins_table_api_args_{$tab}` and `plugin_install_description`. A tab a plugin adds through `install_plugins_tabs` shows in the views row as a link to the classic screen, where the plugin draws it. The plugin information dialog that other screens open (`tab=plugin-information`) stays core's. On multisite the screen is left alone, because plugins are installed from the network admin.
+
 ## The themes screen
 
 Themes show as a grid with the active theme first, each card carrying its status, a Site Editor link, the version and the author.
 
 ![The Themes screen as a grid with the active theme first](docs/screenshots/themes.png)
+
+## The Add Themes screen
+
+Appearance → Add Theme shows the theme directory as a grid of screenshots. The views row has the directory's lists: Popular, Latest, Block Themes and Favorites. Search looks for a keyword, an author or a tag, and Features is core's Feature Filter: tick a subject, a feature or a layout and whichever list or search is showing narrows to the themes that have it. Each card has the theme's screenshot, name and author, and one button: Install, then Activate. Activating asks first, because it changes the site for its visitors at once. A theme that cannot run on this site says why and keeps its button disabled.
+
+Clicking a card opens the theme's details in a drawer: the screenshot, version, rating, requirements, the description and the features it is tagged with, which search the directory. Preview opens the directory's demo of the theme in a new tab; once the theme is installed, Live Preview opens it on this site's own content, in the Site Editor or the Customizer. Upload theme opens the same dialog as Upload plugin and hands the .zip file to core's own installer.
+
+![The Add Themes screen with the Popular list as a grid of theme screenshots, each with an Install or Activate button](docs/screenshots/add-themes.png)
+
+The lists and the details come from core's `themes_api()`, so the `themes_api`, `themes_api_args` and `themes_api_result` filters apply, as does `install_themes_table_api_args_{$browse}`. Installing runs core's `Theme_Upgrader`, as the classic screen's ajax handler does. A tab a plugin adds through `install_themes_tabs` shows in the views row as a link to the classic screen, where the plugin draws it. On multisite the screen is left alone, because themes are installed from the network admin.
 
 ## How the screens behave
 
@@ -182,15 +222,22 @@ The screen needs `manage_options` and shows one switch per screen, in three grou
 
 ## The way back to classic
 
-A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Media, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
+A replaced screen redirects to its DataViews page, and `?classic=1` always wins. The redirect also stands down for a `POST`, for any request with a `page` parameter, and, on the term, Media, Plugins and Themes screens, for the parameters a classic operation or its result notice uses. The About pages, Authorize Application, the Privacy Policy Guide and All Settings work the other way round: core's own file still runs, POST handling, nonces and hooks included, and the boot page is drawn inside it, so a POST or a page without JavaScript simply is core's screen. The classic table shows a "Switch to the DataViews list" bar, and the command palette offers "Switch to the classic … table".
 
 ```text
 /wp-admin/edit.php?classic=1
 /wp-admin/edit.php?post_type=recipe&classic=1
 /wp-admin/edit-tags.php?taxonomy=category&classic=1
+/wp-admin/term.php?taxonomy=category&tag_ID=1&classic=1
 /wp-admin/upload.php?classic=1
+/wp-admin/media-new.php?classic=1
+/wp-admin/post.php?post=123&action=edit&classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
+/wp-admin/about.php?classic=1
+/wp-admin/options.php?classic=1
+/wp-admin/import.php?classic=1
+/wp-admin/theme-editor.php?classic=1
 ```
 
 Boot support is feature-detected, never version-checked. On a WordPress build without the boot script module, the screens register nothing: no menu changes, no redirects. The REST routes and the setting still load.
@@ -296,7 +343,7 @@ The discovery filters (`…_auto_register`, `…_auto_register_taxonomy`), `…_
 | --- | --- | --- |
 | Post types | "Use DataViews for Posts", one per discovered post type | The post type slug, e.g. `recipe` |
 | Taxonomies | One per discovered taxonomy | `taxonomy_{slug}` |
-| Admin screens | Plugins, Themes | `plugins`, `themes` |
+| Admin screens | Plugins, Themes, and the in-place screens (Dashboard, Updates, Settings, Tools, Users, About, Authorize Application, Policy Guide, All Settings, the term editor, …) | `plugins`, `themes`, and one key per screen, e.g. `about`, `authorize_application`, `privacy_policy_guide`, `all_settings`, `term_edit` |
 
 All toggles live in one option, `admin_redesign_settings`, registered with `register_setting()` and exposed on `/wp/v2/settings`. Values are the strings `'1'` and `'0'`. Read them through the settings class:
 
@@ -356,6 +403,11 @@ Post lists read core's own `/wp/v2/<rest_base>` route, extended through its `adm
 | `/admin-dataviews/saved-filters` | GET, POST | The post type's `edit_posts` |
 | `/admin-dataviews/saved-filters/{id}` | PUT, DELETE | The post type's `edit_posts` |
 | `/admin-dataviews/plugins/update` | POST | `update_plugins` and an update is available |
+| `/admin-dataviews/plugin-directory` | GET | `install_plugins` |
+| `/admin-dataviews/plugin-directory/{slug}` | GET | `install_plugins` |
+| `/admin-dataviews/theme-directory` | GET | `install_themes` |
+| `/admin-dataviews/theme-directory/{slug}` | GET | `install_themes` |
+| `/admin-dataviews/theme-directory/{slug}/install` | POST | `install_themes` |
 | `/admin-dataviews/themes/activate` | POST | `switch_themes` and the theme is allowed on the site |
 | `/admin-dataviews/themes/update` | POST | `update_themes` |
 | `/admin-dataviews/themes/{stylesheet}` | DELETE | `delete_themes`, not active, not a parent theme |
@@ -756,6 +808,41 @@ The value is validated before it is printed: it has to pass `wp_validate_redirec
 `page` arg has to be this taxonomy's term screen. Anything else falls back to the screen's base URL,
 which is still a better answer than nothing.
 
+On the boot term editor the link is the header's "All Categories" button (the taxonomy's `all_items` label), with the same validation. The classic screen keeps the link above its form.
+
+### The single term editor
+
+`term.php` is a boot page rendered in place, drawn by the term screens' own page in an edit mode
+(`TermEditScreen`, `term-editor.jsx`). It takes a term whose taxonomy has a term screen that is
+switched on, for a user who may `edit_term` it. Anything else, a POST, and `?classic=1` get core's
+screen. It has its own switch under Settings → Admin DataViews.
+
+The form is the split view's (`useTermForm()` and `TermFormBody` in `term-form.jsx`): name, slug,
+parent, description and the registered meta, saved to `/wp/v2/{rest_base}/{id}`. Everything plugins
+print on the classic screen is printed too, as core prints it, inside core's own `edittag` form:
+
+| Hook | Where it lands |
+| --- | --- |
+| `{$taxonomy}_term_edit_form_tag` | On the form tag |
+| `{$taxonomy}_term_edit_form_top` | Sections, split at its headings |
+| `{$taxonomy}_edit_form_fields` | One "More fields" section, its rows as fields |
+| `{$taxonomy}_edit_form` | Sections, split at its headings. A classic meta box that opens with its title becomes a section under that title. |
+| `{$taxonomy}_pre_edit_form` and the deprecated `edit_category_form_fields` family | Printed where core prints them |
+
+The page moves that form in rather than copying it, so scripts bound to it keep working, and
+`admin_enqueue_scripts( 'term.php' )`, `load-term.php` and `admin_notices` run as on the classic
+screen. One Save does both writes: the form over REST, then, when a plugin field changed, the plugin
+form to `edit-tags.php` with core's `editedtag` action and nonce. Core runs `wp_update_term()`, the
+`edit_term` and `edited_{$taxonomy}` callbacks save their fields, and the redirect comes back here
+with core's message as a snackbar. The submission goes through `requestSubmit()`, so plugin `submit`
+handlers run first: ACF checks its required fields there and shows what is missing in place.
+
+Core's own `#name`, `#slug`, `#parent` and `#description` are in the plugin form too, hidden, and
+kept in step with the page's form both ways, because plugin scripts read and write them by id.
+Yoast SEO's analysis reads them (and reruns on their `input` events), its snippet editor writes the slug, and it
+moves its description editor into core's description row, where it stays hidden: the description is
+edited in the form.
+
 ### Writes go to core
 
 There is no term write route in this plugin. `/wp/v2/{rest_base}` is fully writable for terms —
@@ -846,7 +933,8 @@ a decision about the API; giving it a label is a decision that a person should r
 ## Media Library reference
 
 **Media → Library.** Replaces `upload.php`, and repoints the native "Library" submenu item at it.
-"Add Media File" still opens core's own upload screen. Gated by `upload_files`.
+"Add Media File" and a file's edit screen are boot pages of their own, rendered in place: see
+[Add Media File and Edit Media](#add-media-file-and-edit-media). Gated by `upload_files`.
 
 Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Search, sort and every
 filter are query arguments, so totals are exact at any library size.
@@ -906,7 +994,7 @@ plays muted while hovered. A file that is not an image but has a generated previ
 a server with Imagick, draws that preview with its format as a badge. In the table, "Attached to" links
 to the post.
 
-Row actions are Copy URL, Download, Edit (core's attachment screen, where the image editor is), View
+Row actions are Copy URL, Download, Edit (the file's own screen, where the image editor is), View
 and Delete permanently, plus any registered action. Attach to a post, Detach and Add to a taxonomy
 work on a selection as well as on one file. Add to a taxonomy only adds terms; removing one is done
 on the file, in the details panel. Core's trash and restore actions are left out:
@@ -948,6 +1036,73 @@ does that work.
 A file still uploading can be cancelled from the list under the header's upload button, and a failed
 one retried or dismissed. Pausing and resuming are not offered: the queue's actions for them are
 private.
+
+## Add Media File and Edit Media
+
+Both take over their classic file on `load-{file}`, after every other callback, and print between
+core's admin header and footer (`AbstractInPlaceScreen`). The screen id, `admin_enqueue_scripts` for
+`media-new.php` or `post.php`, `admin_notices` and every `load-*` callback are what a plugin written
+for the classic screen expects. Each has its own switch in Settings → Admin DataViews.
+
+### Add Media File
+
+`MediaNewScreen`, on `media-new.php`. Uploads go through the Media Library's queue
+(`use-uploads.jsx`), so `maxUploadFileSize` and the allowed MIME types come from the same settings,
+and a file of a type the site refuses is turned away before it is sent, with core's message. Core
+already isolates this screen for client-side processing (`wp_set_up_cross_origin_isolation()` knows
+its screen id), so images are processed in the browser where the browser supports it.
+
+Output of `pre-upload-ui`, `pre-plupload-upload-ui`, `post-plupload-upload-ui` and `post-upload-ui`
+is captured and moved in under the drop area. Core's own `media_upload_flash_bypass` is left out: the
+page links to the browser uploader itself. Fields a plugin prints there are shown but not sent: core's
+plupload uploader does not send them either, only its own parameters.
+
+The classic screen keeps:
+
+| Request | Why |
+| --- | --- |
+| A POST | The browser uploader posts its file to `media-new.php`. |
+| `browser-uploader` | The browser uploader itself. |
+| `post_id` | Uploads attached to a post, a path older plugins still link to. |
+| No upload space left | Multisite's quota message replaces the uploader. |
+
+### Edit Media
+
+`AttachmentEditScreen`, on `post.php?post={id}&action=edit` for an attachment. The large panel shows
+the file; the details panel holds the Media Library's details form (`buildForm()` from
+`details-panel.jsx`), the same fields and the same `adminRedesign.mediaDetailsForm` filter.
+
+Everything a plugin adds to the classic screen is printed inside a form that posts to `post.php` the
+way the classic form does (`action=editpost` and core's nonce), then moved into the details panel:
+
+- `attachment_fields_to_edit`, as `get_compat_media_markup()` prints it for the classic screen.
+- Every meta box registered for attachments, core's included, but the Save box. They are registered
+  before the header, as on the classic screen, by `register_and_do_post_meta_boxes()`, so a plugin's
+  `add_meta_boxes` callback and the assets it enqueues there still run. A box keeps its id and its
+  `.inside`. A box the editor has hidden in Screen Options is still in the form, so its fields are
+  still posted: the Discussion box is hidden by default, and leaving its checkboxes out would close
+  comments on save.
+- Output of `post_edit_form_tag`, `edit_form_top`, `edit_form_after_title`, `edit_form_after_editor`
+  and `edit_form_advanced`, as one more section when it prints anything visible.
+
+Update saves the form's fields over REST first, then, when a plugin field has changed, submits the
+classic form, which runs `attachment_fields_to_save`, `edit_attachment` and `save_post` and comes
+back with core's "Media file updated." When only the form's own fields changed, nothing is reloaded.
+An audio or video file's Featured image box opens core's media modal, which is loaded for it.
+
+The image editor is `@wordpress/image-editor`'s canvas. Saving goes to core's `image-editor` ajax
+handler (`do=save`, with the edit as its history of flips, rotations and a crop in pixels), not to
+`/wp/v2/media/{id}/edit`, which writes a new attachment: on this screen editing the file should edit
+it. The handler keeps the original, so Restore original (`do=restore`) appears once a file has been
+edited, and Scale (`do=scale`) makes an image smaller, never larger. The edit applies to every size.
+Rotation is in quarter turns: the crop after a rotation is measured against the rotated image, whose
+size for any other angle is the server's to work out. `?image-editor`, which opens the classic
+screen's editor, opens this one.
+
+The classic screen keeps a POST, `?classic=1`, another post type, a file in the trash, a file whose
+post lock another editor holds (core shows its takeover dialog), and any request where a plugin
+replaces the editor through `replace_editor`. This screen does not take a post lock itself: it has
+no heartbeat to keep one alive.
 
 ## Plugins screen reference
 
@@ -2626,7 +2781,7 @@ add_filter( 'admin_redesign_app_shell', '__return_false' );
 4. From the document it adds the stylesheets and classic scripts the page lacks, in the server's order, and waits for them. It sets the screen's `window.adminRedesign…` config and evaluates the screen's module.
 5. The commit happens in one tick. The shell switches other screens' stylesheets off, swaps the body classes, `pagenow` and the server markup around the mount, morphs the toolbar, renders the menu the document carries, sets the title, pushes the URL and swaps the stage. The document's preloaded REST responses answer the screen's requests for the next 10 seconds.
 
-A document that turns out not to be a boot screen, a failed request and a module that fails to load all end the same way. The browser loads the URL.
+A document that turns out not to be a boot screen, a failed request, a module that fails to load and a script the shell can't account for (see [Third-party code](#third-party-code)) all end the same way. The browser loads the URL.
 
 ### What the shell assumes about a screen
 
@@ -2648,14 +2803,41 @@ Core's boot router wraps every URL change in a view transition, a 250 ms cross-f
 
 The Media Library processes uploads in the browser, which needs a cross-origin isolated document, and a document's isolation is fixed when it loads. So where the browser supports `Document-Isolation-Policy` and client-side media processing is on, every boot screen is sent with the header. Without that, the library would be the one screen that reloads the page on the way in and on the way out.
 
+### Third-party code
+
+A navigation runs the screen's real request, so everything a plugin does in PHP happens as on a page load. What a plugin does in JavaScript is where a page that never reloads differs, and the shell handles it in three ways.
+
+It brings over what it can. Classic scripts and stylesheets new to the page are added in the server's order. `wp_localize_script` data for a script the page already has is replaced with the screen's. Script modules run when the page's import map resolves everything the document's map names. Markup printed straight into the body or `#wpwrap` is added and removed with the screen. Plugins' base64 SVG menu icons are recoloured for the current, hovered and resting states the way `wp.svgPainter` does it.
+
+It leaves alone what scripts did at runtime. Body classes and loose elements are only taken away when the server printed them. `Admin\Shell` records both while the document is still parsing, in `window.adminRedesignShellBody` and `window.adminRedesignShellLoose`.
+
+And it loads the page when it can't account for a script. That is the case for an inline script with no id that the page has never run in any form, a plugin's script module the import map can't resolve, and a script that registers for `DOMContentLoaded` or the window's `load` as it is added. Such a screen is loaded as a page from then on, for the tab's session, and is left by loading a page too, because what its scripts set up can't be taken down. The console says why, once, at info level.
+
+"Never run in any form" compares scripts with their strings and numbers removed. Plugins that load on every admin screen print inline scripts everywhere with the page's URL or a user record in them, WooCommerce's settings and tracking among them. Treating those as new would make every click a page load on most sites.
+
+An audit of twenty popular plugins, in five batches, navigated to every boot screen and compared it with the same screen loaded as a page.
+
+| Active | Screens | Loaded as a page instead | Which |
+| --- | --- | --- | --- |
+| WooCommerce, Yoast SEO, Akismet | 25 | 4 | Comments, Users and Discussion (a script waiting for the page's load), Permalinks (WooCommerce's inline script) |
+| Jetpack, Elementor, ACF, Contact Form 7 | 22 | 4 | Users (Jetpack's script), Profile and Add User (ACF's field setup), Elementor's templates list (its own navigation) |
+| AIOSEO, Wordfence, WPForms, WP Mail SMTP | 21 | 0 | |
+| Rank Math, MailPoet, Redirection, The Events Calendar | 23 | 2 | The Events Calendar's events list and its categories |
+| Site Kit, UpdraftPlus, LiteSpeed Cache, AI, Gutenberg | 21 | 1 | Updates (UpdraftPlus's inline script) |
+
+That is 11 of 112. Most of the eleven are scripts written for the classic screen at the same address, which the new screen has no use for. The shell can't tell, so it takes the safe side.
+
+Every other navigation arrived without a page load and without a console error, pixel-identical to the page load apart from content that loads over seconds. The menu had the server's geometry and icons with all of them active. Plugins' own screens are page loads in both directions, as before.
+
 ### Known limits
 
 - Classic screens and other plugins' screens are page loads, in both directions.
-- Script modules a plugin enqueues for one screen only don't run when that screen is reached by navigation. The import map can't grow after load.
+- A script the page already has is not run again. One that set itself up for the screen it first loaded on keeps that setup. Inline `before` and `after` scripts for it keep the first screen's values, because unlike localized data they can't be assumed safe to run twice.
 - Scripts and styles from earlier screens stay loaded. Stylesheets are switched off, scripts keep running.
-- Pointing at a link costs the server one render of that screen.
+- Inline `<style>` elements without an id that only one screen prints are not carried over.
+- Core's own script modules are skipped when the import map can't resolve them. That is the block editor's, behind a list's preview.
+- Pointing at a link costs the server one render of that screen. A plugin that counts admin page views or marks a notice as seen on render will do so then.
 - Focus stays on the link that was clicked. The new screen's title is announced.
-- Core paints plugins' SVG menu icons on hover by script, bound at load. The shell repaints them after each render but not on hover.
 - `Admin\Shell` keeps core's user-settings clock (`userSettings.time`) current from each fetched document. Without it, folding the menu a second time in a page that never reloads would be thrown away by the server.
 
 ## Classic chrome
@@ -2794,7 +2976,8 @@ npm run seed          # empties the site, then adds the same posts, pages, users
 **Visual check.** `npm run test:visual` opens every boot screen in each colour scheme the plugin
 offers (Default, Paper, Stone, Night, Slate), the Posts split view included, and compares it with
 the baseline in `tests/visual/__screenshots__/<scheme>/`. The version badge, dates and the
-environment-dependent parts of Site Health and Updates are masked. Each screen also gets a check
+environment-dependent parts of Site Health and Updates are masked. Add Plugins and Add Themes are not in the
+check: what they show is the directories', which change by the hour. Each screen also gets a check
 that holds in any scheme: no large near-black area inside the content on Paper and Stone, and no
 large near-white area in the chrome on Default, Night and Slate. Images and the post preview are
 exempt, because they show the site's own content. The Visual workflow runs the same check on every

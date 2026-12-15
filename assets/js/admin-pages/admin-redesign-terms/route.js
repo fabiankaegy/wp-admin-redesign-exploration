@@ -11,5 +11,8 @@
 import { __ } from '@wordpress/i18n';
 
 export const route = {
-	title: () => window.adminRedesignTerms?.pageTitle || __('Terms', 'admin-redesign-exploration'),
+	title: () =>
+		window.adminRedesignTerms?.editor?.title ||
+		window.adminRedesignTerms?.pageTitle ||
+		__('Terms', 'admin-redesign-exploration'),
 };
