@@ -13,6 +13,7 @@ export const SCREENS = {
 	'media-new': 'media-new.php',
 	'attachment-edit': 'post.php?post=1&action=edit',
 	categories: 'edit.php?page=admin-redesign-terms-category',
+	'term-edit': 'term.php?taxonomy=category&tag_ID=12',
 	comments: 'edit-comments.php',
 	users: 'users.php',
 	'user-new': 'user-new.php',

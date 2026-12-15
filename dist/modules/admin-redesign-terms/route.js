@@ -1,1 +1,1 @@
-var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignTerms?.pageTitle||e(`Terms`,`admin-redesign-exploration`)};export{t as route};
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignTerms?.editor?.title||window.adminRedesignTerms?.pageTitle||e(`Terms`,`admin-redesign-exploration`)};export{t as route};

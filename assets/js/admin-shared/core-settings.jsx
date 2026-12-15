@@ -68,9 +68,11 @@ export const AdoptedNotices = ({ legacyElementId }) => {
 		document
 			.querySelectorAll('#wpbody-content div.notice, #wpbody-content div.error, #wpbody-content div.updated')
 			.forEach((notice) => {
-				// `.hide-if-js` is the page's own no-JavaScript fallback.
+				// `.hide-if-js` is the page's own no-JavaScript fallback. The last frame painted
+				// while the page boots (`BootSnapshot`) holds copies of notices adopted last time.
 				if (
 					mount?.contains(notice) ||
+					notice.closest('admin-redesign-snapshot') ||
 					(legacyElementId && notice.closest(`#${legacyElementId}`)) ||
 					notice.closest('.hide-if-js')
 				) {
