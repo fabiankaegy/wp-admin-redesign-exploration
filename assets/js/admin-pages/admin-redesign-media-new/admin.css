@@ -1,0 +1,199 @@
+/**
+ * Media → Add Media File: the drop area, what plugins print around it, and the list of uploads.
+ */
+
+.admin-redesign-media-new-page {
+	block-size: 100%;
+	position: relative;
+}
+
+.admin-redesign-media-new {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-xl);
+}
+
+/* --- The drop area ----------------------------------------------------------------------------- */
+
+.admin-redesign-media-new__drop {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border: var(--wpds-border-width-xs) dashed var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-lg);
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	justify-content: center;
+	min-block-size: 280px;
+	padding: var(--wpds-dimension-padding-3xl) var(--wpds-dimension-padding-2xl);
+	text-align: center;
+}
+
+/* Once files are on their way the list is what matters: the area keeps its job and gives up height. */
+.admin-redesign-media-new__drop[data-compact] {
+	min-block-size: 0;
+	padding-block: var(--wpds-dimension-padding-2xl);
+}
+
+.admin-redesign-media-new__drop-icon {
+	fill: var(--wpds-color-foreground-content-neutral-weak);
+	margin-block-end: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media-new__drop-title {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+}
+
+.admin-redesign-media-new__drop-or {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	margin: 0;
+}
+
+.admin-redesign-media-new__drop-note {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	margin: var(--wpds-dimension-gap-sm) 0 0;
+}
+
+/* --- What plugins print around the uploader --------------------------------------------------- */
+
+.admin-redesign-media-new__plugins:empty {
+	display: none;
+}
+
+.admin-redesign-media-new__extras {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.admin-redesign-media-new__extras > :first-child {
+	margin-block-start: 0;
+}
+
+.admin-redesign-media-new__extras > :last-child {
+	margin-block-end: 0;
+}
+
+/* --- The uploads ------------------------------------------------------------------------------- */
+
+.admin-redesign-media-new__uploads-header {
+	align-items: baseline;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md);
+	margin-block-end: var(--wpds-dimension-gap-md);
+}
+
+.admin-redesign-media-new__uploads-header h2 {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	margin: 0;
+}
+
+.admin-redesign-media-new__uploads-header span {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-media-new__list {
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.admin-redesign-media-new__item {
+	align-items: center;
+	display: grid;
+	gap: var(--wpds-dimension-gap-md);
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	margin: 0;
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
+}
+
+.admin-redesign-media-new__item + .admin-redesign-media-new__item {
+	border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+.admin-redesign-media-new__thumb {
+	block-size: 48px;
+	border-radius: var(--wpds-border-radius-sm);
+	display: block;
+	inline-size: 48px;
+	object-fit: cover;
+}
+
+.admin-redesign-media-new__thumb.is-icon {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	display: flex;
+	justify-content: center;
+}
+
+.admin-redesign-media-new__thumb.is-icon svg {
+	fill: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+.admin-redesign-media-new__item[data-status="uploading"] img.admin-redesign-media-new__thumb {
+	opacity: 0.6;
+}
+
+.admin-redesign-media-new__item-text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-2xs);
+	min-inline-size: 0;
+}
+
+.admin-redesign-media-new__item-name {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-font-weight-medium);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+a.admin-redesign-media-new__item-name {
+	text-decoration: none;
+}
+
+a.admin-redesign-media-new__item-name:hover {
+	text-decoration: underline;
+}
+
+.admin-redesign-media-new__item-detail {
+	align-items: center;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	font-size: var(--wpds-typography-font-size-sm);
+	font-variant-numeric: tabular-nums;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign-media-new__item[data-status="error"] .admin-redesign-media-new__item-detail {
+	color: var(--wpds-color-foreground-content-error);
+}
+
+.admin-redesign-media-new__item[data-status="error"] .admin-redesign-media-new__item-detail svg {
+	fill: currentColor;
+	flex-shrink: 0;
+}
+
+.admin-redesign-media-new__progress {
+	margin-block-start: var(--wpds-dimension-gap-xs);
+	max-inline-size: 240px;
+}
+
+.admin-redesign-media-new__item-actions {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-xs);
+}

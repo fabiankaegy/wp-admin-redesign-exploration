@@ -150,7 +150,7 @@ function errorMessage(error) {
 /**
  * The files being uploaded, and a way to add more.
  *
- * An upload is `{ id, file, name, type, size, previewUrl, status, error, attachmentId }`, with
+ * An upload is `{ id, file, name, type, size, previewUrl, status, error, attachmentId, url }`, with
  * `status` one of `uploading`, `done` or `error`. A finished upload stays in the list until the
  * caller clears it, so the screen can keep its tile up until the real row has arrived to replace
  * it. `dismiss` drops one, cancelling it first if it is still in flight; `retry` sends a failed one
@@ -182,7 +182,11 @@ export default function useUploads({ onUploaded } = {}) {
 					return;
 				}
 				stoppers.current.delete(id);
-				patch(id, { status: 'done', attachmentId: attachment.id });
+				patch(id, {
+					status: 'done',
+					attachmentId: attachment.id,
+					url: attachment.url || attachment.source_url || '',
+				});
 				onUploadedRef.current?.(attachment);
 			};
 			// The uploader prefixes its messages with the file name, which every place that
@@ -221,6 +225,8 @@ export default function useUploads({ onUploaded } = {}) {
 			uploadMedia({
 				filesList: [file],
 				maxUploadFileSize: serverSettings.maxUploadFileSize,
+				// Refused before it is sent, with the message core's uploader gives.
+				wpAllowedMimeTypes: serverSettings.allowedMimeTypes,
 				signal: controller.signal,
 				onFileChange: ([attachment]) => succeed(attachment),
 				// An aborted request rejects like any other; the upload it belonged to is
@@ -251,6 +257,7 @@ export default function useUploads({ onUploaded } = {}) {
 						status: 'uploading',
 						error: '',
 						attachmentId: 0,
+						url: '',
 					},
 					...current,
 				]);
