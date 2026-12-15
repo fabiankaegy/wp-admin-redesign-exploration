@@ -160,27 +160,34 @@ export default function usePosts(view) {
 	}
 	const current = records ?? shown.current;
 
-	// Core-data seeds these from each record's `targetHints`, so they cost no request.
-	const permissions = useSelect(
+	/*
+	 * Core-data seeds these from each record's `targetHints`, so they cost no request.
+	 *
+	 * The selector returns flat booleans (update, delete, update, delete…), not an object per
+	 * row: it runs on every core-data change, and `useSelect` only keeps its last result when the
+	 * new one is shallowly equal. Objects would be new each time, so every entity anything else
+	 * resolves (the split view's preview fetches the post, its template and template parts) would
+	 * hand DataViews new rows and re-render the whole list while the pointer is on it.
+	 */
+	const flags = useSelect(
 		(select) =>
-			current.map(({ id }) => ({
-				update: !!select(coreStore).canUser('update', {
-					kind: 'postType',
-					name: CONFIG.postType,
-					id,
-				}),
-				delete: !!select(coreStore).canUser('delete', {
-					kind: 'postType',
-					name: CONFIG.postType,
-					id,
-				}),
-			})),
+			current.flatMap(({ id }) => {
+				const resource = { kind: 'postType', name: CONFIG.postType, id };
+
+				return [
+					!!select(coreStore).canUser('update', resource),
+					!!select(coreStore).canUser('delete', resource),
+				];
+			}),
 		[current],
 	);
 
 	const items = useMemo(
-		() => current.map((record, index) => toRow(record, permissions[index])),
-		[current, permissions],
+		() =>
+			current.map((record, index) =>
+				toRow(record, { update: flags[index * 2], delete: flags[index * 2 + 1] }),
+			),
+		[current, flags],
 	);
 
 	const { invalidateResolution } = useDispatch(coreStore);
