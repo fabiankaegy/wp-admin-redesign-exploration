@@ -1,0 +1,10 @@
+{
+	"title": "Edit Media",
+	"capability": "upload_files",
+	"modes": ["wp-admin"],
+	"restPreload": [
+		"/wp/v2/entity-fields?kind=postType&name=attachment",
+		"/wp/v2/entity-actions?kind=postType&name=attachment",
+		"/wp/v2/types?context=view"
+	]
+}

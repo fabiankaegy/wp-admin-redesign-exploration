@@ -10,6 +10,8 @@ export const SCREENS = {
 	'posts-split': posts( 'list' ),
 	pages: 'admin.php?page=admin-redesign-page',
 	media: 'admin.php?page=admin-redesign-media',
+	'media-new': 'media-new.php',
+	'attachment-edit': 'post.php?post=1&action=edit',
 	categories: 'edit.php?page=admin-redesign-terms-category',
 	comments: 'edit-comments.php',
 	users: 'users.php',
@@ -48,6 +50,7 @@ export const READY = [
 	'.admin-redesign-settings-section',
 	'.admin-redesign-site-health__summary',
 	'.admin-redesign-import__card',
+	'.admin-redesign-media-new__drop',
 ].join( ', ' );
 
 /**
