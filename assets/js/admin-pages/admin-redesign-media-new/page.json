@@ -1,0 +1,6 @@
+{
+	"title": "Upload Media",
+	"capability": "upload_files",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

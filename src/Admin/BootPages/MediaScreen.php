@@ -606,11 +606,23 @@ class MediaScreen implements ModuleInterface {
 	public function enqueue_config(): void {
 		wp_register_script( self::HANDLE . '-config', false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
 
-		wp_add_inline_script(
-			self::HANDLE . '-config',
-			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( self::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
-		);
+		self::add_config_to( self::HANDLE . '-config' );
 
 		wp_enqueue_script( self::HANDLE . '-config' );
+	}
+
+	/**
+	 * Print `window.adminRedesignMedia` with a script, for this screen and for the screens that
+	 * use parts of the library (the upload queue, the details form) without being the library.
+	 *
+	 * @param string $handle A registered script handle.
+	 *
+	 * @return void
+	 */
+	public static function add_config_to( string $handle ): void {
+		wp_add_inline_script(
+			$handle,
+			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( self::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+		);
 	}
 }

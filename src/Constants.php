@@ -257,6 +257,20 @@ class Constants {
 	public const SCREEN_EXPORT = 'export';
 
 	/**
+	 * Settings record key for Tools → Import.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_IMPORT = 'import';
+
+	/**
+	 * Settings record key for Tools → Theme File Editor and Plugin File Editor.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_FILE_EDITORS = 'file_editors';
+
+	/**
 	 * Settings record key for Comments.
 	 *
 	 * @var string
@@ -353,6 +367,20 @@ class Constants {
 	 * @var string
 	 */
 	public const SCREEN_ALL_SETTINGS = 'all_settings';
+
+	/**
+	 * Settings record key for Media → Add Media File.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_MEDIA_NEW = 'media_new';
+
+	/**
+	 * Settings record key for the single attachment's edit screen (`post.php` for an attachment).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ATTACHMENT_EDIT = 'attachment_edit';
 
 	/**
 	 * Slug of the generated boot page that renders Settings → General in place.

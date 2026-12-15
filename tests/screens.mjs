@@ -10,6 +10,8 @@ export const SCREENS = {
 	'posts-split': posts( 'list' ),
 	pages: 'admin.php?page=admin-redesign-page',
 	media: 'admin.php?page=admin-redesign-media',
+	'media-new': 'media-new.php',
+	'attachment-edit': 'post.php?post=1&action=edit',
 	categories: 'edit.php?page=admin-redesign-terms-category',
 	comments: 'edit-comments.php',
 	users: 'users.php',
@@ -28,6 +30,7 @@ export const SCREENS = {
 	'settings-privacy': 'options-privacy.php',
 	tools: 'tools.php',
 	export: 'export.php',
+	import: 'import.php',
 	'export-personal-data': 'export-personal-data.php',
 	'erase-personal-data': 'erase-personal-data.php',
 	'site-health': 'site-health.php',
@@ -48,6 +51,8 @@ export const READY = [
 	'.dataforms-layouts-regular__field',
 	'.admin-redesign-settings-section',
 	'.admin-redesign-site-health__summary',
+	'.admin-redesign-import__card',
+	'.admin-redesign-media-new__drop',
 ].join( ', ' );
 
 /**

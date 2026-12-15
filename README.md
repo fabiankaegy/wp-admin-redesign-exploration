@@ -56,6 +56,8 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Post lists | `edit.php` | Table, grid and a split view with a live preview of the selected post. Search, sort and every filter run on the server, and the URL keeps the view. |
 | Term screens | `edit-tags.php` | The term list on the left, the selected term's form on the right. |
 | Media Library | `upload.php` | A dense grid or a table, with the selected file's preview and fields in a panel beside it. Drop files anywhere to upload. |
+| Add Media File | `media-new.php` | A drop area and a list of the files as they upload, each a link to its edit screen once it is in. Rendered in place, so the URL stays the same. |
+| Edit Media | `post.php` (an attachment) | The file large beside the library's details form, an image editor that crops, rotates, flips and scales the file in place, and plugin fields and meta boxes under the form. Rendered in place, so the URL stays the same. |
 | Plugins | `plugins.php` | A table with bulk activate, deactivate and delete, and an update badge on the version. |
 | Add Plugins | `plugin-install.php` | An exploration: the plugin directory as cards, with search, a plugin's details in a drawer, and install, activate and update without leaving the page. Rendered in place, so the URL stays the same. |
 | Themes | `themes.php` | A grid with the active theme first. |
@@ -67,6 +69,8 @@ Editors get table, grid and split-view layouts, server-side search, sort, pagina
 | Privacy Policy Guide | `privacy-policy-guide.php` | Core's guide, then a section per policy text, WordPress's and every plugin's from `wp_add_privacy_policy_content()`, each with a copy button that leaves the notes out. |
 | All Settings | `options.php` | Core's form of every option, with a search and the save bar. Serialized options stay read-only, and the save is core's own POST. |
 | Install and update progress | `update.php` | Not a boot page: core's upgrader output keeps streaming, under the boot header, with the log in a panel and the result actions (Activate, Replace current with uploaded, Go to …) as design-system buttons. Part of the classic frame, so `admin_redesign_classic_chrome` turns it off. |
+| Import | `import.php` | An exploration: the importers as cards, the registered ones and WordPress.org's popular ones, with install and run without leaving the page. Run importer opens the importer's own screen, which stays the plugin's and gains a link back to the list. Rendered in place, so the URL stays the same. |
+| Theme and Plugin File Editors | `theme-editor.php`, `plugin-editor.php` | Core's screens, laid out as an editor: the file tree in a column on the left, the code filling the rest, Update File in a bar under it. Saving, the syntax and loopback checks, and the warning on the first visit are core's own. |
 
 Post lists and the Plugins screen have a row of views under the title: All, Mine and one per status, with counts. A view is just the status or author filter, so it combines with search and the other filters. The menu items you already use point at the new screens. Titles edit in place, Quick edit opens a panel with every field you may write, and Saved filters keeps named filter sets per editor. Labelled post and term meta becomes columns, sorts and filters.
 
@@ -109,6 +113,12 @@ The library is a dense grid of thumbnails, or a table with file type, size, dime
 Files dropped anywhere on the screen upload through the same queue the block editor uses. In a browser that supports it (Chromium 137 and later), images are resized in the browser and the server only stores the results. Each file gets a tile at the front of the grid as soon as it is dropped, and the header says how many are still uploading and which failed, with a button to cancel one in flight or retry one that failed.
 
 ![The Media Library as a grid of thumbnails with the selected image's details in a panel on the right](docs/screenshots/media.png)
+
+## Uploading and editing a file
+
+Media → Add Media File is a drop area the width of the page. Files dropped anywhere on the screen, or chosen with Select files, upload through the library's own queue, so the size limit, the allowed types and the in-browser image processing are the library's. Each file gets a row at once with its picture or its kind, and once it is in the library the row links to the file, with Edit and Copy URL. A file the site refuses says why in its row. Whatever plugins print around core's uploader (`pre-upload-ui`, `post-upload-ui` and the two plupload hooks) is shown under the drop area. The browser uploader, and an upload attached to a post (`?post_id=`), stay core's.
+
+Editing a file shows it as large as the screen allows, with the Media Library's details form beside it. Images get an editor in place of the preview: crop with a free or fixed aspect ratio, rotate in quarter turns, flip, zoom, and scale down. It saves through core's own image editor handler, so the file is edited in place and Restore original brings the upload back, as on the classic screen. Fields that plugins add with `attachment_fields_to_edit`, their meta boxes, and core's own boxes (an audio file's Metadata, Discussion, Author) sit under the form, and one Update saves everything. Edit in the Media Library, and Edit image in its details panel, open this screen.
 
 ## The plugins screen
 
@@ -216,10 +226,14 @@ A replaced screen redirects to its DataViews page, and `?classic=1` always wins.
 /wp-admin/edit.php?post_type=recipe&classic=1
 /wp-admin/edit-tags.php?taxonomy=category&classic=1
 /wp-admin/upload.php?classic=1
+/wp-admin/media-new.php?classic=1
+/wp-admin/post.php?post=123&action=edit&classic=1
 /wp-admin/plugins.php?classic=1
 /wp-admin/themes.php?classic=1
 /wp-admin/about.php?classic=1
 /wp-admin/options.php?classic=1
+/wp-admin/import.php?classic=1
+/wp-admin/theme-editor.php?classic=1
 ```
 
 Boot support is feature-detected, never version-checked. On a WordPress build without the boot script module, the screens register nothing: no menu changes, no redirects. The REST routes and the setting still load.
@@ -880,7 +894,8 @@ a decision about the API; giving it a label is a decision that a person should r
 ## Media Library reference
 
 **Media → Library.** Replaces `upload.php`, and repoints the native "Library" submenu item at it.
-"Add Media File" still opens core's own upload screen. Gated by `upload_files`.
+"Add Media File" and a file's edit screen are boot pages of their own, rendered in place: see
+[Add Media File and Edit Media](#add-media-file-and-edit-media). Gated by `upload_files`.
 
 Reads and writes go to core's `/wp/v2/media` through `@wordpress/core-data`. Search, sort and every
 filter are query arguments, so totals are exact at any library size.
@@ -940,7 +955,7 @@ plays muted while hovered. A file that is not an image but has a generated previ
 a server with Imagick, draws that preview with its format as a badge. In the table, "Attached to" links
 to the post.
 
-Row actions are Copy URL, Download, Edit (core's attachment screen, where the image editor is), View
+Row actions are Copy URL, Download, Edit (the file's own screen, where the image editor is), View
 and Delete permanently, plus any registered action. Attach to a post, Detach and Add to a taxonomy
 work on a selection as well as on one file. Add to a taxonomy only adds terms; removing one is done
 on the file, in the details panel. Core's trash and restore actions are left out:
@@ -982,6 +997,73 @@ does that work.
 A file still uploading can be cancelled from the list under the header's upload button, and a failed
 one retried or dismissed. Pausing and resuming are not offered: the queue's actions for them are
 private.
+
+## Add Media File and Edit Media
+
+Both take over their classic file on `load-{file}`, after every other callback, and print between
+core's admin header and footer (`AbstractInPlaceScreen`). The screen id, `admin_enqueue_scripts` for
+`media-new.php` or `post.php`, `admin_notices` and every `load-*` callback are what a plugin written
+for the classic screen expects. Each has its own switch in Settings → Admin DataViews.
+
+### Add Media File
+
+`MediaNewScreen`, on `media-new.php`. Uploads go through the Media Library's queue
+(`use-uploads.jsx`), so `maxUploadFileSize` and the allowed MIME types come from the same settings,
+and a file of a type the site refuses is turned away before it is sent, with core's message. Core
+already isolates this screen for client-side processing (`wp_set_up_cross_origin_isolation()` knows
+its screen id), so images are processed in the browser where the browser supports it.
+
+Output of `pre-upload-ui`, `pre-plupload-upload-ui`, `post-plupload-upload-ui` and `post-upload-ui`
+is captured and moved in under the drop area. Core's own `media_upload_flash_bypass` is left out: the
+page links to the browser uploader itself. Fields a plugin prints there are shown but not sent: core's
+plupload uploader does not send them either, only its own parameters.
+
+The classic screen keeps:
+
+| Request | Why |
+| --- | --- |
+| A POST | The browser uploader posts its file to `media-new.php`. |
+| `browser-uploader` | The browser uploader itself. |
+| `post_id` | Uploads attached to a post, a path older plugins still link to. |
+| No upload space left | Multisite's quota message replaces the uploader. |
+
+### Edit Media
+
+`AttachmentEditScreen`, on `post.php?post={id}&action=edit` for an attachment. The large panel shows
+the file; the details panel holds the Media Library's details form (`buildForm()` from
+`details-panel.jsx`), the same fields and the same `adminRedesign.mediaDetailsForm` filter.
+
+Everything a plugin adds to the classic screen is printed inside a form that posts to `post.php` the
+way the classic form does (`action=editpost` and core's nonce), then moved into the details panel:
+
+- `attachment_fields_to_edit`, as `get_compat_media_markup()` prints it for the classic screen.
+- Every meta box registered for attachments, core's included, but the Save box. They are registered
+  before the header, as on the classic screen, by `register_and_do_post_meta_boxes()`, so a plugin's
+  `add_meta_boxes` callback and the assets it enqueues there still run. A box keeps its id and its
+  `.inside`. A box the editor has hidden in Screen Options is still in the form, so its fields are
+  still posted: the Discussion box is hidden by default, and leaving its checkboxes out would close
+  comments on save.
+- Output of `post_edit_form_tag`, `edit_form_top`, `edit_form_after_title`, `edit_form_after_editor`
+  and `edit_form_advanced`, as one more section when it prints anything visible.
+
+Update saves the form's fields over REST first, then, when a plugin field has changed, submits the
+classic form, which runs `attachment_fields_to_save`, `edit_attachment` and `save_post` and comes
+back with core's "Media file updated." When only the form's own fields changed, nothing is reloaded.
+An audio or video file's Featured image box opens core's media modal, which is loaded for it.
+
+The image editor is `@wordpress/image-editor`'s canvas. Saving goes to core's `image-editor` ajax
+handler (`do=save`, with the edit as its history of flips, rotations and a crop in pixels), not to
+`/wp/v2/media/{id}/edit`, which writes a new attachment: on this screen editing the file should edit
+it. The handler keeps the original, so Restore original (`do=restore`) appears once a file has been
+edited, and Scale (`do=scale`) makes an image smaller, never larger. The edit applies to every size.
+Rotation is in quarter turns: the crop after a rotation is measured against the rotated image, whose
+size for any other angle is the server's to work out. `?image-editor`, which opens the classic
+screen's editor, opens this one.
+
+The classic screen keeps a POST, `?classic=1`, another post type, a file in the trash, a file whose
+post lock another editor holds (core shows its takeover dialog), and any request where a plugin
+replaces the editor through `replace_editor`. This screen does not take a post lock itself: it has
+no heartbeat to keep one alive.
 
 ## Plugins screen reference
 
