@@ -1,5 +1,0 @@
----
-"admin-redesign": minor
----
-
-Media → Add Media File and a file's edit screen are now boot pages, rendered in place on `media-new.php` and `post.php`. Add Media File is a drop area and a list of the files as they upload, through the Media Library's queue, each a link to its edit screen once it is in; what plugins print around core's uploader is shown under the drop area, and the browser uploader stays core's. Editing a file shows it large beside the Media Library's details form, with an image editor in place of the preview that crops, rotates, flips and scales the file in place through core's own image editor handler, and Restore original. Fields plugins add with `attachment_fields_to_edit`, their meta boxes and core's own boxes sit under the form and save through core's classic form, so `attachment_fields_to_save`, `edit_attachment` and `save_post` still run. Edit in the Media Library, and Edit image in its details panel, open the new screen. Switch either off under Settings → Admin DataViews, or open it with `?classic=1`.
