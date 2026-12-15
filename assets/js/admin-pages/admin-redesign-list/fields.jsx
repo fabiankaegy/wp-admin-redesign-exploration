@@ -283,6 +283,20 @@ export default function getFields({
 					</span>
 				);
 			},
+			// The list layout's title: text, not a link (see admin-shared/plain-titles.js).
+			renderPlain: function PlainTitleField({ item }) {
+				const title = renderedTitle(item);
+
+				return title ? (
+					<span className="admin-redesign__title" dir="auto" title={title}>
+						{title}
+					</span>
+				) : (
+					<em className="admin-redesign__empty">
+						{_x('(no title)', 'post with an empty title', 'admin-redesign-exploration')}
+					</em>
+				);
+			},
 		},
 		{
 			id: 'modified',

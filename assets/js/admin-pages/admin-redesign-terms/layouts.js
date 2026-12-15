@@ -74,18 +74,17 @@ function builtInLayouts() {
 			view: {
 				titleField: 'name',
 				/*
-				 * The slug, not the description: this column is 320px wide and its job is to
-				 * identify a term, which "science-fiction" does and two lines of prose do not.
-				 * DataViews renders `descriptionField` IN ADDITION to `fields`, so whichever field
-				 * is named here has to stay out of the list below or it renders twice.
+				 * The name and one quiet line under it (the `summary` field: parent and count), as
+				 * the post list's rows read. No slug: it identifies a term to a machine, not to
+				 * someone scanning, and the form beside the list shows it for the selected term.
 				 */
-				descriptionField: 'slug',
+				descriptionField: undefined,
 				showMedia: false,
 				layout: {
-					density: 'balanced',
+					density: 'compact',
 				},
 			},
-			fields: () => (CONFIG.hierarchical ? ['parent', 'count'] : ['count']),
+			fields: () => ['summary'],
 		},
 		table: {
 			view: {
