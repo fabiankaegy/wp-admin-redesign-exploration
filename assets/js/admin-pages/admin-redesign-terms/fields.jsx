@@ -327,6 +327,56 @@ export default function getFields({ onCommitName, onCommitMeta, onFilterByParent
 	}
 
 	/*
+	 * The list layout's one line under the name: where the term sits and how much is in it,
+	 * "In Travel · 13 items". The parent is still the button that filters to its children, and the
+	 * count still the link to the posts. List-only (see layouts.js): the table has a column each.
+	 */
+	const byId = Object.fromEntries(fields.map((field) => [field.id, field]));
+
+	fields.push({
+		id: 'summary',
+		type: 'text',
+		label: __('Parent and count', 'admin-redesign-exploration'),
+		enableSorting: false,
+		enableHiding: false,
+		filterBy: false,
+		getValue: ({ item }) => item?.parentName ?? '',
+		render: function SummaryField({ item }) {
+			const count = Number(item?.count ?? 0);
+			const Parent = byId.parent?.render;
+			const hasParent = !!Parent && Number(item?.parentId ?? 0) > 0;
+			const countText = sprintf(
+				/* translators: %s: number of items with a term. */
+				_n('%s item', '%s items', count, 'admin-redesign-exploration'),
+				formatNumber(count),
+			);
+
+			return (
+				<span className="admin-redesign__term-summary">
+					{hasParent && (
+						<span className="admin-redesign__term-summary-parent">
+							{/* translators: Precedes a parent term's name, as in "In Travel". */}
+							{_x('In', 'term parent', 'admin-redesign-exploration')} <Parent item={item} />
+						</span>
+					)}
+					{count && item?.postsUrl ? (
+						<a
+							className="admin-redesign__count"
+							href={item.postsUrl}
+							onClick={stopRowInteraction}
+							onKeyDown={stopRowInteraction}
+						>
+							{countText}
+						</a>
+					) : (
+						<span className="admin-redesign__count">{countText}</span>
+					)}
+				</span>
+			);
+		},
+	});
+
+	/*
 	 * Registered term meta. This is what makes a project's own taxonomy its own: a `topic` screen
 	 * showing name, slug and count is a list of words, and the same screen showing the topic's
 	 * colour, its lead image and whether it is featured is the screen somebody wanted.

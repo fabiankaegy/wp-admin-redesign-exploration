@@ -46,6 +46,44 @@
 	overflow: hidden;
 }
 
+/* The list layout's line under a term's name: "In Travel · 13 items",
+ * quieter than the name, as the post list's author and status line is. */
+.admin-redesign__term-summary {
+	align-items: baseline;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: var(--wpds-typography-font-size-sm);
+	gap: 0 var(--wpds-dimension-gap-xs);
+	min-inline-size: 0;
+}
+
+.admin-redesign__term-summary > * + *::before {
+	content: "·";
+	margin-inline-end: var(--wpds-dimension-gap-xs);
+}
+
+.admin-redesign__term-summary-parent {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+/* The parent and the count read as part of the line until pointed at. They
+ * sit above the row's own button, which covers the whole row to select it,
+ * so a click on them filters or opens the posts instead of selecting. */
+.admin-redesign__term-summary :is(a, .admin-redesign__parent-link) {
+	color: inherit;
+	font-size: inherit;
+	position: relative;
+	text-decoration: none;
+	z-index: 1;
+}
+
+.admin-redesign__term-summary :is(a, .admin-redesign__parent-link):is(:hover, :focus-visible) {
+	color: var(--wpds-color-foreground-interactive-brand);
+	text-decoration: underline;
+}
+
 /* Split layout: the list beside the form ------------------------------- */
 
 /* The frame and its two panels are the post list's split view
