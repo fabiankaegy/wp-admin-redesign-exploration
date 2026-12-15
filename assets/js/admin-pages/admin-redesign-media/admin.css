@@ -160,10 +160,24 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
  * draw the same thing from the open mark, which is there at once: the ring, the row tint, and the
  * checkbox as a ticked one. When DataViews catches up it draws the same over them.
  */
-/* In a picker that takes several files, each picked one gets the same ring and tick. */
-.admin-redesign-media .dataviews-view-grid__card:is(:has([data-media-open]), :has([data-media-picked])) .dataviews-view-grid__media {
+/*
+ * In a picker that takes several files, each picked one gets the same ring and tick.
+ *
+ * The ring is on the card, not on its media box, though a card here is only its media (the grid
+ * shows no fields under a tile). Safari computes an outline or a box shadow on the media box but
+ * never paints it, inside or outside the box; on the card it does. The card shares the media's
+ * corner radius (DataViews gives every grid cell one), so the ring follows its corners.
+ */
+.admin-redesign-media .dataviews-view-grid__card:is(:has([data-media-open]), :has([data-media-picked])) {
 	outline: var(--wpds-border-width-sm, 2px) solid var(--wpds-color-foreground-interactive-brand);
 	outline-offset: var(--wpds-border-width-sm, 2px);
+}
+
+/* DataViews' own mark for a selected tile, a thin dark ring on the media box, would show inside
+ * this one where it is painted. A keyboard focus ring stays. */
+.admin-redesign-media .dataviews-view-grid__card:is(:has([data-media-open]), :has([data-media-picked])) .dataviews-view-grid__media:not(:focus-visible) {
+	box-shadow: none;
+	outline: 0;
 }
 
 .admin-redesign-media .dataviews-view-table__row:is(:has([data-media-open]), :has([data-media-picked])) {
