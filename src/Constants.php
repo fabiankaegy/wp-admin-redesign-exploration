@@ -341,6 +341,13 @@ class Constants {
 	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
+	 * Settings record key for the single term editor (`term.php`: Edit Category, Edit Tag, …).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_TERM_EDIT = 'term_edit';
+
+	/**
 	 * Settings record key for the About pages (What's New, Credits, Freedoms, Privacy, Get Involved).
 	 *
 	 * @var string

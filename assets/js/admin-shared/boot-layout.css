@@ -30,8 +30,13 @@ body.admin-redesign-scheme-dark .admin-redesign-boot:not(.admin-redesign-boot--s
  * Text buttons take the accent as it is, which is too dark to read on a dark
  * surface. The dark ramp's brand foreground is the readable step of it.
  */
-body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button) {
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button, .is-destructive) {
 	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/* A destructive text button (Delete) keeps reading as one: the dark ramp's readable red. */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button.is-destructive:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"]) {
+	color: var(--wpds-color-foreground-content-error-weak);
 }
 
 /*

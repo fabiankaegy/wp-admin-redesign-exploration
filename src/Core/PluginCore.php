@@ -40,6 +40,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\PluginsScreen::class,
 		\AdminRedesign\Admin\BootPages\SettingsScreen::class,
 		\AdminRedesign\Admin\BootPages\SiteHealthScreen::class,
+		\AdminRedesign\Admin\BootPages\TermEditScreen::class,
 		\AdminRedesign\Admin\BootPages\ThemesScreen::class,
 		\AdminRedesign\Admin\BootPages\ToolsScreen::class,
 		\AdminRedesign\Admin\BootPages\AboutScreen::class,

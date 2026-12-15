@@ -8,6 +8,7 @@
 namespace AdminRedesign\Admin;
 
 use AdminRedesign\Admin\BootPages\ListScreen;
+use AdminRedesign\Admin\BootPages\TermEditScreen;
 use AdminRedesign\Admin\BootPages\TermsScreen;
 use AdminRedesign\Settings;
 use AdminRedesign\TermLists;
@@ -203,6 +204,11 @@ class TermEditReturnLink implements ModuleInterface {
 	 * @return array<string, mixed>|null
 	 */
 	private function config_for_current_screen(): ?array {
+		// The boot editor draws its own way back, in its header.
+		if ( TermEditScreen::is_rendering() ) {
+			return null;
+		}
+
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 
 		// `term.php`'s screen base, which is the single-term editor and nothing else.

@@ -121,6 +121,46 @@
 	font-size: var(--wpds-typography-font-size-md);
 }
 
+/* A classic meta box whose title became the section's (Yoast SEO's term box):
+ * the section is the box now, so it loses its own frame. */
+.admin-redesign-legacy-section .postbox {
+	background: none;
+	border: 0;
+	box-shadow: none;
+	margin: 0;
+	min-inline-size: 0;
+}
+
+.admin-redesign-legacy-section .postbox > .inside {
+	margin: 0;
+	padding: 0;
+}
+
+/* ACF puts a field's label in a `td.acf-label` rather than a `th`, and pads
+ * both cells for its own table layout. */
+.admin-redesign-legacy-section .form-table tr.acf-field > td {
+	padding: 0;
+}
+
+.admin-redesign-legacy-section .form-table tr.acf-field > td.acf-label {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: 500;
+	line-height: var(--wpds-typography-line-height-sm);
+	margin-block-end: var(--wpds-dimension-gap-sm);
+}
+
+.admin-redesign-legacy-section .form-table tr.acf-field > td.acf-label label {
+	color: inherit;
+	font-weight: inherit;
+	margin: 0;
+}
+
+/* Core's white box, the brightest thing on a dark scheme: the field colours instead. */
+.admin-redesign-legacy-section input:is([type="checkbox"], [type="radio"]) {
+	background-color: var(--wpds-color-background-interactive-neutral-weak, transparent);
+	border-color: var(--wpds-color-stroke-interactive-neutral-strong);
+}
+
 .admin-redesign-legacy-section .form-table td .description {
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	font-size: var(--wpds-typography-font-size-sm);
@@ -128,9 +168,12 @@
 }
 
 .admin-redesign-legacy-section .form-table td :is(input[type="text"], input[type="email"], input[type="url"], input[type="number"], input[type="password"], input[type="search"], input[type="tel"], select, textarea) {
+	/* The field surface DataForm's own inputs have, so a dark scheme darkens these too. */
+	background-color: var(--wpds-color-background-interactive-neutral-weak, transparent);
 	border: 1px solid var(--wpds-color-stroke-interactive-neutral);
 	border-radius: var(--wpds-border-radius-sm);
 	box-shadow: none;
+	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-md);
 	inline-size: 100%;
 	max-inline-size: 100%;

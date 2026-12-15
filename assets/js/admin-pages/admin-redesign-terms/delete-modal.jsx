@@ -36,6 +36,7 @@ import { performBulk } from '../../admin-shared/confirm-modal';
  * @param {Function} props.onRefresh           Re-read the current page.
  * @param {Function} props.notifySuccess       Success snackbar dispatcher.
  * @param {Function} props.notifyError         Error snackbar dispatcher.
+ * @param {Function} [props.onComplete]        Called with `{ succeeded, failed }` once it ran.
  * @returns {object} The modal body.
  */
 export default function DeleteModal({
@@ -45,6 +46,7 @@ export default function DeleteModal({
 	onRefresh,
 	notifySuccess,
 	notifyError,
+	onComplete,
 }) {
 	const [isBusy, setIsBusy] = useState(false);
 
@@ -97,6 +99,7 @@ export default function DeleteModal({
 		setIsBusy(false);
 		onRefresh?.();
 		onActionPerformed?.(items);
+		onComplete?.({ succeeded, failed });
 		closeModal?.();
 	};
 
