@@ -86,7 +86,7 @@ const ImporterCard = ({ item, busy, canInstall, canActivate, onAct }) => (
 	<li className="admin-redesign-import__card">
 		<div className="admin-redesign-import__card-top">
 			<div className="admin-redesign-import__icon">
-				<MediaTile name={item.name} />
+				<MediaTile src={item.icon} name={item.name} />
 			</div>
 			<div className="admin-redesign-import__heading">
 				<h2 className="admin-redesign-import__name">{item.name}</h2>

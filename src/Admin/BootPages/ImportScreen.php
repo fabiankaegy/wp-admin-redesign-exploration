@@ -36,6 +36,13 @@ class ImportScreen extends AbstractInPlaceScreen {
 	public const LEGACY_ELEMENT_ID = 'admin-redesign-import-filters';
 
 	/**
+	 * Transient caching the importers' icons from WordPress.org, by plugin slug.
+	 *
+	 * @var string
+	 */
+	private const ICONS_TRANSIENT = 'admin_redesign_importer_icons';
+
+	/**
 	 * Classic file.
 	 *
 	 * @return string
@@ -163,6 +170,95 @@ class ImportScreen extends AbstractInPlaceScreen {
 	}
 
 	/**
+	 * Icon URLs for the importer plugins on WordPress.org, by slug.
+	 *
+	 * The popular-importers feed carries no icons, so they come from the plugin directory. Core's
+	 * importers are all published by `wordpressdotorg`, so one `query_plugins` request covers them;
+	 * any other slug is asked for on its own. Cached for a week, like core caches the feed itself.
+	 * A failed request is cached for an hour and the cards keep their initials tiles meanwhile.
+	 *
+	 * @param string[] $slugs Plugin slugs.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function get_icons( array $slugs ): array {
+		$slugs  = array_values( array_unique( array_filter( $slugs ) ) );
+		$cached = get_site_transient( self::ICONS_TRANSIENT );
+		$cached = is_array( $cached ) ? $cached : [];
+
+		if ( empty( $slugs ) || ! array_diff( $slugs, array_keys( $cached ) ) ) {
+			return $cached;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+
+		$args  = [
+			'per_page' => 100,
+			'fields'   => [
+				'icons'             => true,
+				'short_description' => false,
+				'description'       => false,
+				'sections'          => false,
+				'tested'            => false,
+				'requires'          => false,
+				'rating'            => false,
+				'ratings'           => false,
+				'downloaded'        => false,
+				'last_updated'      => false,
+				'homepage'          => false,
+				'tags'              => false,
+			],
+		];
+		$icons = [];
+		$found = false;
+		$batch = plugins_api( 'query_plugins', [ 'author' => 'wordpressdotorg' ] + $args );
+
+		if ( ! is_wp_error( $batch ) ) {
+			$found = true;
+
+			foreach ( (array) ( $batch->plugins ?? [] ) as $plugin ) {
+				$plugin = (array) $plugin;
+
+				if ( ! empty( $plugin['slug'] ) ) {
+					$icons[ $plugin['slug'] ] = self::pick_icon( (array) ( $plugin['icons'] ?? [] ) );
+				}
+			}
+		}
+
+		foreach ( array_diff( $slugs, array_keys( $icons ) ) as $slug ) {
+			$info = plugins_api( 'plugin_information', [ 'slug' => $slug ] + $args );
+
+			if ( ! is_wp_error( $info ) ) {
+				$found          = true;
+				$icons[ $slug ] = self::pick_icon( (array) ( $info->icons ?? [] ) );
+			}
+		}
+
+		if ( ! $found ) {
+			set_site_transient( self::ICONS_TRANSIENT, $cached, HOUR_IN_SECONDS );
+			return $cached;
+		}
+
+		// Remember every slug asked for, so one without an icon is not asked for again.
+		$icons += array_fill_keys( $slugs, '' );
+		set_site_transient( self::ICONS_TRANSIENT, $icons, WEEK_IN_SECONDS );
+
+		return $icons;
+	}
+
+	/**
+	 * The sharpest icon the directory has: SVG, then 2x, then 1x. Not the generated pattern a
+	 * plugin without an icon gets: the initials tile reads better beside real icons.
+	 *
+	 * @param array<string, string> $icons The directory's `icons` field.
+	 *
+	 * @return string
+	 */
+	private static function pick_icon( array $icons ): string {
+		return (string) ( $icons['svg'] ?? $icons['2x'] ?? $icons['1x'] ?? '' );
+	}
+
+	/**
 	 * The importers, as the classic screen lists them, alphabetically.
 	 *
 	 * `state` is what can happen next: `run` (registered, so its screen exists), `activate`
@@ -177,13 +273,22 @@ class ImportScreen extends AbstractInPlaceScreen {
 		$text = static fn ( $value ): string => html_entity_decode( wp_strip_all_tags( (string) $value ), ENT_QUOTES, get_bloginfo( 'charset' ) );
 
 		// Null until something registers an importer.
+		// The plugin behind each importer id, for the icons (the feed knows it for core's own).
+		$slug_by_id = [];
+		foreach ( wp_get_popular_importers() as $key => $data ) {
+			$slug = (string) ( $data['plugin-slug'] ?? '' );
+
+			$slug_by_id[ (string) $key ] = $slug;
+			$slug_by_id[ (string) ( $data['importer-id'] ?? $key ) ] = $slug;
+		}
+
 		foreach ( (array) get_importers() as $id => $data ) {
 			$items[ (string) $id ] = [
 				'id'          => (string) $id,
 				'name'        => $text( $data[0] ?? $id ),
 				'description' => $text( $data[1] ?? '' ),
 				'state'       => 'run',
-				'slug'        => '',
+				'slug'        => $slug_by_id[ (string) $id ] ?? '',
 				'plugin'      => '',
 			];
 		}
@@ -221,8 +326,11 @@ class ImportScreen extends AbstractInPlaceScreen {
 
 		uasort( $items, static fn ( array $a, array $b ): int => strnatcasecmp( $a['name'], $b['name'] ) );
 
+		$icons = self::get_icons( array_column( $items, 'slug' ) );
+
 		foreach ( $items as $id => &$item ) {
 			$item['runUrl'] = add_query_arg( 'import', $id, admin_url( 'admin.php' ) );
+			$item['icon']   = $icons[ $item['slug'] ] ?? '';
 		}
 		unset( $item );
 
