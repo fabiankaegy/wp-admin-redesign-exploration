@@ -169,8 +169,8 @@
       "_upload-DQOmhhqj.js"
     ]
   },
-  "_media-tile-DYWSBss6.js": {
-    "file": "assets/media-tile-DYWSBss6.js",
+  "_media-tile-BnZw15we.js": {
+    "file": "assets/media-tile-BnZw15we.js",
     "name": "media-tile"
   },
   "_meta-fields-BoBsPP56.js": {
@@ -235,17 +235,17 @@
     "file": "assets/rotate-right-xJ9vmiJ5.js",
     "name": "rotate-right"
   },
-  "_schema-form-DqoVI1kj.js": {
-    "file": "assets/schema-form-DqoVI1kj.js",
+  "_schema-form-wER8-RZz.js": {
+    "file": "assets/schema-form-wER8-RZz.js",
     "name": "schema-form",
     "imports": [
       "_dataform-DYT_MB5r.js",
-      "_settings-section-nHGpq3C-.js",
+      "_settings-section-Cd_-j_Bx.js",
       "_core-settings-Dh_mTP2s.js"
     ]
   },
-  "_settings-section-nHGpq3C-.js": {
-    "file": "assets/settings-section-nHGpq3C-.js",
+  "_settings-section-Cd_-j_Bx.js": {
+    "file": "assets/settings-section-Cd_-j_Bx.js",
     "name": "settings-section"
   },
   "_slots-BKirGMW1.js": {
@@ -392,7 +392,7 @@
     "imports": [
       "_color-scheme-Bq6yes29.js",
       "_core-settings-Dh_mTP2s.js",
-      "_schema-form-DqoVI1kj.js",
+      "_schema-form-wER8-RZz.js",
       "_use-notices-7zy_Knat.js",
       "_style-sAMbcbmh.js"
     ],
@@ -435,6 +435,27 @@
     "file": "modules/admin-redesign-dashboard/route.js",
     "name": "modules/admin-redesign-dashboard/route",
     "src": "assets/js/admin-pages/admin-redesign-dashboard/route.js",
+    "isEntry": true
+  },
+  "assets/js/admin-pages/admin-redesign-import/content.jsx": {
+    "file": "modules/admin-redesign-import/content.js",
+    "name": "modules/admin-redesign-import/content",
+    "src": "assets/js/admin-pages/admin-redesign-import/content.jsx",
+    "isEntry": true,
+    "imports": [
+      "_color-scheme-Bq6yes29.js",
+      "_core-settings-Dh_mTP2s.js",
+      "_use-notices-7zy_Knat.js",
+      "_media-tile-BnZw15we.js"
+    ],
+    "css": [
+      "modules/admin-redesign-import/content.css"
+    ]
+  },
+  "assets/js/admin-pages/admin-redesign-import/route.js": {
+    "file": "modules/admin-redesign-import/route.js",
+    "name": "modules/admin-redesign-import/route",
+    "src": "assets/js/admin-pages/admin-redesign-import/route.js",
     "isEntry": true
   },
   "assets/js/admin-pages/admin-redesign-list/content.jsx": {
@@ -578,7 +599,7 @@
     "imports": [
       "_dataform-DYT_MB5r.js",
       "_color-scheme-Bq6yes29.js",
-      "_settings-section-nHGpq3C-.js",
+      "_settings-section-Cd_-j_Bx.js",
       "_core-settings-Dh_mTP2s.js",
       "_use-notices-7zy_Knat.js",
       "_picker-frame-C37GpNVH.js",
@@ -627,7 +648,7 @@
       "_rating-CzH-UsQm.js",
       "_use-notices-7zy_Knat.js",
       "_sync-chrome-rEz2yXXy.js",
-      "_media-tile-DYWSBss6.js",
+      "_media-tile-BnZw15we.js",
       "_icon-BARmm3o6.js",
       "_check-UdIfOWoc.js",
       "_external-Dzm6cq6w.js",
@@ -661,7 +682,7 @@
       "_is-same-search-D41ERUai.js",
       "_use-notices-7zy_Knat.js",
       "_refresh-chrome-CQGYpok1.js",
-      "_media-tile-DYWSBss6.js",
+      "_media-tile-BnZw15we.js",
       "_sync-chrome-rEz2yXXy.js",
       "_more-vertical-BpahWwuF.js",
       "_style-sAMbcbmh.js",
@@ -718,9 +739,9 @@
       "_arrow-left-DjW2KxMX.js",
       "_color-scheme-Bq6yes29.js",
       "_core-settings-Dh_mTP2s.js",
-      "_schema-form-DqoVI1kj.js",
+      "_schema-form-wER8-RZz.js",
       "_use-notices-7zy_Knat.js",
-      "_settings-section-nHGpq3C-.js",
+      "_settings-section-Cd_-j_Bx.js",
       "_style-sAMbcbmh.js"
     ],
     "css": [
@@ -741,7 +762,7 @@
     "imports": [
       "_dataform-DYT_MB5r.js",
       "_color-scheme-Bq6yes29.js",
-      "_settings-section-nHGpq3C-.js",
+      "_settings-section-Cd_-j_Bx.js",
       "_style-sAMbcbmh.js"
     ],
     "css": [
@@ -839,7 +860,7 @@
       "_rating-CzH-UsQm.js",
       "_use-notices-7zy_Knat.js",
       "_sync-chrome-rEz2yXXy.js",
-      "_media-tile-DYWSBss6.js",
+      "_media-tile-BnZw15we.js",
       "_icon-BARmm3o6.js",
       "_check-UdIfOWoc.js",
       "_external-Dzm6cq6w.js",
@@ -870,7 +891,7 @@
       "_format-number-ChuOLZ12.js",
       "_is-same-search-D41ERUai.js",
       "_use-notices-7zy_Knat.js",
-      "_media-tile-DYWSBss6.js",
+      "_media-tile-BnZw15we.js",
       "_brush-D_CMs9tX.js",
       "_style-sAMbcbmh.js",
       "_trash-C2X78IRZ.js",
@@ -900,7 +921,7 @@
       "_check-UdIfOWoc.js",
       "_color-scheme-Bq6yes29.js",
       "_core-settings-Dh_mTP2s.js",
-      "_settings-section-nHGpq3C-.js",
+      "_settings-section-Cd_-j_Bx.js",
       "_use-notices-7zy_Knat.js"
     ],
     "css": [

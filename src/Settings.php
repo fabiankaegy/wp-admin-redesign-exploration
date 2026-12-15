@@ -68,6 +68,8 @@ class Settings {
 		Constants::SCREEN_COMMENTS,
 		Constants::SCREEN_TOOLS,
 		Constants::SCREEN_EXPORT,
+		Constants::SCREEN_IMPORT,
+		Constants::SCREEN_FILE_EDITORS,
 		Constants::SCREEN_USERS,
 		Constants::SCREEN_USER_NEW,
 		Constants::SCREEN_PROFILE,
