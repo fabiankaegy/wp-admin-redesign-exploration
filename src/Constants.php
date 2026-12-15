@@ -327,6 +327,20 @@ class Constants {
 	public const SCREEN_THEME_INSTALL = 'theme_install';
 
 	/**
+	 * Settings record key for Media → Add Media File.
+	 *
+	 * @var string
+	 */
+	public const SCREEN_MEDIA_NEW = 'media_new';
+
+	/**
+	 * Settings record key for the single attachment's edit screen (`post.php` for an attachment).
+	 *
+	 * @var string
+	 */
+	public const SCREEN_ATTACHMENT_EDIT = 'attachment_edit';
+
+	/**
 	 * Slug of the generated boot page that renders Settings → General in place.
 	 *
 	 * @var string

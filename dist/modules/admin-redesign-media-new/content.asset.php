@@ -1,0 +1,1 @@
+<?php return array( 'dependencies' => array( 'react-jsx-runtime', 'wp-api-fetch', 'wp-blob', 'wp-components', 'wp-data', 'wp-date', 'wp-element', 'wp-i18n', 'wp-media-utils', 'wp-notices', 'wp-primitives', 'wp-theme', 'wp-upload-media' ), 'version' => 'b3b6ed2a7852e4efb479', 'type' => 'module', 'source' => 'assets/js/admin-pages/admin-redesign-media-new/content.jsx' );

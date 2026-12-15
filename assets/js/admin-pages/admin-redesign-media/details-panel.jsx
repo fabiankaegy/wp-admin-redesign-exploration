@@ -117,12 +117,13 @@ function Preview({ item }) {
 }
 
 /**
- * The form's layout: what is filled in first, then the facts about the file.
+ * The form's layout: what is filled in first, then the facts about the file. The attachment's own
+ * edit screen draws the same form.
  *
  * @param {Array<object>} fields Every field the screen knows.
  * @returns {object} DataForm form config.
  */
-function buildForm(fields) {
+export function buildForm(fields) {
 	const known = fields.map((field) => field.id);
 	const pick = (ids, layout) =>
 		ids.filter((id) => known.includes(id)).map((id) => ({ id, layout }));
@@ -284,7 +285,7 @@ const Details = memo(function Details({
 							size="compact"
 							variant="secondary"
 							icon={pencil}
-							href={getEditUrl(id)}
+							href={isImage ? `${getEditUrl(id)}&image-editor` : getEditUrl(id)}
 							target={editTarget}
 						>
 							{isImage

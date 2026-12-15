@@ -111,6 +111,15 @@ assets/js/
 │   │   ├── open-file.js      # which file the panel shows, outside the DataViews tree
 │   │   ├── details-panel.jsx # the open file: preview, URL, autosaving DataForm
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
+│   ├── admin-redesign-media-new/ # Media → Add Media File, in place on media-new.php
+│   │   ├── content.jsx       # exports `stage` — the drop area and the list of uploads (the library's queue)
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
+│   ├── admin-redesign-attachment/ # one file's edit screen, in place on post.php
+│   │   ├── content.jsx       # exports `stage` — the file beside the library's details form and plugin boxes
+│   │   ├── image-editor.jsx  # crop, rotate, flip, scale, saved in place through core's image-editor handler
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
 │   ├── settings/             # boot page "settings" (Settings → Admin DataViews)

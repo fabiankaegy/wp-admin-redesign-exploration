@@ -1,0 +1,1 @@
+var{__:e}=window.wp.i18n,t={title:()=>window.adminRedesignMediaNew?.title||e(`Upload Media`,`admin-redesign-exploration`)};export{t as route};

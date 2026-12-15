@@ -14,6 +14,8 @@ const mask = ( page, name ) => [
 	...( {
 		'site-health': [ page.locator( '.admin-redesign-boot-content' ) ],
 		updates: [ page.locator( '.admin-redesign-boot-content, .admin-redesign-boot-header__subtitle' ) ],
+		// The file's URL has the site's port in it, which differs between machines and CI.
+		'attachment-edit': [ page.locator( '.admin-redesign-attachment__details input[readonly]' ) ],
 	}[ name ] ?? [] ),
 ];
 
