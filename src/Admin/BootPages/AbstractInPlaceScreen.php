@@ -118,6 +118,15 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 	}
 
 	/**
+	 * Whether the app shell may navigate to this screen without loading a page.
+	 *
+	 * @return bool
+	 */
+	protected function joins_shell(): bool {
+		return true;
+	}
+
+	/**
 	 * Whether this GET is the screen's main view (and not a step or tab the classic screen keeps).
 	 *
 	 * @return bool
@@ -185,6 +194,9 @@ abstract class AbstractInPlaceScreen implements ModuleInterface {
 		add_filter( $handle . '_style_dependencies', [ $this, 'filter_style_dependencies' ] );
 		add_action( $handle . '_init', [ $this, 'enqueue_config' ] );
 		add_filter( BootPreload::preload_filter( $handle ), [ $this, 'preload_first_batch' ] );
+		if ( $this->joins_shell() ) {
+			add_filter( 'admin_redesign_shell_files', fn ( array $files ): array => [ ...$files, $this->screen_file() ] );
+		}
 	}
 
 	/**

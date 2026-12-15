@@ -17,7 +17,6 @@ import { BlockPreview } from '@wordpress/block-editor';
 import { getBlockBindingsSource, registerBlockBindingsSource } from '@wordpress/blocks';
 import { store as coreStore, useEntityBlockEditor, useEntityRecord } from '@wordpress/core-data';
 
-import { CONFIG } from './config';
 import { getPreviewSettings, Placeholder } from './preview-shared';
 
 /*
@@ -97,15 +96,19 @@ export const PaneCanvas = ({ post, template, minHeight }) => (
 /**
  * One grid card's own content blocks, once its record has resolved.
  *
+ * The post type is a prop rather than read from `./config`: this chunk is shared by every list on
+ * the page (the app shell shows one after another), and the config belongs to one of them.
+ *
  * @param {object}   props          Component props.
+ * @param {string}   props.postType The list's post type.
  * @param {number}   props.postId   The item's id.
  * @param {Function} props.fallback Renders the card's plain media while resolving, or when there
  * is nothing to draw.
  * @returns {object} The canvas, or the fallback.
  */
-export const CardCanvas = ({ postId, fallback }) => {
-	const { editedRecord, hasResolved } = useEntityRecord('postType', CONFIG.postType, postId);
-	const [blocks] = useEntityBlockEditor('postType', CONFIG.postType, { id: postId });
+export const CardCanvas = ({ postType, postId, fallback }) => {
+	const { editedRecord, hasResolved } = useEntityRecord('postType', postType, postId);
+	const [blocks] = useEntityBlockEditor('postType', postType, { id: postId });
 
 	// `EditorProvider` wants a post object; core-data hands back a stable reference per record,
 	// so this only has to reject the empty one it returns while resolving.

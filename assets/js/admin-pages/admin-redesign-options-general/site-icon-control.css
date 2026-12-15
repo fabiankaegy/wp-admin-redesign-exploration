@@ -1,0 +1,104 @@
+/* Site Icon: the app icon and a browser tab, the two places the classic screen previews it. */
+.admin-redesign-site-icon {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpds-dimension-gap-lg, 16px);
+}
+
+.admin-redesign-site-icon__previews {
+	align-items: center;
+	display: flex;
+	gap: var(--wpds-dimension-gap-md, 12px);
+}
+
+.admin-redesign-site-icon__app {
+	block-size: 64px;
+	border-radius: 14px;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 10%, transparent);
+	display: block;
+	flex: none;
+	inline-size: 64px;
+	overflow: hidden;
+}
+
+.admin-redesign-site-icon__app img,
+.admin-redesign-site-icon__favicon img {
+	block-size: 100%;
+	display: block;
+	inline-size: 100%;
+	object-fit: cover;
+}
+
+.admin-redesign-site-icon__tab {
+	align-items: center;
+	background: var(--wpds-color-background-surface-neutral-weak, #f0f0f0);
+	border-radius: var(--wpds-border-radius-md, 4px) var(--wpds-border-radius-md, 4px) 0 0;
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+	max-inline-size: 200px;
+	padding: 8px 12px;
+}
+
+.admin-redesign-site-icon__favicon {
+	block-size: 16px;
+	border-radius: 3px;
+	flex: none;
+	inline-size: 16px;
+	overflow: hidden;
+}
+
+.admin-redesign-site-icon__app.is-empty,
+.admin-redesign-site-icon__favicon.is-empty {
+	background: var(--wpds-color-background-surface-neutral-weak, #f0f0f0);
+}
+
+.admin-redesign-site-icon__favicon.is-empty {
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 15%, transparent);
+}
+
+.admin-redesign-site-icon__title {
+	color: var(--wpds-color-foreground-content-neutral, #1e1e1e);
+	font-size: var(--wpds-typography-font-size-sm, 12px);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-site-icon__actions {
+	display: flex;
+	gap: var(--wpds-dimension-gap-sm, 8px);
+}
+
+/*
+ * The crop step, in the picker's modal. As in core's media editor modal: the canvas spans the
+ * modal on a light grey ground, and the tools sit in the bar below it.
+ */
+.admin-redesign-site-icon-cropper__canvas {
+	/* A step off the modal's surface either way, so the canvas reads as its own area on the
+	   dark schemes too: light grey on light, a lifted grey on dark. */
+	background: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 10%, var(--wpds-color-background-surface-neutral-strong, #fff));
+	flex: 1;
+	min-block-size: 0;
+	position: relative;
+}
+
+.admin-redesign-site-icon-cropper .components-notice {
+	margin: var(--wpds-dimension-gap-md, 12px) var(--admin-redesign-media-picker-gutter, 24px) 0;
+}
+
+.admin-redesign-site-icon-cropper__divider {
+	align-self: stretch;
+	border-inline-start: 1px solid var(--wpds-color-stroke-surface-neutral, #ddd);
+	margin: 4px;
+}
+
+.admin-redesign-site-icon-cropper__size {
+	color: var(--wpds-color-foreground-content-neutral-weak, #757575);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.admin-redesign-site-icon-cropper__size.is-small {
+	color: var(--wpds-color-foreground-content-warning, #8a6100);
+}

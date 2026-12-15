@@ -117,12 +117,13 @@ function Preview({ item }) {
 }
 
 /**
- * The form's layout: what is filled in first, then the facts about the file.
+ * The form's layout: what is filled in first, then the facts about the file. The attachment's own
+ * edit screen draws the same form.
  *
  * @param {Array<object>} fields Every field the screen knows.
  * @returns {object} DataForm form config.
  */
-function buildForm(fields) {
+export function buildForm(fields) {
 	const known = fields.map((field) => field.id);
 	const pick = (ids, layout) =>
 		ids.filter((id) => known.includes(id)).map((id) => ({ id, layout }));
@@ -169,6 +170,9 @@ function buildForm(fields) {
  * @param {Function} props.onDeleted     Called after the file is deleted.
  * @param {Function} props.notifySuccess Success snackbar dispatcher.
  * @param {Function} props.notifyError   Error snackbar dispatcher.
+ * @param {string}   [props.editTarget]  Where the classic edit screen opens. A picker opens it in a
+ *                                       new tab, so the page it was opened from (a post being
+ *                                       written, a settings form) keeps what is not saved yet.
  * @returns {object} The details.
  */
 const Details = memo(function Details({
@@ -178,6 +182,7 @@ const Details = memo(function Details({
 	onDeleted,
 	notifySuccess,
 	notifyError,
+	editTarget,
 }) {
 	const registry = useRegistry();
 	const { editEntityRecord, saveEditedEntityRecord } = useDispatch(coreStore);
@@ -276,7 +281,13 @@ const Details = memo(function Details({
 						{__('Download', 'admin-redesign-exploration')}
 					</Button>
 					{canEdit && (
-						<Button size="compact" variant="secondary" icon={pencil} href={getEditUrl(id)}>
+						<Button
+							size="compact"
+							variant="secondary"
+							icon={pencil}
+							href={isImage ? `${getEditUrl(id)}&image-editor` : getEditUrl(id)}
+							target={editTarget}
+						>
 							{isImage
 								? __('Edit image', 'admin-redesign-exploration')
 								: __('Edit', 'admin-redesign-exploration')}

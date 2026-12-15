@@ -17,9 +17,11 @@
 
 /*
  * In a fully dark scheme the page paints its own surface from the dark tokens
- * (see color-scheme.jsx), instead of showing the boot stage's light one.
+ * (see color-scheme.jsx), instead of showing the boot stage's light one. Not
+ * the list's split view: there the page is the backdrop between two panels,
+ * and it keeps the scheme's backdrop colour like the frame around it.
  */
-body.admin-redesign-scheme-dark .admin-redesign-boot {
+body.admin-redesign-scheme-dark .admin-redesign-boot:not(.admin-redesign-boot--split) {
 	background: var(--wpds-color-background-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral);
 }
@@ -28,8 +30,13 @@ body.admin-redesign-scheme-dark .admin-redesign-boot {
  * Text buttons take the accent as it is, which is too dark to read on a dark
  * surface. The dark ramp's brand foreground is the readable step of it.
  */
-body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button) {
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"], .dataviews-view-table-header-button, .is-destructive) {
 	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+/* A destructive text button (Delete) keeps reading as one: the dark ramp's readable red. */
+body.admin-redesign-scheme-dark .admin-redesign-boot .components-button.is-destructive:is(.is-tertiary, .is-link):not(:disabled, [aria-disabled="true"]) {
+	color: var(--wpds-color-foreground-content-error-weak);
 }
 
 /*
@@ -57,8 +64,16 @@ body.admin-redesign-scheme-dark .admin-redesign-boot .components-checkbox-contro
 /*
  * Plain links likewise, at the lowest weight that still beats core's `a`
  * colour: a link styled as text (a row's title) keeps its own colour.
+ *
+ * The weight is that of `a` alone, and of core's `a:hover` for the states, so
+ * any rule with a class wins whatever order the build puts the CSS in. Core's
+ * own rules are in earlier stylesheets, so the ties with them go our way.
  */
-body.admin-redesign-scheme-dark :where(.admin-redesign-boot a:not(.components-button)) {
+:where(body.admin-redesign-scheme-dark .admin-redesign-boot) a:where(:not(.components-button)) {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+:where(body.admin-redesign-scheme-dark .admin-redesign-boot) a:where(:not(.components-button)):is(:hover, :active, :focus) {
 	color: var(--wpds-color-foreground-interactive-brand);
 }
 
@@ -91,7 +106,9 @@ body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popove
 	color: var(--wpds-color-foreground-interactive-brand);
 }
 
-body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive) {
+/* Not a pressed toggle: it is drawn inverted, light on dark, and this would make its icon the
+   colour of its own background. */
+body.admin-redesign-scheme-dark :is(.components-modal__frame, .components-popover__content) .components-button:not(.is-primary, .is-secondary, .is-tertiary, .is-link, .is-destructive, .is-pressed) {
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
@@ -105,9 +122,17 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
-/* ── Page header ── */
+/* ── Page header ──
+ * The title sits in a row as tall as a default button (36px), centred in it,
+ * with the actions on the same row. A header with a description and one
+ * without then put the title in the same place: centring the title against
+ * the whole header moved it 6px between the two. The classic screens'
+ * `h1` (classic-chrome.css) and the split view's list title use the same row.
+ */
 .admin-redesign-boot-header {
-	align-items: center;
+	--admin-redesign-title-row: 36px;
+
+	align-items: flex-start;
 	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
 	display: flex;
 	flex-shrink: 0;
@@ -129,7 +154,7 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
-	line-height: 1.2;
+	line-height: var(--admin-redesign-title-row);
 	margin: 0;
 	padding: 0;
 	white-space: nowrap;
@@ -157,6 +182,11 @@ body.admin-redesign-scheme-dark .components-form-token-field__token :is(.compone
 	align-items: flex-start;
 	flex: 1;
 	flex-direction: column;
+}
+
+/* The description stays as close to the title's text as before the row grew. */
+.admin-redesign-boot-header__titles:has(> .admin-redesign-boot-header__description) h1 {
+	margin-block-end: calc((1.2em - var(--admin-redesign-title-row)) / 2);
 }
 
 .admin-redesign-boot-header__description {

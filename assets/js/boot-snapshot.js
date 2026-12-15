@@ -54,7 +54,7 @@
 	}
 
 	var namespace = PREFIX + config.scope + ':';
-	var key = namespace + screen();
+	var ownKey = namespace + screen();
 	// Runtime CSS by hash, shared by every copy: most of it is the same on every screen.
 	var cssKey = namespace + 'css';
 
@@ -84,6 +84,21 @@
 			});
 		});
 	}).observe(document.head, { childList: true });
+
+	/*
+	 * The app shell moves between screens without loading their pages, so this script never runs
+	 * for the screens it arrives at. It asks for their copies, and files new ones, through here.
+	 */
+	window.adminRedesignSnapshot = {
+		read: function (url) {
+			var entry = read(namespace + screen(new URL(url, window.location.href)));
+
+			return entry ? entry.html : null;
+		},
+		capture: function (url) {
+			capture(namespace + screen(new URL(url, window.location.href)));
+		},
+	};
 
 	var interacted = false;
 
@@ -145,12 +160,15 @@
 	});
 
 	/**
-	 * The screen this load is a visit to: its URL, with boot's route (`p`) cut to its path. The
-	 * route's query is only state — a page, a filter, a search — that leaves the layout as it is.
+	 * A screen: its URL, with boot's route (`p`) cut to its path. The route's query is only state
+	 * — a page, a filter, a search — that leaves the layout as it is.
+	 *
+	 * @param {Location|URL} [where] The screen's URL. Default: the one this load is a visit to.
 	 *
 	 * @return {string} Screen.
 	 */
-	function screen() {
+	function screen(where) {
+		var location = where || window.location;
 		var params = new URLSearchParams(location.search);
 		var route = (params.get('p') || '').split('?')[0];
 
@@ -182,7 +200,7 @@
 	 * @return {boolean} Whether a copy was painted.
 	 */
 	function paint() {
-		var entry = read(key);
+		var entry = read(ownKey);
 		var css = read(cssKey);
 
 		if (!entry || !css) {
@@ -251,7 +269,8 @@
 			var idle = window.requestIdleCallback || setTimeout;
 
 			idle(function () {
-				if (!interacted && !document.hidden) {
+				// Still the screen this page was loaded as: the app shell may have moved on since.
+				if (!interacted && !document.hidden && namespace + screen() === ownKey) {
 					capture();
 				}
 			});
@@ -289,15 +308,28 @@
 
 	/**
 	 * Store what the screen drew, for the next load of this screen.
+	 *
+	 * @param {string} [key] The screen's key. Default: the screen this load is a visit to.
 	 */
-	function capture() {
+	function capture(key) {
 		var root = mount();
+
+		key = key || ownKey;
 
 		if (!root) {
 			return;
 		}
 
 		var copy = root.cloneNode(true);
+
+		// Markup that isn't the screen's own (a plugin's, moved in from the server) keeps its box and
+		// none of its content: plugin scripts find their nodes by class, and would act on a copy too.
+		var live = root.querySelectorAll('[data-boot-snapshot="skip"]');
+		copy.querySelectorAll('[data-boot-snapshot="skip"]').forEach(function (node, index) {
+			var height = live[index] ? live[index].getBoundingClientRect().height : 0;
+			node.replaceChildren();
+			node.style.minBlockSize = height + 'px';
+		});
 
 		// An iframe would load a blank document into the copy; keep its box and drop the rest.
 		copy.querySelectorAll('iframe').forEach(function (frame) {

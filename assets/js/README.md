@@ -26,7 +26,14 @@ assets/js/
 │   ├── meta-fields.jsx       # registered meta as cells + inline editors (+ .css)
 │   ├── meta-form.jsx         # which control a meta entry edits through
 │   ├── media-control.jsx     # wp.media picker for an attachment-ID meta field
-│   └── entity-screen.css     # CSS shared by the plugins and themes screens
+│   ├── entity-screen.css     # CSS shared by the plugins and themes screens
+│   └── directory/            # shared by Add Plugins and Add Themes
+│       ├── use-directory.js  # a directory's lists and details, kept per REST path
+│       ├── lists.jsx         # the directory's lists as the header's views row
+│       ├── favorites-form.jsx # whose WordPress.org favorites to show
+│       ├── rating.jsx        # a rating out of five
+│       ├── upload-modal.jsx  # core's upload form, with a drop area
+│       └── directory.css     # the page column, search row, action, facts, upload dialog
 ├── admin-pages/              # `adminPagesDir` — one subdirectory per boot page
 │   ├── list/                 # boot page "list" — ONE bundle, N screens
 │   │   ├── content.jsx       # exports `stage`
@@ -43,7 +50,7 @@ assets/js/
 │   │   ├── view-url.js       # view <-> router search params, plus per-layout field sets
 │   │   └── saved-filters/    # the saved-set shelf, its list, and its delete modal
 │   ├── terms/                # boot page "terms" — ONE bundle, N screens
-│   │   ├── content.jsx       # exports `stage` — opens split: list + form pane
+│   │   ├── content.jsx       # exports `stage` — opens split: list + form pane (term editor on term.php)
 │   │   ├── route.js          # exports `route` — title read from the config global
 │   │   ├── admin.css         # only what a term has and a post does not
 │   │   ├── config.js         # window.adminRedesignTerms reader
@@ -56,6 +63,8 @@ assets/js/
 │   │   ├── term-form.jsx     # ONE DataForm serving both add-new and edit
 │   │   ├── form-pane.jsx     # the split layout's right pane, hosting the form
 │   │   ├── term-panel.jsx    # the table layout's drawer, hosting the same form
+│   │   ├── term-editor.jsx   # term.php: the same form as a page, plugin sections below it
+│   │   ├── use-core-fields.js # core's hidden #name/#slug/#description, kept in step with the form
 │   │   └── slots.js          # this screen's SlotFills
 │   ├── plugins/              # boot page "plugins" (replaces plugins.php)
 │   │   ├── content.jsx       # exports `stage` — client-side filterSortAndPaginate
@@ -67,6 +76,30 @@ assets/js/
 │   │   ├── view-url.js       # this screen's codec, built on the shared factory
 │   │   ├── use-plugins.js    # core-data root/plugin read + resolution invalidation
 │   │   └── slots.js          # this screen's SlotFills
+│   ├── admin-redesign-plugin-install/ # Plugins → Add Plugin, in place on plugin-install.php
+│   │   ├── content.jsx       # exports `stage` — tabs, search, the card grid, pagination, URL state
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards and the details drawer
+│   │   ├── config.js         # window.adminRedesignPluginInstall reader
+│   │   ├── use-plugin-actions.js # install, activate, update, and what changed since the list was read
+│   │   ├── plugin-card.jsx   # a plugin as a card, and its skeleton
+│   │   ├── plugin-action.jsx # the one button that applies, or "Active"
+│   │   └── details-drawer.jsx # banner, facts, the directory's sections as tabs, tags
+│   ├── admin-redesign-theme-install/ # Appearance → Add Theme, in place on theme-install.php
+│   │   ├── content.jsx       # exports `stage` — tabs, search, the screenshot grid, pagination, URL state
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards, the Feature Filter, the details drawer
+│   │   ├── config.js         # window.adminRedesignThemeInstall reader
+│   │   ├── use-theme-actions.js # install, activate, and what changed since the list was read
+│   │   ├── theme-card.jsx    # a theme as a card, and its skeleton
+│   │   ├── theme-action.jsx  # the one button that applies, or "Active"
+│   │   ├── feature-filter.jsx # core's Feature Filter as a menu
+│   │   └── details-drawer.jsx # screenshot, facts, description, features
+│   ├── admin-redesign-import/ # Tools → Import, in place on import.php
+│   │   ├── content.jsx       # exports `stage` — the importer cards, install and run in place
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # the cards
+│   │   └── importer-card.jsx # an importer, where it stands, and the one thing to do next
 │   ├── media/                # boot page "media" (replaces upload.php)
 │   │   ├── content.jsx       # exports `stage` — the library beside the details panel
 │   │   ├── route.js          # exports `route`
@@ -85,12 +118,39 @@ assets/js/
 │   │   ├── open-file.js      # which file the panel shows, outside the DataViews tree
 │   │   ├── details-panel.jsx # the open file: preview, URL, autosaving DataForm
 │   │   └── slots.js          # HeaderActions, PageExtras and DetailsExtras
+│   ├── admin-redesign-media-new/ # Media → Add Media File, in place on media-new.php
+│   │   ├── content.jsx       # exports `stage` — the drop area and the list of uploads (the library's queue)
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
+│   ├── admin-redesign-attachment/ # one file's edit screen, in place on post.php
+│   │   ├── content.jsx       # exports `stage` — the file beside the library's details form and plugin boxes
+│   │   ├── image-editor.jsx  # crop, rotate, flip, scale, saved in place through core's image-editor handler
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
 │   ├── themes/               # boot page "themes" (replaces themes.php)
 │   │   └── …                 # the same shape as plugins/, with use-themes.js
-│   └── settings/             # boot page "settings" (Settings → Admin DataViews)
-│       ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
-│       ├── route.js          # exports `route`
-│       └── admin.css
+│   ├── admin-redesign-core-pages/ # core screens whose file still renders (AbstractAdoptedScreen)
+│   │   ├── content.jsx       # exports `stage` — picks the screen from the config's `screen`
+│   │   ├── route.js          # exports `route`
+│   │   ├── admin.css         # About sections on the design system, the policy panels, the options table
+│   │   ├── adopt.js          # read and move in the markup core printed for the screen
+│   │   ├── about.jsx         # What's New, Credits, Freedoms, Privacy, Get Involved
+│   │   ├── authorize.jsx     # Authorize Application: approve / reject, as auth-app.js does
+│   │   ├── policy-guide.jsx  # the Privacy Policy Guide, a copy button per policy text
+│   │   └── all-settings.jsx  # options.php: core's form with a search and the save bar
+│   ├── settings/             # boot page "settings" (Settings → Admin DataViews)
+│   │   ├── content.jsx       # exports `stage` — DataForm toggles over /wp/v2/settings
+│   │   ├── route.js          # exports `route`
+│   │   └── admin.css
+│   └── admin-redesign-shell/ # the app shell: not a screen, the one route every screen renders in
+│       ├── content.jsx       # exports `stage` (the current screen's) and `start()` (the bootstrap)
+│       ├── navigate.js       # fetch a screen's document, prepare it, commit it; links, back and forward
+│       ├── document.js       # what is taken from a fetched document, and when
+│       ├── menu.jsx          # the admin menu, rendered from the server's markup
+│       ├── overlay.js        # a screen's last frame, painted the moment a navigation starts
+│       ├── urls.js           # which URLs are boot screens; what makes two URLs the same screen
+│       ├── store.js          # the shell's state, shared by the menu and the stage
+│       └── shell.css         # the busy hairline and the veil
 ```
 
 `admin-shared/` is deliberately OUTSIDE `admin-pages/`: `adminPagesDir` treats every
@@ -128,6 +188,27 @@ from `window.adminRedesignList` / `…Terms`, which `ListScreen::get_app_config(
 taxonomy's term item under every post type it is attached to — so one page slug can have several
 admin hook suffixes. The page slug is the same under every parent, so it alone picks the screen; see
 the class docblock.
+
+## The app shell
+
+`admin-redesign-shell/` is built like a page but never shown as one. `AdminRedesign\Admin\Shell`
+swaps each screen's generated bootstrap for a call to its `start()`, which mounts core's boot app
+with a single route whose content module is the shell's own. The shell's `stage` renders the
+current screen's `stage`, imported from the URL the screen's document names.
+
+Two rules follow for every screen:
+
+- **Read the config in the entry chunk.** A screen module reads `window.adminRedesign…` once, as
+  it is evaluated, and the shell evaluates a shared module (list, terms, core settings, privacy
+  requests) once per config, under `content.js?instance=N`. Chunks under `dist/assets/` are
+  shared by every instance, so a `config.js` that a lazy chunk imports would be hoisted into one
+  and read once for all of them. Hand a lazy chunk what it needs as props, as
+  `card-preview.jsx` hands `preview-editor.jsx` the post type. After a build,
+  `grep -o "window.adminRedesign[A-Za-z]*" dist/assets/*.js` should list only the colour scheme,
+  the list's preview settings and the shell's own `adminRedesignShellLoose`.
+- **Nothing direct in `#wpbody-content` may be a `div`.** The generated page hides every `div`
+  there but its mount, which is why the shell's hairline and veil, like the snapshot's host, are
+  custom elements.
 
 ## Build output
 

@@ -1,0 +1,6 @@
+{
+	"title": "Add Plugins",
+	"capability": "install_plugins",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

@@ -1,0 +1,6 @@
+{
+	"title": "Import",
+	"capability": "import",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

@@ -160,12 +160,13 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
  * draw the same thing from the open mark, which is there at once: the ring, the row tint, and the
  * checkbox as a ticked one. When DataViews catches up it draws the same over them.
  */
-.admin-redesign-media .dataviews-view-grid__card:has([data-media-open]) .dataviews-view-grid__media {
+/* In a picker that takes several files, each picked one gets the same ring and tick. */
+.admin-redesign-media .dataviews-view-grid__card:is(:has([data-media-open]), :has([data-media-picked])) .dataviews-view-grid__media {
 	outline: var(--wpds-border-width-sm, 2px) solid var(--wpds-color-foreground-interactive-brand);
 	outline-offset: var(--wpds-border-width-sm, 2px);
 }
 
-.admin-redesign-media .dataviews-view-table__row:has([data-media-open]) {
+.admin-redesign-media .dataviews-view-table__row:is(:has([data-media-open]), :has([data-media-picked])) {
 	--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
 
 	background-color: var(--dataviews-view-table-row-background);

@@ -84,6 +84,15 @@ export function viewToQuery(view) {
 		}
 	});
 
+	/*
+	 * Only the actor's own files when they cannot edit anyone else's. Read in the edit context,
+	 * core leaves out every file the actor cannot edit but still counts it, so the list came back
+	 * empty under "Showing 0 of 280", and loading more fetched one empty batch after another.
+	 */
+	if (CONFIG.capabilities?.editOthers === false) {
+		query.author = [CONFIG.currentUserId];
+	}
+
 	/**
 	 * Filters the `/wp/v2/media` query the Media screen sends for a view.
 	 *
@@ -153,12 +162,27 @@ export default function useMedia(view, batches = 1) {
 	const current = useMemo(() => {
 		// Batches arrive in order; stop at the first one still on its way.
 		const records = [];
+		const seen = new Set();
 
 		for (const page of pages) {
 			if (!page) {
 				break;
 			}
-			records.push(...page);
+
+			/*
+			 * Once per file. MySQL orders rows that tie on the sort column (uploads in the same
+			 * second, a common thing after a bulk upload) differently from one query to the next,
+			 * so a file can come back in two batches. Keyed twice, the grid draws it twice and
+			 * React warns. See https://core.trac.wordpress.org/ticket/44349 and
+			 * WordPress/wordpress-develop#10262. `REST\StableMediaOrder` breaks the tie by ID on
+			 * the server; this stays for a site where something else sets the order.
+			 */
+			for (const record of page) {
+				if (!seen.has(record.id)) {
+					seen.add(record.id);
+					records.push(record);
+				}
+			}
 		}
 
 		return records;
@@ -234,7 +258,12 @@ export default function useMedia(view, batches = 1) {
 	return {
 		items,
 		totalItems: total,
-		hasMore: hasFirst && hasAll && items.length < total,
+		/*
+		 * By the batches asked for, not the files shown: with a duplicate dropped above, the list
+		 * stays one short of the total for good, and asking for one more batch then asks core for
+		 * a page past the last, which it refuses with a 400 that took the whole library down.
+		 */
+		hasMore: hasFirst && hasAll && batches * query.per_page < total,
 		isLoading: !hasFirst,
 		isLoadingMore: hasFirst && !hasAll,
 		hasLoaded: hasLoaded.current,

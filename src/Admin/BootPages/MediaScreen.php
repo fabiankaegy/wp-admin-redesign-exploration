@@ -333,9 +333,12 @@ class MediaScreen implements ModuleInterface {
 	 * response cannot carry: how to upload, which kinds of file exist, and what else is
 	 * registered on attachments that the screen should offer.
 	 *
+	 * Public, because the library also opens as a picker on other screens (Site Icon on General),
+	 * and the picker reads the same `window.adminRedesignMedia`.
+	 *
 	 * @return array<string, mixed>
 	 */
-	private function get_app_config(): array {
+	public static function get_app_config(): array {
 		return [
 			'pageSlug'      => Constants::MEDIA_PAGE_SLUG,
 			'pageTitle'     => __( 'Media Library', 'admin-redesign-exploration' ),
@@ -348,7 +351,9 @@ class MediaScreen implements ModuleInterface {
 			'meta'          => self::get_meta_entries(),
 			'upload'        => self::get_upload_settings(),
 			'capabilities'  => [
-				'upload' => current_user_can( self::CAPABILITY ),
+				'upload'     => current_user_can( self::CAPABILITY ),
+				// Without it the library lists only the actor's own files (see `viewToQuery()`).
+				'editOthers' => current_user_can( get_post_type_object( 'attachment' )->cap->edit_others_posts ),
 			],
 		];
 	}
@@ -574,17 +579,21 @@ class MediaScreen implements ModuleInterface {
 		$orderby  = InitialView::pick( self::SORTABLE, self::SORTABLE[0], $search['orderby'] ?? '', $sort['field'] ?? '' );
 		$order    = InitialView::pick( [ 'desc', 'asc' ], 'desc', $search['order'] ?? '', $sort['direction'] ?? '' );
 
-		$paths[] = add_query_arg(
-			[
-				'context'  => 'edit',
-				'_embed'   => 'author,wp:attached-to',
-				'per_page' => min( $per_page, Constants::PER_PAGE_MAX ),
-				'orderby'  => $orderby,
-				'order'    => $order,
-				'page'     => 1,
-			],
-			'/wp/v2/media'
-		);
+		$args = [
+			'context'  => 'edit',
+			'_embed'   => 'author,wp:attached-to',
+			'per_page' => min( $per_page, Constants::PER_PAGE_MAX ),
+			'orderby'  => $orderby,
+			'order'    => $order,
+			'page'     => 1,
+		];
+
+		// The same scope the app asks for (see `viewToQuery()`), or the preload is never used.
+		if ( ! current_user_can( get_post_type_object( 'attachment' )->cap->edit_others_posts ) ) {
+			$args['author'] = [ get_current_user_id() ];
+		}
+
+		$paths[] = add_query_arg( $args, '/wp/v2/media' );
 
 		return $paths;
 	}
@@ -597,11 +606,23 @@ class MediaScreen implements ModuleInterface {
 	public function enqueue_config(): void {
 		wp_register_script( self::HANDLE . '-config', false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file to cache, only an inline script
 
-		wp_add_inline_script(
-			self::HANDLE . '-config',
-			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( $this->get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
-		);
+		self::add_config_to( self::HANDLE . '-config' );
 
 		wp_enqueue_script( self::HANDLE . '-config' );
+	}
+
+	/**
+	 * Print `window.adminRedesignMedia` with a script, for this screen and for the screens that
+	 * use parts of the library (the upload queue, the details form) without being the library.
+	 *
+	 * @param string $handle A registered script handle.
+	 *
+	 * @return void
+	 */
+	public static function add_config_to( string $handle ): void {
+		wp_add_inline_script(
+			$handle,
+			'window.' . self::CONFIG_VAR . ' = ' . wp_json_encode( self::get_app_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';'
+		);
 	}
 }

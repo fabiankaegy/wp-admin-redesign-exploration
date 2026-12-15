@@ -31,6 +31,7 @@
 import { useState } from '@wordpress/element';
 import { useMergeRefs } from '@wordpress/compose';
 
+import { CONFIG } from './config';
 import { LazyCardCanvas } from './lazy-preview';
 import useCardIntersection from './use-card-intersection';
 import useFrameSettled from './use-frame-settled';
@@ -101,7 +102,7 @@ const LiveCardPreview = ({ item }) => {
 	return (
 		<div ref={ref} className="admin-redesign__card-preview" data-preview-frame={frame}>
 			{isIntersecting && item?.id ? (
-				<LazyCardCanvas postId={item.id} fallback={() => <CardFallback item={item} />} />
+				<LazyCardCanvas postType={CONFIG.postType} postId={item.id} fallback={() => <CardFallback item={item} />} />
 			) : (
 				<CardFallback item={item} />
 			)}

@@ -567,3 +567,29 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		padding-inline: 0;
 	}
 }
+
+/* ── Core's own boot pages: Settings → Connectors and Appearance → Fonts ──
+ * They draw `@wordpress/admin-ui`'s page header: a white band with a 15px
+ * title. This plugin's screens have a 20px title on a 36px row, on the page's
+ * own surface. Only the header is touched, and only on these two screens,
+ * so another plugin's boot page keeps its own. The class names are CSS
+ * modules', hashed per build, so they are matched by their readable ends.
+ */
+:is(body.options-connectors-php, body.font-library-php) .admin-ui-navigable-region > [class$="__header"] {
+	background: none;
+	border-block-end-color: var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+:is(body.options-connectors-php, body.font-library-php) .admin-ui-navigable-region [class$="__header-title"] {
+	font-size: var(--wpds-typography-font-size-xl);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: 36px;
+}
+
+/* As close to the title's text as on this plugin's screens. */
+:is(body.options-connectors-php, body.font-library-php) .admin-ui-navigable-region [class$="__header-subtitle"] {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-md);
+	margin-block-start: -2px;
+	max-inline-size: 75ch;
+}

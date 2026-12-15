@@ -58,3 +58,28 @@ export const useOpenFile = () => useSyncExternalStore(subscribe, () => openId);
  * @returns {boolean} True for the open file.
  */
 export const useIsOpenFile = (id) => useSyncExternalStore(subscribe, () => openId === id);
+
+/*
+ * The files a picker that takes several has picked. DataViews only draws its own selection when
+ * there are bulk actions, and a picker has none, so the tiles mark themselves from this instead.
+ * One picked file is the open one, which is marked already; this is for a gallery's several.
+ */
+let picked = new Set();
+
+/**
+ * Mark these files as picked, or none.
+ *
+ * @param {Array<number|string>} ids Attachment IDs.
+ */
+export function setPickedFiles(ids) {
+	picked = new Set(ids.map(Number));
+	listeners.forEach((listener) => listener());
+}
+
+/**
+ * Whether one file is picked, re-rendering only when that changes for it.
+ *
+ * @param {number} id Attachment ID.
+ * @returns {boolean} True for a picked file.
+ */
+export const useIsPickedFile = (id) => useSyncExternalStore(subscribe, () => picked.has(id));

@@ -48,6 +48,7 @@ import useTerms from './use-terms';
 import useUpdateTerm from './use-update-term';
 import TermPanel from './term-panel';
 import FormPane from './form-pane';
+import TermEditor from './term-editor';
 import { HeaderActionsSlot, PageExtrasSlot } from './slots';
 import { getDefaultLayouts, hasSplitForm } from './layouts';
 import {
@@ -623,4 +624,5 @@ const TermsPage = () => (
 	</SlotFillProvider>
 );
 
-export const stage = withColorScheme(TermsPage);
+// On `term.php` the same page draws one term's editor instead of the list (see term-editor.jsx).
+export const stage = withColorScheme(CONFIG.term ? TermEditor : TermsPage);

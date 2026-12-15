@@ -17,14 +17,19 @@ import { store as noticesStore } from '@wordpress/notices';
  * `{ actions: [ { label, url } ] }` puts a link in the snackbar, so duplicating an item can hand
  * over an "Edit" without navigating anywhere on its own.
  *
+ * `context` sends the notices somewhere other than the page's snackbars, for a modal that draws its
+ * own (the media picker): the page's list sits under the modal and would announce them a second
+ * time.
+ *
+ * @param {string} [context] A `core/notices` context. The page's own when left out.
  * @returns {{notifySuccess: Function, notifyError: Function}} Notice dispatchers.
  */
-export default function useNotices() {
+export default function useNotices(context) {
 	const { createSuccessNotice, createErrorNotice } = useDispatch(noticesStore);
 
 	const notifySuccess = useCallback(
-		(message, options) => createSuccessNotice(message, { type: 'snackbar', ...options }),
-		[createSuccessNotice],
+		(message, options) => createSuccessNotice(message, { type: 'snackbar', context, ...options }),
+		[createSuccessNotice, context],
 	);
 
 	/*
@@ -36,10 +41,11 @@ export default function useNotices() {
 		(message) =>
 			createErrorNotice(message, {
 				type: 'snackbar',
+				context,
 				isDismissible: true,
 				explicitDismiss: true,
 			}),
-		[createErrorNotice],
+		[createErrorNotice, context],
 	);
 
 	return { notifySuccess, notifyError };

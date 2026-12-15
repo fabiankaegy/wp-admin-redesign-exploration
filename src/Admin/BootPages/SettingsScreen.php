@@ -54,10 +54,18 @@ class SettingsScreen implements ModuleInterface {
 	 * @var array<string, string>
 	 */
 	private const IN_PLACE_SCREENS = [
+		Constants::SCREEN_DASHBOARD          => 'index.php',
 		Constants::SCREEN_UPDATES            => 'update-core.php',
+		Constants::SCREEN_MEDIA_NEW          => 'media-new.php',
+		Constants::SCREEN_ATTACHMENT_EDIT    => 'post.php',
+		Constants::SCREEN_PLUGIN_INSTALL     => 'plugin-install.php',
+		Constants::SCREEN_THEME_INSTALL      => 'theme-install.php',
+		Constants::SCREEN_TERM_EDIT          => 'term.php',
 		Constants::SCREEN_COMMENTS           => 'edit-comments.php',
 		Constants::SCREEN_TOOLS              => 'tools.php',
 		Constants::SCREEN_EXPORT             => 'export.php',
+		Constants::SCREEN_IMPORT             => 'import.php',
+		Constants::SCREEN_FILE_EDITORS       => 'theme-editor.php',
 		Constants::SCREEN_SITE_HEALTH        => 'site-health.php',
 		Constants::SCREEN_PRIVACY_REQUESTS   => 'export-personal-data.php',
 		Constants::SCREEN_USERS              => 'users.php',
@@ -70,6 +78,10 @@ class SettingsScreen implements ModuleInterface {
 		Constants::SCREEN_OPTIONS_MEDIA      => 'options-media.php',
 		Constants::SCREEN_OPTIONS_PERMALINK  => 'options-permalink.php',
 		Constants::SCREEN_OPTIONS_PRIVACY    => 'options-privacy.php',
+		Constants::SCREEN_PRIVACY_POLICY_GUIDE => 'privacy-policy-guide.php',
+		Constants::SCREEN_ALL_SETTINGS       => 'options.php',
+		Constants::SCREEN_ABOUT              => 'about.php',
+		Constants::SCREEN_AUTHORIZE_APPLICATION => 'authorize-application.php',
 	];
 
 	/**
@@ -308,10 +320,18 @@ class SettingsScreen implements ModuleInterface {
 	 */
 	private static function get_in_place_label( string $key ): string {
 		$labels = [
+			Constants::SCREEN_DASHBOARD          => __( 'Dashboard → Home', 'admin-redesign-exploration' ),
 			Constants::SCREEN_UPDATES            => __( 'Dashboard → Updates', 'admin-redesign-exploration' ),
+			Constants::SCREEN_MEDIA_NEW          => __( 'Media → Add Media File', 'admin-redesign-exploration' ),
+			Constants::SCREEN_ATTACHMENT_EDIT    => __( 'Media → Edit Media', 'admin-redesign-exploration' ),
+			Constants::SCREEN_PLUGIN_INSTALL     => __( 'Plugins → Add Plugin', 'admin-redesign-exploration' ),
+			Constants::SCREEN_THEME_INSTALL      => __( 'Appearance → Add Theme', 'admin-redesign-exploration' ),
+			Constants::SCREEN_TERM_EDIT          => __( 'Edit Category, Edit Tag and other terms', 'admin-redesign-exploration' ),
 			Constants::SCREEN_COMMENTS           => __( 'Comments', 'admin-redesign-exploration' ),
 			Constants::SCREEN_TOOLS              => __( 'Tools → Available Tools', 'admin-redesign-exploration' ),
 			Constants::SCREEN_EXPORT             => __( 'Tools → Export', 'admin-redesign-exploration' ),
+			Constants::SCREEN_IMPORT             => __( 'Tools → Import', 'admin-redesign-exploration' ),
+			Constants::SCREEN_FILE_EDITORS       => __( 'Tools → Theme and Plugin File Editors', 'admin-redesign-exploration' ),
 			Constants::SCREEN_SITE_HEALTH        => __( 'Tools → Site Health', 'admin-redesign-exploration' ),
 			Constants::SCREEN_PRIVACY_REQUESTS   => __( 'Tools → Export and Erase Personal Data', 'admin-redesign-exploration' ),
 			Constants::SCREEN_USERS              => __( 'Users → All Users', 'admin-redesign-exploration' ),
@@ -324,6 +344,10 @@ class SettingsScreen implements ModuleInterface {
 			Constants::SCREEN_OPTIONS_MEDIA      => __( 'Settings → Media', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_PERMALINK  => __( 'Settings → Permalinks', 'admin-redesign-exploration' ),
 			Constants::SCREEN_OPTIONS_PRIVACY    => __( 'Settings → Privacy', 'admin-redesign-exploration' ),
+			Constants::SCREEN_PRIVACY_POLICY_GUIDE => __( 'Settings → Privacy → Policy Guide', 'admin-redesign-exploration' ),
+			Constants::SCREEN_ALL_SETTINGS       => __( 'All Settings (options.php)', 'admin-redesign-exploration' ),
+			Constants::SCREEN_ABOUT              => __( 'About WordPress (What’s New, Credits, Freedoms, Privacy, Get Involved)', 'admin-redesign-exploration' ),
+			Constants::SCREEN_AUTHORIZE_APPLICATION => __( 'Authorize Application', 'admin-redesign-exploration' ),
 		];
 
 		return $labels[ $key ] ?? $key;
