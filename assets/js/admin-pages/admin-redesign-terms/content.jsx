@@ -40,6 +40,7 @@ import CountSubtitle from '../../admin-shared/count-subtitle';
 import { formatNumber } from '../../admin-shared/format-number';
 import { isSameSearch } from '../../admin-shared/is-same-search';
 import usePersistedView from '../../admin-shared/use-persisted-view';
+import plainTitles from '../../admin-shared/plain-titles';
 import useNotices from '../../admin-shared/use-notices';
 import { CONFIG, canEdit } from './config';
 import getFields from './fields';
@@ -49,6 +50,7 @@ import useUpdateTerm from './use-update-term';
 import TermPanel from './term-panel';
 import FormPane from './form-pane';
 import TermEditor from './term-editor';
+import ClassicViewCommand from '../../admin-shared/classic-view-command';
 import { HeaderActionsSlot, PageExtrasSlot } from './slots';
 import { getDefaultLayouts, hasSplitForm } from './layouts';
 import {
@@ -64,6 +66,7 @@ import {
 import '@wordpress/dataviews/build-style/style.css';
 // The chrome shared with the post list, first so this page's own rules can override it.
 import '../../admin-shared/dataviews-screen.css';
+import '../../admin-shared/split-layout.css';
 import './admin.css';
 
 /**
@@ -79,7 +82,9 @@ const EmptyState = ({ isFiltered, onAdd }) => {
 		return (
 			<div className="admin-redesign__no-results">
 				<h2>{__('Nothing matches this view', 'admin-redesign-exploration')}</h2>
-				<p>{__('Try a different search term, or clear the filters.', 'admin-redesign-exploration')}</p>
+				<p>
+					{__('Try a different search term, or clear the filters.', 'admin-redesign-exploration')}
+				</p>
 			</div>
 		);
 	}
@@ -162,9 +167,7 @@ const TermsStage = () => {
 				...view,
 				page: 1,
 				filters: [
-					...(view.filters ?? []).filter(
-						(filter) => filter.field !== PARENT_FILTER_FIELD,
-					),
+					...(view.filters ?? []).filter((filter) => filter.field !== PARENT_FILTER_FIELD),
 					{ field: PARENT_FILTER_FIELD, operator: 'is', value: parentId },
 				],
 			});
@@ -382,6 +385,12 @@ const TermsStage = () => {
 		[onCommitName, onCommitMeta, onFilterByParent],
 	);
 
+	// A list layout's titles select the row rather than open the editor (see plain-titles.js).
+	const shownFields = useMemo(
+		() => (isSplitForm ? plainTitles(fields) : fields),
+		[isSplitForm, fields],
+	);
+
 	const actions = useMemo(
 		() =>
 			getActions({
@@ -426,22 +435,28 @@ const TermsStage = () => {
 	// Also while loading: the pane reserves its column, so it does not pop in once rows arrive.
 	const showFormPane = isSplitForm && (isCreating || items.length > 0 || isLoading);
 
+	/*
+	 * The two-panel frame is for when there is a form beside the list. A taxonomy with nothing in
+	 * it keeps the full-width page, so its empty state is not pinned into a 420px panel.
+	 */
+	const isSplit = showFormPane;
+
 	const isFiltered = !!view.search || (view.filters ?? []).length > 0;
 
 	const subtitle = (
 		<CountSubtitle
 			isLoading={isLoading}
 			label={sprintf(
-						/* translators: 1: number of terms shown, 2: total number of terms. */
-						_n(
-							'Showing %1$s of %2$s term',
-							'Showing %1$s of %2$s terms',
-							paginationInfo.totalItems,
-							'admin-redesign-exploration',
-						),
-						formatNumber(items.length),
-						formatNumber(paginationInfo.totalItems),
-					)}
+				/* translators: 1: number of terms shown, 2: total number of terms. */
+				_n(
+					'Showing %1$s of %2$s term',
+					'Showing %1$s of %2$s terms',
+					paginationInfo.totalItems,
+					'admin-redesign-exploration',
+				),
+				formatNumber(items.length),
+				formatNumber(paginationInfo.totalItems),
+			)}
 		/>
 	);
 
@@ -451,6 +466,29 @@ const TermsStage = () => {
 		CONFIG.singularLabel,
 	);
 
+	const addButton =
+		canEdit() &&
+		!CONFIG.hideDefaultNewButton &&
+		/*
+		 * A link when a site pointed "Add new" somewhere else, a button otherwise: the default
+		 * destination is this screen's own form, and a screen that navigates away to add a term
+		 * would throw away the list the actor is standing in.
+		 */
+		(CONFIG.newUrl ? (
+			<Button
+				variant="primary"
+				size={isSplit ? 'compact' : undefined}
+				icon={plus}
+				href={CONFIG.newUrl}
+			>
+				{addLabel}
+			</Button>
+		) : (
+			<Button variant="primary" size={isSplit ? 'compact' : undefined} icon={plus} onClick={onAdd}>
+				{addLabel}
+			</Button>
+		));
+
 	const actionsRegion = (
 		<>
 			{!!CONFIG.classicUrl && (
@@ -458,25 +496,154 @@ const TermsStage = () => {
 					{__('Classic view', 'admin-redesign-exploration')}
 				</Button>
 			)}
-			{canEdit() &&
-				!CONFIG.hideDefaultNewButton &&
-				/*
-				 * A link when a site pointed "Add new" somewhere else, a button otherwise: the
-				 * default destination is this screen's own panel, and a screen that navigates away
-				 * to add a term would throw away the list the actor is standing in.
-				 */
-				(CONFIG.newUrl ? (
-					<Button variant="primary" icon={plus} href={CONFIG.newUrl}>
-						{addLabel}
-					</Button>
-				) : (
-					<Button variant="primary" icon={plus} onClick={onAdd}>
-						{addLabel}
-					</Button>
-				))}
+			{addButton}
 			<HeaderActionsSlot />
 		</>
 	);
+
+	const errorState = (
+		<div className="admin-redesign__no-results">
+			<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
+			<p>{error}</p>
+			<Button variant="secondary" onClick={refresh}>
+				{__('Try again', 'admin-redesign-exploration')}
+			</Button>
+		</div>
+	);
+
+	const dataViews = (
+		<DataViews
+			data={items}
+			fields={shownFields}
+			view={view}
+			onChangeView={onChangeView}
+			actions={actions}
+			defaultLayouts={defaultLayouts}
+			// Totals come from X-WP-Total / X-WP-TotalPages on every response, so pagination is
+			// always honest about how much sits behind this page.
+			paginationInfo={paginationInfo}
+			isLoading={isLoading}
+			getItemId={(item) => String(item.id)}
+			selection={selection}
+			onChangeSelection={onChangeSelection}
+			searchLabel={sprintf(
+				/* translators: %s: lowercase plural taxonomy label. */
+				__('Search %s', 'admin-redesign-exploration'),
+				CONFIG.pluralLabel,
+			)}
+			config={{ perPageSizes: PER_PAGE_SIZES }}
+			empty={<EmptyState isFiltered={isFiltered} onAdd={CONFIG.newUrl ? undefined : onAdd} />}
+		/>
+	);
+
+	const formPane = (
+		<FormPane
+			item={selectedItem}
+			isCreating={isCreating}
+			resetToken={resetToken}
+			onSaved={onSaved}
+			onCancel={onPaneCancel}
+			onError={notifyError}
+			onDeleted={onDeleted}
+			notifySuccess={notifySuccess}
+			notifyError={notifyError}
+			onDirtyChange={onFormDirtyChange}
+		/>
+	);
+
+	const extras = (
+		<>
+			{pendingSelection && (
+				<Modal
+					title={__('Discard unsaved changes?', 'admin-redesign-exploration')}
+					size="small"
+					onRequestClose={() => setPendingSelection(null)}
+				>
+					<p>
+						{__(
+							'The form has edits that have not been saved. Opening another row throws them away.',
+							'admin-redesign-exploration',
+						)}
+					</p>
+					<Flex justify="flex-end">
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={() => setPendingSelection(null)}
+						>
+							{__('Keep editing', 'admin-redesign-exploration')}
+						</Button>
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							isDestructive
+							onClick={() => {
+								isFormDirty.current = false;
+								applySelection(pendingSelection);
+								setPendingSelection(null);
+							}}
+						>
+							{__('Discard changes', 'admin-redesign-exploration')}
+						</Button>
+					</Flex>
+				</Modal>
+			)}
+
+			<PageExtrasSlot />
+
+			{/* Always rendered, so the drawer can slide out after it closes. */}
+			<TermPanel
+				isOpen={isPanelOpen}
+				target={target}
+				onSaved={onSaved}
+				onClose={closePanel}
+				onError={notifyError}
+				onDeleted={onDeleted}
+				notifySuccess={notifySuccess}
+				notifyError={notifyError}
+			/>
+		</>
+	);
+
+	/*
+	 * The split layout is the post list's split view with the form where the preview is: the list
+	 * in a panel and the selected term's form in a second panel, on the dark frame. The title and
+	 * the way to add one move into the list's own header, and "Classic view" into the command
+	 * palette.
+	 */
+	if (isSplit) {
+		return (
+			<div className="admin-redesign-boot admin-redesign-boot--split">
+				<ClassicViewCommand
+					name={'adminRedesign/switch-to-classic-' + CONFIG.taxonomy}
+					label={sprintf(
+						/* translators: %s: lowercase plural taxonomy label, e.g. "categories". */
+						__('Switch to the classic %s screen', 'admin-redesign-exploration'),
+						CONFIG.pluralLabel,
+					)}
+					keywords={['edit-tags', CONFIG.taxonomy]}
+					url={CONFIG.classicUrl}
+				/>
+
+				<div className="admin-redesign-split admin-redesign-split--form">
+					<section className="admin-redesign-split__list admin-redesign">
+						<header className="admin-redesign-split__list-header">
+							<h1>{CONFIG.pageTitle || __('Terms', 'admin-redesign-exploration')}</h1>
+							<div className="admin-redesign-split__list-actions">
+								<HeaderActionsSlot />
+								{addButton}
+							</div>
+						</header>
+						{error ? errorState : <div className="admin-redesign__records">{dataViews}</div>}
+					</section>
+
+					<div className="admin-redesign-split__pane admin-redesign">{formPane}</div>
+				</div>
+
+				<div className="admin-redesign">{extras}</div>
+			</div>
+		);
+	}
 
 	return (
 		<AdminPageLayout
@@ -488,123 +655,14 @@ const TermsStage = () => {
 			contentClassName="admin-redesign-boot-content--flush"
 		>
 			<div className="admin-redesign">
-				{!!error && (
-					<div className="admin-redesign__no-results">
-						<h2>{__('This list could not be loaded', 'admin-redesign-exploration')}</h2>
-						<p>{error}</p>
-						<Button variant="secondary" onClick={refresh}>
-							{__('Try again', 'admin-redesign-exploration')}
-						</Button>
+				{error ? (
+					errorState
+				) : (
+					<div className="admin-redesign__views">
+						<div className="admin-redesign__records">{dataViews}</div>
 					</div>
 				)}
-
-				{!error && (
-					<div
-						className={
-							showFormPane
-								? 'admin-redesign__views admin-redesign__views--split'
-								: 'admin-redesign__views'
-						}
-					>
-						<div className="admin-redesign__records">
-							<DataViews
-								data={items}
-								fields={fields}
-								view={view}
-								onChangeView={onChangeView}
-								actions={actions}
-								defaultLayouts={defaultLayouts}
-								// Totals come from X-WP-Total / X-WP-TotalPages on every response,
-								// so pagination is always honest about how much sits behind this
-								// page.
-								paginationInfo={paginationInfo}
-								isLoading={isLoading}
-								getItemId={(item) => String(item.id)}
-								selection={selection}
-								onChangeSelection={onChangeSelection}
-								searchLabel={sprintf(
-									/* translators: %s: lowercase plural taxonomy label. */
-									__('Search %s', 'admin-redesign-exploration'),
-									CONFIG.pluralLabel,
-								)}
-								config={{ perPageSizes: PER_PAGE_SIZES }}
-								empty={
-									<EmptyState
-										isFiltered={isFiltered}
-										onAdd={CONFIG.newUrl ? undefined : onAdd}
-									/>
-								}
-							/>
-						</div>
-
-						{/* Nothing to edit when nothing matched — the empty state inside DataViews
-						    is the whole message at that point. */}
-						{showFormPane && (
-							<FormPane
-								item={selectedItem}
-								isCreating={isCreating}
-								resetToken={resetToken}
-								onSaved={onSaved}
-								onCancel={onPaneCancel}
-								onError={notifyError}
-								onDeleted={onDeleted}
-								notifySuccess={notifySuccess}
-								notifyError={notifyError}
-								onDirtyChange={onFormDirtyChange}
-							/>
-						)}
-					</div>
-				)}
-
-				{pendingSelection && (
-					<Modal
-						title={__('Discard unsaved changes?', 'admin-redesign-exploration')}
-						size="small"
-						onRequestClose={() => setPendingSelection(null)}
-					>
-						<p>
-							{__(
-								'The form has edits that have not been saved. Opening another row throws them away.',
-								'admin-redesign-exploration',
-							)}
-						</p>
-						<Flex justify="flex-end">
-							<Button
-								__next40pxDefaultSize
-								variant="tertiary"
-								onClick={() => setPendingSelection(null)}
-							>
-								{__('Keep editing', 'admin-redesign-exploration')}
-							</Button>
-							<Button
-								__next40pxDefaultSize
-								variant="primary"
-								isDestructive
-								onClick={() => {
-									isFormDirty.current = false;
-									applySelection(pendingSelection);
-									setPendingSelection(null);
-								}}
-							>
-								{__('Discard changes', 'admin-redesign-exploration')}
-							</Button>
-						</Flex>
-					</Modal>
-				)}
-
-				<PageExtrasSlot />
-
-				{/* Always rendered, so the drawer can slide out after it closes. */}
-				<TermPanel
-					isOpen={isPanelOpen}
-					target={target}
-					onSaved={onSaved}
-					onClose={closePanel}
-					onError={notifyError}
-					onDeleted={onDeleted}
-					notifySuccess={notifySuccess}
-					notifyError={notifyError}
-				/>
+				{extras}
 			</div>
 		</AdminPageLayout>
 	);

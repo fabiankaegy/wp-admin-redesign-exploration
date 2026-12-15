@@ -86,12 +86,30 @@ export const PARENT_FILTER_FIELD = 'parentOf';
  * @returns {object} A view fragment — possibly empty.
  */
 export function getPersistedView() {
-	return prunePersistedView(readPersistedView(PREFERENCE_KEY), {
+	const view = prunePersistedView(readPersistedView(PREFERENCE_KEY), {
 		layoutTypes: getLayoutTypes(),
 		fieldIds: getRegisteredFieldIds(),
 		perPageSizes: PER_PAGE_SIZES,
 		sortFields: SORTABLE,
 	});
+
+	/*
+	 * The list's rows used to show the parent and the count as two fields, at balanced density.
+	 * A preference saved then is that old default, not a choice, so it gives way to the summary
+	 * line rather than keep the old rows for everyone who has opened the screen before.
+	 */
+	const isOldListDefault =
+		'list' === (view.type ?? DEFAULT_LAYOUT_TYPE) &&
+		Array.isArray(view.fields) &&
+		view.fields.length > 0 &&
+		view.fields.every((id) => ['parent', 'count'].includes(id));
+
+	if (isOldListDefault) {
+		delete view.fields;
+		delete view.layout;
+	}
+
+	return view;
 }
 
 /**

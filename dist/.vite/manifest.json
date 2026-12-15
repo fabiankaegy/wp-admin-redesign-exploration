@@ -252,6 +252,10 @@
     "file": "assets/slots-BKirGMW1.js",
     "name": "slots"
   },
+  "_split-layout-BSVGIzYA.js": {
+    "file": "assets/split-layout-BSVGIzYA.js",
+    "name": "split-layout"
+  },
   "_style-B5h5UL7E.js": {
     "file": "assets/style-B5h5UL7E.js",
     "name": "style",
@@ -503,6 +507,7 @@
       "_close-small-BM-Pgn8C.js",
       "_trash-C2X78IRZ.js",
       "_views-nav-DZjzYxwt.js",
+      "_split-layout-BSVGIzYA.js",
       "_slots-BKirGMW1.js",
       "_preview-shared-DMTHEsxw.js",
       "_record-drawer-BcNEdz7C.js",
@@ -843,6 +848,7 @@
       "_format-number-ChuOLZ12.js",
       "_is-same-search-D41ERUai.js",
       "_dataviews-screen-D28tiJqC.js",
+      "_split-layout-BSVGIzYA.js",
       "_use-notices-7zy_Knat.js",
       "_meta-fields-BoBsPP56.js",
       "_external-Dzm6cq6w.js",
