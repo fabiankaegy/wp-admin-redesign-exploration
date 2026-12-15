@@ -36,6 +36,11 @@ About 21 of roughly 80 core settings are in REST. Exposing the rest is not hard:
 - **Date and time formats:** presets plus a "custom" radio that `options.php` resolves from `date_format_custom`.
 - **`WPLANG`:** the classic screen can download a language pack on save. REST accepts only installed languages.
 - **Permalinks:** saving sets `$wp_rewrite` and flushes rewrite rules in `options-permalink.php` itself. Nothing reaches `update_option` through `options.php`.
+- **`default_role`:** open registration with a privileged default role is a known way to take over a site through a plugin bug that writes any option. Since 7.0 core leaves Administrator and Editor out of the dropdown ([#43936](https://core.trac.wordpress.org/ticket/43936)), so a REST enum has to leave them out too. [#46744](https://core.trac.wordpress.org/ticket/46744) would enforce this on the option.
+
+### Why core keeps these out of REST
+
+The gaps are partly deliberate. The settings endpoint was scoped to settable options in 4.7, with read-only and derived values left out ([#38490](https://core.trac.wordpress.org/ticket/38490)), and `url`/`email` are hidden on multisite ([#39005](https://core.trac.wordpress.org/ticket/39005)). Opening it further is stuck on the controller being security sensitive: response filters could leak data to non-admins, and per-setting permissions would be bypassable through `options.php` ([#48885](https://core.trac.wordpress.org/ticket/48885), [#43210](https://core.trac.wordpress.org/ticket/43210)). Core's Abilities API, the newest writer, treats the site addresses and admin email as read-only and leaves `gmt_offset` out because only the General form keeps it in sync with `timezone_string` ([WordPress/wordpress-develop#10892](https://github.com/WordPress/wordpress-develop/pull/10892), [#66899](https://core.trac.wordpress.org/ticket/66899)). The README's "Core settings on `/wp/v2/settings`" section lists what this plugin exposes and the rule each option keeps.
 
 ### Where third-party fields go on each screen
 

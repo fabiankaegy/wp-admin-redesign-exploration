@@ -397,6 +397,8 @@ The post list layout registry ships `table`, `grid` and `list`, and a new entry 
 
 Post lists read core's own `/wp/v2/<rest_base>` route, extended through its `admin_redesign` param (see [REST API](#rest-api)), and write to it. The other routes sit under `admin-redesign/v1`, and the term route only answers for taxonomies in the registry. Term writes have no route here: they go to core.
 
+The settings screens add the core options core keeps out of `/wp/v2/settings`, such as `home`, `default_role`, `gmt_offset` and most of Discussion and Media. Core leaves some of them out on purpose, so each keeps the rule the classic screen applies. See [Core settings on `/wp/v2/settings`](#core-settings-on-wpv2settings) for what is exposed, why core holds back, and the Trac tickets.
+
 | Route | Method | Permission |
 | --- | --- | --- |
 | `/admin-dataviews/terms` | GET | The taxonomy's `manage_terms` |
@@ -2507,6 +2509,53 @@ term with no posts is the one most likely to need managing.
 
 There is **no term write route**, on purpose: `/wp/v2/{rest_base}` is fully writable for terms, so
 every create, rename, reparent and delete on a term screen goes to core.
+
+### Core settings on `/wp/v2/settings`
+
+The settings screens save core's fields through `/wp/v2/settings`, but core exposes only about 21
+of its roughly 80 settings there. Each screen registers the rest of its own options with
+`register_setting( …, [ 'show_in_rest' => … ] )`, in the screen's own group, on every request
+(REST requests need them too). Those settings then exist on `/wp/v2/settings` for **every** REST
+client with `manage_options`, not only for these screens. That is the same capability `options.php`
+asks for, but it is a wider surface than core chose, and some of the gaps are deliberate.
+
+Why core keeps the endpoint small, and where that is being discussed:
+
+- **The endpoint is for settable options only.** Read-only and derived values stay out
+  ([#38490](https://core.trac.wordpress.org/ticket/38490), 4.7). `url` and `email` are not
+  registered at all on multisite, where General Settings cannot change them
+  ([#39005](https://core.trac.wordpress.org/ticket/39005)).
+- **The controller is security sensitive.** Making settings public or giving them per-setting
+  permissions is stuck on information disclosure through response filters, and on `options.php`
+  ignoring any permission callback
+  ([#48885](https://core.trac.wordpress.org/ticket/48885),
+  [#43210](https://core.trac.wordpress.org/ticket/43210)).
+- **Some options only work through the classic form.** Core's Abilities API treats the WordPress
+  address, the site address and the admin email as read-only, and leaves `gmt_offset` out
+  ([WordPress/wordpress-develop#10892](https://github.com/WordPress/wordpress-develop/pull/10892),
+  [#66899](https://core.trac.wordpress.org/ticket/66899)). Value rules that `options.php` applies are
+  moving into the Settings API
+  ([#66900](https://core.trac.wordpress.org/ticket/66900),
+  [#66963](https://core.trac.wordpress.org/ticket/66963),
+  [#66804](https://core.trac.wordpress.org/ticket/66804)).
+- **Open registration with a privileged default role is a known takeover path.** A plugin bug that
+  lets someone write any option turns registration on, makes Administrator the default role, and
+  signs up. Core 7.0 removed Administrator and Editor from the dropdown
+  ([#43936](https://core.trac.wordpress.org/ticket/43936)), and
+  [#46744](https://core.trac.wordpress.org/ticket/46744) would enforce it on the option itself.
+
+What the plugin does about each option core leaves out:
+
+| Option | Exposed as | The rule it keeps |
+|---|---|---|
+| `new_admin_email` | `new_admin_email` | `admin_email` is never written directly. The form writes the pending address, and the plugin attaches core's `update_option_new_admin_email()` on REST requests (it lives in `wp-admin/includes/misc.php`, which REST never loads), so the new address has to confirm, as on the classic screen. |
+| `gmt_offset` | `gmt_offset` | Written only together with `timezone`, as `options.php` does. A write with a named `timezone` drops `gmt_offset`, because core works the offset out from the zone. A write without one sets `timezone` to empty, so the offset applies. The value must be between -12 and 14. |
+| `home` | `home` | Single site only, like `url`. Shown read-only when `WP_HOME` is defined. |
+| `users_can_register`, `default_role` | same | Single site only. The `default_role` enum leaves out the roles in core's `default_role_dropdown_excluded_roles` (Administrator and Editor), so REST cannot set what the classic dropdown cannot. The stored role stays a choice, as in core, and Site Health warns about it. |
+| Writing, Reading, Discussion, Media | same names | Plain options, with their types and choices in the schema. `mailserver_pass` is readable by administrators over REST, as it is in the classic form. |
+
+Permalinks and Privacy register nothing: Permalinks saves through core's own handler, and the
+privacy policy page is already in core's list.
 
 ### The post lists on `/wp/v2`
 
