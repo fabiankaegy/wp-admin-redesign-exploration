@@ -259,3 +259,13 @@
 .admin-redesign .dataviews-view-table .dataviews-view-table__cell-align-end {
 	font-variant-numeric: tabular-nums;
 }
+
+/* A list layout's title is plain text (admin-shared/plain-titles.js), so it no longer gets the
+ * one-line ellipsis DataViews gives a link in the title cell. Keep that line: rows of one height
+ * are what make a narrow list scannable, and the full title is in the `title` attribute. */
+.admin-redesign .dataviews-view-list .dataviews-title-field span.admin-redesign__title {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
