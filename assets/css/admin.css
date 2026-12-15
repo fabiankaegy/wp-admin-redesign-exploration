@@ -86,16 +86,41 @@ body.admin-redesign-importer.admin-redesign-scheme-dark {
 	--admin-redesign-importer-muted: var(--admin-redesign-dark-muted);
 }
 
+/* The link back and the importer's title make a page header like the boot
+ * screens': the same 16px top, the title in the same 36px row, and a rule
+ * under it across the whole stage. The stage pads 20px and `.wrap` sits 4px
+ * in from that (classic-chrome.css), so the link takes the same 4px to line
+ * up with the title, and pulls up 4px to start where a boot header's does.
+ */
+body.admin-redesign-importer .admin-redesign-importer-return {
+	margin: -4px 0 var(--wpds-dimension-gap-xs) 4px;
+}
+
 body.admin-redesign-importer #wpbody-content > .wrap {
+	margin-block-start: 0;
+}
+
+/* Reading width for the importer's content, not for the header's rule. */
+body.admin-redesign-importer #wpbody-content > .wrap > :not(h2:first-child) {
 	max-inline-size: 760px;
 }
 
 body.admin-redesign-importer #wpbody-content > .wrap > h2:first-child {
+	border-block-end: 1px solid var(--admin-redesign-importer-stroke);
+	/* Out to the stage's edges; ink overflow only, so the stage's own overflow
+	 * clips it and nothing scrolls sideways. */
+	border-image: linear-gradient(var(--admin-redesign-importer-stroke), var(--admin-redesign-importer-stroke)) 0 0 1 0 / 0 0 1px 0 / 0 100vw;
+	color: var(--wpds-color-foreground-content-neutral);
 	font-size: var(--wpds-typography-font-size-xl);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 36px;
-	margin: 0 0 var(--wpds-dimension-gap-md);
-	padding: 0;
+	margin: 0 0 var(--wpds-dimension-padding-lg);
+	padding: 0 0 var(--wpds-dimension-padding-lg);
+}
+
+/* The importer's first paragraph starts where a boot screen's content does. */
+body.admin-redesign-importer #wpbody-content > .wrap > h2:first-child + p {
+	margin-block-start: 0;
 }
 
 body.admin-redesign-importer .wrap .narrow {
