@@ -1,5 +1,13 @@
 # admin-redesign
 
+## 0.7.1
+
+### Patch Changes
+
+- [#65](https://github.com/fabiankaegy/wp-admin-redesign-exploration/pull/65) [`e0ec890`](https://github.com/fabiankaegy/wp-admin-redesign-exploration/commit/e0ec8902278329bc0457c31797c53bf6a99259bf) Thanks [@fabiankaegy](https://github.com/fabiankaegy)! - Classic dashboard widgets that draw their own frame, such as Jetpack Stats, are no longer padded twice: the frame now fills the card, as it does on the classic dashboard.
+
+- [#66](https://github.com/fabiankaegy/wp-admin-redesign-exploration/pull/66) [`1f0574b`](https://github.com/fabiankaegy/wp-admin-redesign-exploration/commit/1f0574ba31a54fe98e5b1d1014961db5155e79a8) Thanks [@fabiankaegy](https://github.com/fabiankaegy)! - Plugin menu icons sit centred in the menu again: Site Kit's no longer sits low and clipped, and Elementor's no longer shows half its logo beside half a gear.
+
 ## 0.7.0
 
 ### Minor Changes
