@@ -197,6 +197,10 @@ body.admin-redesign-dashboard-is-dragging iframe {
 /* ── Compatibility mode ──
  * A classic widget keeps its `postbox` and `inside` so its own styles and scripts find it; the
  * card is the frame, so the box draws none of its own.
+ *
+ * The card's padding moves onto `inside`, as in core, so a widget that zeroes it to draw its own
+ * frame (`#jetpack_summary_widget .inside { padding: 0 }`) still can. Hence no id here: an id
+ * would outrank the widget's own rule and pad it twice.
  */
 
 #dashboard-widgets .admin-redesign-dashboard-legacy .postbox {
@@ -207,12 +211,13 @@ body.admin-redesign-dashboard-is-dragging iframe {
 	min-inline-size: 0;
 }
 
-#dashboard-widgets .admin-redesign-dashboard-legacy .postbox .inside {
+.admin-redesign-dashboard-legacy .postbox .inside {
 	margin: 0;
-	padding: 0;
+	padding: var(--wpds-dimension-padding-xl, 20px) var(--wpds-dimension-padding-2xl, 24px) var(--wpds-dimension-padding-2xl, 24px);
 }
 
 .admin-redesign-dashboard-card.is-legacy .admin-redesign-dashboard-card__body {
+	padding: 0;
 	font-size: 13px;
 	line-height: 1.5;
 	overflow-x: auto;
@@ -231,6 +236,11 @@ body.admin-redesign-dashboard-is-dragging iframe {
 
 .admin-redesign-dashboard-configure[hidden] {
 	display: none;
+}
+
+/* A legacy card's body has no padding of its own (see Compatibility mode). */
+.admin-redesign-dashboard-card.is-legacy .admin-redesign-dashboard-configure {
+	padding: var(--wpds-dimension-padding-xl, 20px) var(--wpds-dimension-padding-2xl, 24px) var(--wpds-dimension-padding-2xl, 24px);
 }
 
 .admin-redesign-dashboard-configure .dashboard-widget-control-form .submit {
