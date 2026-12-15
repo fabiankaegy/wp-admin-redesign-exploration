@@ -55,6 +55,7 @@ import EditPanel from './edit-panel';
 import '@wordpress/dataviews/build-style/style.css';
 // The chrome shared with the term screens, first so this page's own rules can override it.
 import '../../admin-shared/dataviews-screen.css';
+import '../../admin-shared/split-layout.css';
 import './admin.css';
 
 /**

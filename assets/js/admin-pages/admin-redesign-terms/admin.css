@@ -48,22 +48,15 @@
 
 /* Split layout: the list beside the form ------------------------------- */
 
-/* Two panes as siblings in a row rather than the form nested in the list,
- * so each keeps its own scroll region — a long taxonomy scrolls without
- * taking the form off screen with it, and a long form scrolls without
- * moving the list. The post list has its own `--split` rules because its
- * right pane is a block-editor canvas; the only thing the two share is
- * the idea.
+/* The frame and its two panels are the post list's split view
+ * (admin-shared/split-layout.css), with the selected term's form where the
+ * preview is. Each panel keeps its own scroll region: a long taxonomy
+ * scrolls without taking the form off screen with it, and a long form
+ * scrolls without moving the list.
  */
-.admin-redesign__views--split {
-	flex-direction: row;
-	gap: 0;
-}
-
-.admin-redesign__views--split .admin-redesign__records {
-	border-inline-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
-	flex: 0 0 clamp(260px, 30%, 380px);
-	min-inline-size: 0;
+.admin-redesign-split__pane {
+	display: flex;
+	flex-direction: column;
 }
 
 .admin-redesign__form-pane {
@@ -77,10 +70,16 @@
 .admin-redesign__form-pane-header {
 	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
 	flex-shrink: 0;
+	/* The list header's height, so the two panels' dividers line up. */
+	min-block-size: calc(36px + 2 * var(--wpds-dimension-padding-lg)); /* border-box, see below */
 	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+	display: flex;
+	align-items: center;
 }
 
 .admin-redesign__form-pane-header h2 {
+	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
+	color: inherit;
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	line-height: 1.3;
@@ -119,22 +118,16 @@
 	max-inline-size: 560px;
 }
 
-/* Where the two panes stop fitting, not a device preset: the list needs its
- * 260px floor and the form needs its 560px measure plus 48px of padding, so
- * the pair breaks a little under 870px and this collapses just above it. A
- * container query, not a media query — collapsing the admin menu changes the
- * width available to this region without changing the viewport at all.
+/* Where the two panels stop fitting side by side, the form goes under the
+ * list rather than away: unlike a preview, it is half of what the screen is
+ * for. A container query, not a media query — collapsing the admin menu
+ * changes the width available without changing the viewport at all.
  */
-@container (max-width: 900px) {
+@container (max-width: 760px) {
 
-	.admin-redesign__views--split {
-		flex-direction: column;
-	}
-
-	.admin-redesign__views--split .admin-redesign__records {
-		border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
-		border-inline-end: 0;
-		flex: 1 1 auto;
+	.admin-redesign-split--form {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 	}
 }
 

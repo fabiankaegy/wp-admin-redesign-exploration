@@ -483,78 +483,10 @@
 
 /* The split view, as the Site Editor's Pages screen ---------------------- */
 
-/* Two panels on the admin's frame, beside the admin menu: the list, and the
- * preview. The page fills core's boot stage, so the stage's own white surface
- * would show between the panels; the frame takes the chrome's own colour
- * instead, the one the admin menu and the classic chrome are drawn in. It is
- * the person's colour scheme (`ColorSchemes`): pale in a light scheme, dark in
- * a dark one.
+/* The frame and the two panels are shared with the term screens
+ * (admin-shared/split-layout.css). What is here is only what a preview
+ * canvas needs from its panel.
  */
-.admin-redesign-boot--split {
-	background: var(--admin-redesign-skin-bg);
-	container-type: inline-size;
-}
-
-.admin-redesign-split {
-	block-size: 100%;
-	box-sizing: border-box;
-	display: grid;
-	/* The panels fill the frame's own box: no inset of their own, and between
-	 * them the same 8px the frame keeps from the window's edge.
-	 */
-	gap: var(--wpds-dimension-gap-sm);
-	grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-}
-
-/* The list and the preview are panels on the frame. */
-.admin-redesign-split__list,
-.admin-redesign-split__preview {
-	background: var(--wpds-color-background-surface-neutral-strong);
-	/* The frame's own corners (core's boot stage). */
-	border-radius: var(--wpds-border-radius-xl);
-	min-block-size: 0;
-	min-inline-size: 0;
-	overflow: hidden;
-}
-
-.admin-redesign-split__list {
-	display: flex;
-	flex-direction: column;
-}
-
-.admin-redesign-split__list-header {
-	align-items: center;
-	border-block-end: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
-	display: flex;
-	flex: none;
-	gap: var(--wpds-dimension-gap-md);
-	justify-content: space-between;
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
-}
-
-.admin-redesign-split__list-header h1 {
-	/* wp-admin gives every heading its own near-black, which a dark scheme cannot read. */
-	color: inherit;
-	font-size: var(--wpds-typography-font-size-xl);
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-	line-height: 36px; /* The boot header's title row: see boot-layout.css. */
-	margin: 0;
-	padding: 0;
-}
-
-.admin-redesign-split__list-actions {
-	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wpds-dimension-gap-sm);
-	justify-content: flex-end;
-}
-
-.admin-redesign-split__list .admin-redesign__records {
-	flex: 1;
-	min-block-size: 0;
-	overflow-y: auto;
-}
 
 /* The preview fills its panel: no inner frame around the canvas. */
 .admin-redesign-split__preview {
@@ -582,13 +514,6 @@
 	.admin-redesign-split__preview {
 		display: none;
 	}
-}
-
-/* Core's boot stage is a light rounded surface; under the split view's dark
- * frame its edge would show as a rim, so it steps back in this mode.
- */
-:has(> .admin-redesign-boot.admin-redesign-boot--split) {
-	background: transparent;
 }
 
 /* Into and out of the split view ----------------------------------------- */
