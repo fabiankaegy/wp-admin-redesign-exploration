@@ -162,8 +162,8 @@
     "file": "assets/layout-registry-Cm1_kfDb.js",
     "name": "layout-registry"
   },
-  "_library-parts-CN6U_YcS.js": {
-    "file": "assets/library-parts-CN6U_YcS.js",
+  "_library-parts-CNBBkZl5.js": {
+    "file": "assets/library-parts-CNBBkZl5.js",
     "name": "library-parts",
     "imports": [
       "_upload-DQOmhhqj.js"
@@ -288,8 +288,8 @@
     "file": "assets/upload-DQOmhhqj.js",
     "name": "upload"
   },
-  "_upload-status-_niAU_PL.js": {
-    "file": "assets/upload-status-_niAU_PL.js",
+  "_upload-status-CvF1yorz.js": {
+    "file": "assets/upload-status-CvF1yorz.js",
     "name": "upload-status",
     "imports": [
       "_icon-BARmm3o6.js",
@@ -548,7 +548,7 @@
       "_core-settings-Cd70Y0TB.js",
       "_format-number-ChuOLZ12.js",
       "_use-notices-7zy_Knat.js",
-      "_library-parts-CN6U_YcS.js"
+      "_library-parts-CNBBkZl5.js"
     ],
     "css": [
       "modules/admin-redesign-media-new/content.css"
@@ -567,7 +567,7 @@
     "isEntry": true,
     "imports": [
       "_dataviews-DNDjnudt.js",
-      "_upload-status-_niAU_PL.js",
+      "_upload-status-CvF1yorz.js",
       "_color-scheme-Bq6yes29.js",
       "_count-subtitle-tuE3GwXs.js",
       "_entity-config-D2PIHZ57.js",
@@ -578,7 +578,7 @@
       "_use-uploads-C7si7R4P.js",
       "_admin-DtFvqS3e.js",
       "_views-nav-DZjzYxwt.js",
-      "_library-parts-CN6U_YcS.js",
+      "_library-parts-CNBBkZl5.js",
       "_style-sAMbcbmh.js"
     ],
     "css": [
@@ -586,20 +586,20 @@
     ]
   },
   "assets/js/admin-pages/admin-redesign-media/media-picker.jsx": {
-    "file": "assets/media-picker-CsFOTQGh.js",
+    "file": "assets/media-picker-BB3GalNZ.js",
     "name": "media-picker",
     "src": "assets/js/admin-pages/admin-redesign-media/media-picker.jsx",
     "isDynamicEntry": true,
     "imports": [
       "_dataviews-DNDjnudt.js",
-      "_upload-status-_niAU_PL.js",
+      "_upload-status-CvF1yorz.js",
       "_upload-DQOmhhqj.js",
       "_entity-config-D2PIHZ57.js",
       "_format-number-ChuOLZ12.js",
       "_use-notices-7zy_Knat.js",
       "_use-uploads-C7si7R4P.js",
       "_admin-DtFvqS3e.js",
-      "_library-parts-CN6U_YcS.js",
+      "_library-parts-CNBBkZl5.js",
       "_picker-frame-C37GpNVH.js",
       "_style-sAMbcbmh.js",
       "_dataviews-screen-D28tiJqC.js"

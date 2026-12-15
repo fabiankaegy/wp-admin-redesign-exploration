@@ -218,16 +218,31 @@ export default function useMedia(view, batches = 1) {
 		[records],
 	);
 
+	// An unchanged record keeps its item, so a new batch does not re-render the files on screen.
+	const itemCache = useRef(new WeakMap());
 	const items = useMemo(() => {
 		const permissions = permissionKey.split(',');
 
-		return records.map((record, index) => ({
-			...record,
-			permissions: {
-				update: permissions[index]?.[0] === '1',
-				delete: permissions[index]?.[1] === '1',
-			},
-		}));
+		return records.map((record, index) => {
+			const key = permissions[index] ?? '';
+			const cached = itemCache.current.get(record);
+
+			if (cached && cached.key === key) {
+				return cached.item;
+			}
+
+			const item = {
+				...record,
+				permissions: {
+					update: key[0] === '1',
+					delete: key[1] === '1',
+				},
+			};
+
+			itemCache.current.set(record, { key, item });
+
+			return item;
+		});
 	}, [records, permissionKey]);
 
 	const { invalidateResolutionForStoreSelector } = useDispatch(coreStore);

@@ -21,6 +21,15 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	container-type: inline-size;
 }
 
+/*
+ * No size containers inside the library while it shows the grid: Safari restyles everything inside
+ * a container that changes size, and the library does whenever the details open or close. The
+ * table keeps its containers because its cells are sized in container units.
+ */
+.admin-redesign-media__library[data-layout="grid"] :is(.admin-redesign-boot-content, .admin-redesign__records, .dataviews-wrapper, .dataviews-view-grid) {
+	container-type: normal;
+}
+
 .admin-redesign-media__panels {
 	block-size: 100%;
 	box-sizing: border-box;
@@ -115,7 +124,14 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
  *
  * A tight gap: the tiles are the content, and the space between them is not.
  */
-.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid {
+/* Not inherited, so writing it restyles the grid and none of the tiles. */
+@property --admin-redesign-media-columns {
+	inherits: false;
+	initial-value: 1;
+	syntax: "<integer>";
+}
+
+.admin-redesign-media .dataviews-view-grid[data-media-columns] {
 	display: grid;
 	gap: var(--wpds-dimension-gap-sm);
 	grid-template-columns: repeat(var(--admin-redesign-media-columns), minmax(0, 1fr));
@@ -123,7 +139,7 @@ body .boot-layout-container :is([class$="__stage"], [class*="__stage "]):has(.ad
 	transition: none;
 }
 
-.admin-redesign-media [style*="--admin-redesign-media-columns"] .dataviews-view-grid__row {
+.admin-redesign-media .dataviews-view-grid[data-media-columns] .dataviews-view-grid__row {
 	display: contents;
 }
 
@@ -634,4 +650,11 @@ body.admin-redesign-scheme-dark .admin-redesign-media__details .components-butto
  */
 .admin-redesign-media__details :is(.components-combobox-control__suggestions-container, .components-form-token-field__input-container) {
 	background: var(--wpds-color-background-interactive-neutral);
+}
+
+/* Skips rendering off-screen tiles. The clip margin is for the selection ring outside the tile. */
+.admin-redesign-media .dataviews-view-grid__card {
+	contain-intrinsic-size: auto 160px;
+	content-visibility: auto;
+	overflow-clip-margin: 6px;
 }
