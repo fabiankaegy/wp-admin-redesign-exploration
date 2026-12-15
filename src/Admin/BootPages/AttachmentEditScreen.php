@@ -11,8 +11,9 @@
  * they print on the `edit_form_*` actions are printed inside a form that posts to `post.php` the
  * way the classic form does, so `attachment_fields_to_save`, `edit_attachment` and `save_post`
  * callbacks see the request they expect. Core's own boxes go in the same form (Discussion, Author,
- * Slug, an audio file's Metadata, attachment taxonomies), with the ones the editor has hidden in
+ * Slug, an audio file's Metadata), with the ones the editor has hidden in
  * Screen Options still posted, so a save never closes comments by leaving their checkbox out.
+ * Attachment taxonomies in REST are edited in the details form instead of core's term boxes.
  *
  * Anything that is not a plain edit of an attachment the actor may edit falls through to core:
  * a POST, `?classic=1`, another post type, a trashed file, a file someone has open on the classic
@@ -357,6 +358,10 @@ class AttachmentEditScreen extends AbstractInPlaceScreen {
 						continue;
 					}
 
+					if ( $this->is_covered_taxonomy_box( $box ) ) {
+						continue;
+					}
+
 					ob_start();
 					call_user_func( $box['callback'], $post, $box );
 					$html = (string) ob_get_clean();
@@ -365,6 +370,29 @@ class AttachmentEditScreen extends AbstractInPlaceScreen {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Whether a box is core's own term box for a taxonomy the details form already edits.
+	 *
+	 * Every taxonomy `MediaScreen::get_taxonomies()` lists has a control in the details form, saved
+	 * over REST. Core's checkbox list or tag box for it would be a second, older copy of that
+	 * control, and one that needs `post.js` for its tabs and its "Add" link. It would also post its
+	 * stale ticks with the classic form after the REST save had written new ones. A box a plugin
+	 * draws itself (its own `meta_box_cb`) is kept: it may do more than pick terms.
+	 *
+	 * @param array<string, mixed> $box A registered meta box.
+	 *
+	 * @return bool
+	 */
+	private function is_covered_taxonomy_box( array $box ): bool {
+		if ( ! in_array( $box['callback'], [ 'post_categories_meta_box', 'post_tags_meta_box' ], true ) ) {
+			return false;
+		}
+
+		$taxonomy = (string) ( $box['args']['taxonomy'] ?? '' );
+
+		return in_array( $taxonomy, array_column( MediaScreen::get_taxonomies(), 'slug' ), true );
 	}
 
 	/**

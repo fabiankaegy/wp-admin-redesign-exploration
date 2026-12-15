@@ -658,3 +658,37 @@ body.admin-redesign-scheme-dark .admin-redesign-media__details .components-butto
 	content-visibility: auto;
 	overflow-clip-margin: 6px;
 }
+
+/* A taxonomy's checkbox tree in the details form (terms-control.jsx) ----- */
+
+.admin-redesign-media__terms {
+	border: 0;
+	margin: 0;
+	min-inline-size: 0;
+	padding: 0;
+}
+
+/* The legend reads as the other fields' labels. */
+.admin-redesign-media__terms-label {
+	display: block;
+	margin-block-end: var(--wpds-dimension-gap-sm);
+	padding: 0;
+}
+
+/* A long taxonomy scrolls inside the form rather than pushing the rest of
+ * the details down past it.
+ */
+.admin-redesign-media__terms-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+	max-block-size: 240px;
+	overflow-y: auto;
+	/* Room for the checkboxes' focus rings at the scroller's edge. */
+	padding: 2px;
+}
+
+.admin-redesign-media__terms-empty {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
+}
