@@ -111,8 +111,15 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	/**
 	 * The General options core keeps out of `/wp/v2/settings`.
 	 *
-	 * `admin_email` stays read-only in spirit: the form writes `new_admin_email`, which is what
-	 * sends the confirmation link.
+	 * Core leaves these out on purpose, and each one here keeps the rule the classic screen
+	 * enforces (see "Core settings on `/wp/v2/settings`" in the README):
+	 *
+	 * - `admin_email` stays read-only in spirit: the form writes `new_admin_email`, which is what
+	 *   sends the confirmation link. Core's Abilities API treats `email` as read-only for the same
+	 *   reason (Trac #66899).
+	 * - `gmt_offset` is only written together with `timezone_string`; see `pair_timezone_write()`.
+	 * - `default_role` cannot be set to a role core keeps out of its dropdown; see
+	 *   `get_default_role_choices()`.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -126,7 +133,13 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 			'gmt_offset'      => [
 				'type'         => 'number',
 				'label'        => __( 'UTC offset', 'admin-redesign-exploration' ),
-				'show_in_rest' => true,
+				// The span of the classic select's offsets, UTC-12 to UTC+14.
+				'show_in_rest' => [
+					'schema' => [
+						'minimum' => -12,
+						'maximum' => 14,
+					],
+				],
 			],
 		];
 
@@ -138,20 +151,86 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 				'show_in_rest' => [ 'schema' => [ 'format' => 'uri' ] ],
 			];
 			$settings['users_can_register'] = self::rest_boolean( __( 'Anyone can register', 'admin-redesign-exploration' ) );
-			$settings['default_role']       = self::rest_string( __( 'New User Default Role', 'admin-redesign-exploration' ), array_keys( wp_roles()->get_names() ) );
+			$settings['default_role']       = self::rest_string( __( 'New User Default Role', 'admin-redesign-exploration' ), array_keys( self::get_default_role_choices( wp_roles()->get_names() ) ) );
 		}
 
 		return $settings;
 	}
 
 	/**
-	 * Send the admin email confirmation on REST writes too.
+	 * Send the admin email confirmation on REST writes too, and keep the two timezone options in
+	 * step.
 	 *
 	 * @return void
 	 */
 	protected function register_extra(): void {
 		parent::register_extra();
 		add_action( 'rest_api_init', [ $this, 'attach_admin_email_confirmation' ] );
+		add_filter( 'rest_request_before_callbacks', [ $this, 'pair_timezone_write' ], 10, 3 );
+	}
+
+	/**
+	 * The roles "New User Default Role" may be set to, from a role => name map.
+	 *
+	 * Since WordPress 7.0 core leaves Administrator and Editor out of the classic dropdown
+	 * (`default_role_dropdown_excluded_roles`, Trac #43936), because open registration with a
+	 * privileged default role hands the site to anyone who signs up. Applying the same filter to the
+	 * REST enum means `/wp/v2/settings` cannot set what the classic screen cannot. As in core, the
+	 * stored role stays a choice even when it is excluded, so a site that already has one is shown
+	 * it and can save its other settings; Site Health warns about it.
+	 *
+	 * Core may also enforce this on the option itself (Trac #46744), which would cover every writer.
+	 *
+	 * @param array<string, string> $roles Role => name.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function get_default_role_choices( array $roles ): array {
+		$excluded = (array) apply_filters( 'default_role_dropdown_excluded_roles', [ 'administrator', 'editor' ] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own filter.
+		$selected = (string) get_option( 'default_role' );
+
+		return array_filter(
+			$roles,
+			static fn ( $role ) => ! in_array( $role, $excluded, true ) || $role === $selected,
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/**
+	 * Write `gmt_offset` only together with `timezone_string`, as `options.php` does.
+	 *
+	 * While `timezone_string` is set, core ignores the stored `gmt_offset` and works it out from the
+	 * zone (`wp_timezone_override_offset()`). So a REST write of `gmt_offset` alone would be stored,
+	 * report success and change nothing. Core's Abilities API leaves `gmt_offset` out for this
+	 * reason (WordPress/wordpress-develop#10892). On a settings write that carries `gmt_offset`:
+	 *
+	 * - with a named `timezone`, the zone wins and `gmt_offset` is dropped;
+	 * - without one, `timezone` is set to empty, so the offset is what applies.
+	 *
+	 * @param mixed            $response Response so far, passed through.
+	 * @param array            $handler  Route handler.
+	 * @param \WP_REST_Request $request  Request.
+	 *
+	 * @return mixed
+	 */
+	public function pair_timezone_write( $response, $handler, $request ) {
+		if (
+			'/wp/v2/settings' !== $request->get_route()
+			|| 'GET' === $request->get_method()
+			|| null === $request->get_param( 'gmt_offset' )
+		) {
+			return $response;
+		}
+
+		$timezone = $request->get_param( 'timezone' );
+
+		if ( is_string( $timezone ) && '' !== $timezone ) {
+			unset( $request['gmt_offset'] );
+		} else {
+			$request->set_param( 'timezone', '' );
+		}
+
+		return $response;
 	}
 
 	/**
@@ -253,7 +332,8 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 	}
 
 	/**
-	 * Roles a new user can get, as the classic select lists them.
+	 * Roles a new user can get, as the classic select lists them: lowest first, without the roles
+	 * core keeps out of it (see `get_default_role_choices()`).
 	 *
 	 * @return array<int, array{value: string, label: string}>
 	 */
@@ -262,12 +342,13 @@ class GeneralSettingsScreen extends AbstractCoreSettingsScreen {
 			require_once ABSPATH . 'wp-admin/includes/user.php';
 		}
 
+		$roles    = wp_list_pluck( array_reverse( get_editable_roles() ), 'name' );
 		$elements = [];
 
-		foreach ( get_editable_roles() as $role => $details ) {
+		foreach ( self::get_default_role_choices( $roles ) as $role => $name ) {
 			$elements[] = [
 				'value' => (string) $role,
-				'label' => translate_user_role( (string) $details['name'] ),
+				'label' => translate_user_role( (string) $name ),
 			];
 		}
 
