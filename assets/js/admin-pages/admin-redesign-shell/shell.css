@@ -95,22 +95,8 @@ admin-redesign-shell-progress {
 }
 
 /*
- * A link's margin collapses through a block item into the gap between items, and stays inside a
- * grid one, which would make every item 2px taller. So the item carries it, and collapses it with
- * its neighbours' as before.
- */
-#adminmenumain #adminmenu > li.menu-top[data-submenu] {
-	margin-block: 1px;
-}
-
-#adminmenumain #adminmenu > li.menu-top[data-submenu] > a.menu-top {
-	margin-block: 0;
-}
-
-/*
  * A row can only close to nothing if what is in it can: the submenu's own padding would hold it
- * open, so the same space is inside it instead, where it overflows the row with the rest. The first
- * carries the link's margin too, which used to keep the submenu 1px off the link.
+ * open, so the same space is inside it instead, where it overflows the row with the rest.
  */
 #adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu {
 	min-block-size: 0;
@@ -124,10 +110,6 @@ admin-redesign-shell-progress {
 	content: "";
 	display: block;
 	position: static;
-}
-
-#adminmenumain #adminmenu > li.menu-top.wp-has-current-submenu[data-submenu] > .wp-submenu::before {
-	block-size: calc(var(--wpds-dimension-gap-xs) + 1px);
 }
 
 /* Closing: gone a little before the row has closed over it, so no line is cut in half for long. */
