@@ -3,11 +3,17 @@
  * the menu beside every wp-admin screen. Enqueued by `ChromeSkin` after the
  * toolbar skin, whose `--admin-redesign-skin-*` properties it reads.
  *
- * The menu keeps its size: 160px wide, 36px folded, and below 783px core's
- * mobile menu is untouched.
+ * The menu is 160px wide, as in core. Folded it is a 48px rail, not core's
+ * 36px, so every icon stays on the same vertical line whether the menu is
+ * open or folded. Below 783px core's mobile menu is untouched.
  *
  * - Items are rounded surfaces inset from the menu's edges, with one 24px
- *   icon box, lit by a background on hover.
+ *   icon box, lit by a background on hover. Rows touch, so hover and current
+ *   pills stack into one column; separators space the groups.
+ * - All geometry comes from the row height, the icon box and the menu's
+ *   padding (the `--admin-redesign-menu-*` properties below): every icon
+ *   centres on one spine, every label (submenu rows' included) starts on one
+ *   edge, and counts centre on the spine's mirror at the right.
  * - The current item is an accent pill, like the Site Editor's sidebar, in
  *   place of a full-width bar with a notch.
  * - The current item's submenu stays on the menu's own surface, its rows
@@ -23,6 +29,24 @@
  */
 
 /* stylelint-disable selector-max-id -- core's admin menu CSS and colour schemes are `#adminmenu` ID selectors; only IDs beat them */
+
+/*
+ * ── The menu's geometry ──
+ *
+ * Derived from three values: the row height and the icon box (both shared with
+ * the toolbar) and the menu's padding. With a 32px row, a 24px icon and 8px of
+ * padding: icons centre at 24px from the menu's edge, labels start at 44px,
+ * counts centre at 24px from the right, and the folded rail is 48px.
+ * On `body` so `#wpcontent`'s folded margin can read the rail's width.
+ */
+body {
+	--admin-redesign-menu-pad: var(--wpds-dimension-padding-sm);
+	/* The icon box's distance from a row's edge, the same on all four sides. */
+	--admin-redesign-menu-inset: calc((var(--admin-redesign-skin-menu-row) - var(--admin-redesign-skin-icon)) / 2);
+	/* Where a label starts inside a row: past the icon box and the gap. */
+	--admin-redesign-menu-label-start: calc(var(--admin-redesign-menu-inset) + var(--admin-redesign-skin-icon) + var(--wpds-dimension-gap-sm));
+	--admin-redesign-menu-folded: calc(var(--admin-redesign-skin-menu-row) + var(--admin-redesign-menu-pad) * 2);
+}
 
 /*
  * ── A boot page's backdrop, in the scheme's colour ──
@@ -182,10 +206,10 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		display: flex;
 		font-size: var(--wpds-typography-font-size-md);
 		gap: var(--wpds-dimension-gap-sm);
-		margin-block: 1px;
-		margin-inline: var(--wpds-dimension-padding-sm);
+		margin-block: 0;
+		margin-inline: var(--admin-redesign-menu-pad);
 		min-block-size: var(--admin-redesign-skin-menu-row);
-		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+		padding-inline: var(--admin-redesign-menu-inset);
 	}
 
 	/*
@@ -195,11 +219,11 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 	#adminmenumain #adminmenu div.wp-menu-image {
 		align-items: center;
 		background-position: center;
-		block-size: 24px;
+		block-size: var(--admin-redesign-skin-icon);
 		display: flex;
 		flex: none;
 		float: none;
-		inline-size: 24px;
+		inline-size: var(--admin-redesign-skin-icon);
 		justify-content: center;
 		opacity: 1;
 		padding: 0;
@@ -230,9 +254,14 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		padding: 0;
 	}
 
+	/* A flex row, so a count sits at the row's end rather than after the label. */
 	#adminmenumain #adminmenu div.wp-menu-name {
+		align-items: center;
+		display: flex;
 		flex: 1;
+		gap: var(--wpds-dimension-gap-sm);
 		line-height: 1.3;
+		min-inline-size: 0;
 		padding-block: var(--wpds-dimension-padding-xs);
 		padding-inline: 0;
 	}
@@ -283,7 +312,13 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 		justify-content: center;
 		line-height: 18px;
-		margin: 0;
+		/*
+		 * At the row's end, centred in an icon-sized box mirroring the leading
+		 * icon's, so a one-digit count centres on the right-hand spine. A longer
+		 * pill keeps its right edge and grows towards the label.
+		 */
+		margin-block: 0;
+		margin-inline: auto calc((var(--admin-redesign-skin-icon) - 18px) / 2);
 		/* A circle for one digit, like the toolbar's own count; a pill from two. */
 		min-inline-size: 18px;
 		padding-inline: var(--wpds-dimension-padding-xs);
@@ -306,10 +341,11 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		color: var(--admin-redesign-skin-fg-muted);
 		display: block;
 		line-height: 1.3;
-		margin-block: 1px;
-		margin-inline: var(--wpds-dimension-padding-sm);
+		margin-block: 0;
+		margin-inline: var(--admin-redesign-menu-pad);
 		padding-block: var(--wpds-dimension-padding-xs);
-		padding-inline: var(--wpds-dimension-padding-sm);
+		/* Labels start on the same edge as the items' labels above them. */
+		padding-inline: var(--admin-redesign-menu-label-start) var(--admin-redesign-menu-inset);
 	}
 
 	#adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu > li.current > a {
@@ -376,17 +412,29 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 		color: var(--admin-redesign-skin-fg-muted);
 		display: flex;
 		gap: var(--wpds-dimension-gap-sm);
-		inline-size: calc(100% - var(--wpds-dimension-padding-sm) * 2);
-		margin-inline: var(--wpds-dimension-padding-sm);
-		padding-inline: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+		inline-size: calc(100% - var(--admin-redesign-menu-pad) * 2);
+		margin-inline: var(--admin-redesign-menu-pad);
+		padding-inline: var(--admin-redesign-menu-inset);
+	}
+
+	/*
+	 * Core paints a focused collapse button like a hovered one, and a click
+	 * focuses it in most browsers, so it stayed lit after folding the menu.
+	 * Only keyboard focus shows (the ring below). `:where()` keeps this under
+	 * the hover rule.
+	 */
+	#adminmenumain #collapse-button:where(:focus:not(:focus-visible)) {
+		background: transparent;
+		box-shadow: none;
+		color: var(--admin-redesign-skin-fg-muted);
 	}
 
 	#adminmenumain #collapse-button .collapse-button-icon {
 		align-items: center;
-		block-size: 24px;
+		block-size: var(--admin-redesign-skin-icon);
 		display: flex;
 		flex: none;
-		inline-size: 24px;
+		inline-size: var(--admin-redesign-skin-icon);
 		inset: auto;
 		justify-content: center;
 		margin: 0;
@@ -454,14 +502,52 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 @media screen and (min-width: 783px) {
 
 	/* Folded by the person: icons only; submenus fly out under a heading. */
+	/*
+	 * A rail of one row plus the menu's padding: the rows keep their height and
+	 * their inset, so each icon stays where it was and its pill becomes a square.
+	 */
+	.folded :is(#adminmenuback, #adminmenuwrap, #adminmenu, #adminmenu li.menu-top) {
+		inline-size: var(--admin-redesign-menu-folded);
+	}
+
+	.folded :is(#wpcontent, #wpfooter) {
+		margin-inline-start: var(--admin-redesign-menu-folded);
+	}
+
 	.folded #adminmenumain #adminmenu a.menu-top {
+		block-size: var(--admin-redesign-skin-menu-row);
 		justify-content: center;
-		margin-inline: var(--wpds-dimension-padding-xs);
 		padding-inline: 0;
+	}
+
+	.folded #adminmenumain #adminmenu .wp-submenu {
+		inset-inline-start: var(--admin-redesign-menu-folded);
 	}
 
 	.folded #adminmenumain #adminmenu div.wp-menu-name {
 		display: none;
+	}
+
+	/* A count, hidden with the label, becomes a dot on the icon's corner. */
+	.folded #adminmenumain #adminmenu a.menu-top:has(:is(.awaiting-mod, .update-plugins):not(.count-0)) div.wp-menu-image {
+		position: relative;
+	}
+
+	.folded #adminmenumain #adminmenu a.menu-top:has(:is(.awaiting-mod, .update-plugins):not(.count-0)) div.wp-menu-image::after {
+		background: var(--admin-redesign-skin-accent);
+		block-size: 6px;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--admin-redesign-skin-bg);
+		content: "";
+		inline-size: 6px;
+		inset-block-start: 1px;
+		inset-inline-end: 1px;
+		position: absolute;
+	}
+
+	.folded #adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image::after {
+		background: var(--admin-redesign-skin-current-fg);
+		box-shadow: 0 0 0 2px var(--admin-redesign-skin-current-bg);
 	}
 
 	.folded #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu,
@@ -508,9 +594,7 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 	}
 
 	.folded #adminmenumain #collapse-button {
-		inline-size: calc(100% - var(--wpds-dimension-padding-xs) * 2);
 		justify-content: center;
-		margin-inline: var(--wpds-dimension-padding-xs);
 		padding-inline: 0;
 	}
 }
@@ -518,14 +602,52 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 @media screen and (min-width: 783px) and (max-width: 960px) {
 
 	/* Folded by core (783px to 960px): the same as folded by the person. */
+	/*
+	 * A rail of one row plus the menu's padding: the rows keep their height and
+	 * their inset, so each icon stays where it was and its pill becomes a square.
+	 */
+	.auto-fold :is(#adminmenuback, #adminmenuwrap, #adminmenu, #adminmenu li.menu-top) {
+		inline-size: var(--admin-redesign-menu-folded);
+	}
+
+	.auto-fold :is(#wpcontent, #wpfooter) {
+		margin-inline-start: var(--admin-redesign-menu-folded);
+	}
+
 	.auto-fold #adminmenumain #adminmenu a.menu-top {
+		block-size: var(--admin-redesign-skin-menu-row);
 		justify-content: center;
-		margin-inline: var(--wpds-dimension-padding-xs);
 		padding-inline: 0;
+	}
+
+	.auto-fold #adminmenumain #adminmenu .wp-submenu {
+		inset-inline-start: var(--admin-redesign-menu-folded);
 	}
 
 	.auto-fold #adminmenumain #adminmenu div.wp-menu-name {
 		display: none;
+	}
+
+	/* A count, hidden with the label, becomes a dot on the icon's corner. */
+	.auto-fold #adminmenumain #adminmenu a.menu-top:has(:is(.awaiting-mod, .update-plugins):not(.count-0)) div.wp-menu-image {
+		position: relative;
+	}
+
+	.auto-fold #adminmenumain #adminmenu a.menu-top:has(:is(.awaiting-mod, .update-plugins):not(.count-0)) div.wp-menu-image::after {
+		background: var(--admin-redesign-skin-accent);
+		block-size: 6px;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--admin-redesign-skin-bg);
+		content: "";
+		inline-size: 6px;
+		inset-block-start: 1px;
+		inset-inline-end: 1px;
+		position: absolute;
+	}
+
+	.auto-fold #adminmenumain #adminmenu :is(li.wp-has-current-submenu a.wp-has-current-submenu, li.current a.menu-top) div.wp-menu-image::after {
+		background: var(--admin-redesign-skin-current-fg);
+		box-shadow: 0 0 0 2px var(--admin-redesign-skin-current-bg);
 	}
 
 	.auto-fold #adminmenumain #adminmenu .wp-has-current-submenu .wp-submenu,
@@ -572,9 +694,7 @@ body.admin-redesign-scheme-dark:has(.boot-layout-container) #wpbody::before {
 	}
 
 	.auto-fold #adminmenumain #collapse-button {
-		inline-size: calc(100% - var(--wpds-dimension-padding-xs) * 2);
 		justify-content: center;
-		margin-inline: var(--wpds-dimension-padding-xs);
 		padding-inline: 0;
 	}
 }
