@@ -59,6 +59,21 @@ body {
 	 */
 	--admin-redesign-skin-popover-shadow: 0 0 0 1px var(--admin-redesign-skin-divider), 0 8px 24px rgb(0 0 0 / 0.45);
 
+	/*
+	 * The admin menu's geometry, here rather than in the menu's skin because the
+	 * toolbar lines up with it (and shows on the frontend, without the menu).
+	 * From the row height, the icon box and the menu's padding: with 32px, 24px
+	 * and 8px, the menu's icons and the toolbar's first one centre 24px from the
+	 * edge, labels start at 44px, counts centre 24px from the right, and the
+	 * folded rail is 48px.
+	 */
+	--admin-redesign-menu-pad: var(--wpds-dimension-padding-sm);
+	/* The icon box's distance from a row's edge, the same on all four sides. */
+	--admin-redesign-menu-inset: calc((var(--admin-redesign-skin-menu-row) - var(--admin-redesign-skin-icon)) / 2);
+	/* Where a label starts inside a row: past the icon box and the gap. */
+	--admin-redesign-menu-label-start: calc(var(--admin-redesign-menu-inset) + var(--admin-redesign-skin-icon) + var(--wpds-dimension-gap-sm));
+	--admin-redesign-menu-folded: calc(var(--admin-redesign-skin-menu-row) + var(--admin-redesign-menu-pad) * 2);
+
 	/* Where a menu row's label starts when the menu has icons. */
 	--admin-redesign-toolbar-menu-label-start: calc(var(--wpds-dimension-padding-sm) * 2 + var(--admin-redesign-skin-icon));
 }
@@ -69,8 +84,14 @@ body {
 
 @media screen and (min-width: 783px) {
 
+	/*
+	 * The first item's icon on the menu's icon line, and its pill on the menu's
+	 * pills' edge; the last pill as far from the right edge, on the content
+	 * frame's. An item's icon starts its padding, its transparent border and its
+	 * overlapping margin (`1px - gap-xs`) in from here.
+	 */
 	#wpadminbar > #wp-toolbar {
-		padding-inline: var(--wpds-dimension-padding-xs);
+		padding-inline: calc(var(--admin-redesign-menu-pad) + var(--admin-redesign-menu-inset) - var(--wpds-dimension-padding-xs) - 1px);
 	}
 
 	/* ── Top-level items ── */
@@ -215,12 +236,22 @@ body {
 
 	/* ── Account ── */
 
+	/*
+	 * The avatar ends the bar the way the logo starts it: centred in an icon box
+	 * inset from the pill's edge, so it centres 24px from the right as the logo
+	 * does from the left.
+	 */
+	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-item {
+		padding-inline-end: var(--admin-redesign-menu-inset);
+	}
+
 	#wpadminbar > #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-item img {
 		block-size: 20px;
 		border: 0;
 		border-radius: 50%;
 		inline-size: 20px;
-		margin: 0;
+		margin-block: 0;
+		margin-inline: calc((var(--admin-redesign-skin-icon) - 20px) / 2);
 		position: static;
 	}
 

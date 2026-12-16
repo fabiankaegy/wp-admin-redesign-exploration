@@ -30,23 +30,7 @@
 
 /* stylelint-disable selector-max-id -- core's admin menu CSS and colour schemes are `#adminmenu` ID selectors; only IDs beat them */
 
-/*
- * ── The menu's geometry ──
- *
- * Derived from three values: the row height and the icon box (both shared with
- * the toolbar) and the menu's padding. With a 32px row, a 24px icon and 8px of
- * padding: icons centre at 24px from the menu's edge, labels start at 44px,
- * counts centre at 24px from the right, and the folded rail is 48px.
- * On `body` so `#wpcontent`'s folded margin can read the rail's width.
- */
-body {
-	--admin-redesign-menu-pad: var(--wpds-dimension-padding-sm);
-	/* The icon box's distance from a row's edge, the same on all four sides. */
-	--admin-redesign-menu-inset: calc((var(--admin-redesign-skin-menu-row) - var(--admin-redesign-skin-icon)) / 2);
-	/* Where a label starts inside a row: past the icon box and the gap. */
-	--admin-redesign-menu-label-start: calc(var(--admin-redesign-menu-inset) + var(--admin-redesign-skin-icon) + var(--wpds-dimension-gap-sm));
-	--admin-redesign-menu-folded: calc(var(--admin-redesign-skin-menu-row) + var(--admin-redesign-menu-pad) * 2);
-}
+/* The menu's geometry (`--admin-redesign-menu-*`) is in `chrome-skin-toolbar.css`, which lines its first icon up with the menu's. */
 
 /*
  * ── A boot page's backdrop, in the scheme's colour ──
