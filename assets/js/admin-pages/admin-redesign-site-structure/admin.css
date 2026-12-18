@@ -1,0 +1,309 @@
+/*
+ * Pages › Site structure.
+ *
+ * Wide: the site menu on the left at full height, Not in menu and System pages stacked on the
+ * right, so a page is dragged across rather than up a long list. Narrow: one column, in the
+ * issue's order. Site menu and Not in menu scroll on their own either way, so every section
+ * stays in view however many pages a site has.
+ */
+
+.admin-redesign-boot-content.admin-redesign-site-structure {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.admin-redesign-site-structure__columns {
+	display: grid;
+	flex: 1;
+	gap: var(--wpds-dimension-gap-xl);
+	grid-template-areas:
+		"menu"
+		"not-in-menu"
+		"system";
+	grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) auto;
+	min-height: 0;
+}
+
+@container (min-width: 880px) {
+
+	.admin-redesign-site-structure__columns {
+		grid-template-areas:
+			"menu not-in-menu"
+			"menu system";
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+}
+
+.admin-redesign-site-structure__section {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-lg);
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.admin-redesign-site-structure__section.is-menu {
+	grid-area: menu;
+}
+
+.admin-redesign-site-structure__section.is-not-in-menu {
+	grid-area: not-in-menu;
+}
+
+.admin-redesign-site-structure__section.is-system {
+	grid-area: system;
+}
+
+.admin-redesign-site-structure__section-header {
+	align-items: baseline;
+	border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	column-gap: var(--wpds-dimension-gap-sm);
+	display: flex;
+	flex-wrap: wrap;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-xl);
+}
+
+.admin-redesign-site-structure__section-header h2 {
+	color: var(--wpds-color-foreground-content-neutral);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: 0;
+}
+
+.admin-redesign-site-structure__count {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-redesign-site-structure__section-header p {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex-basis: 100%;
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-sm);
+	margin: var(--wpds-dimension-gap-xs) 0 0;
+}
+
+/* ── The list ── */
+
+.admin-redesign-site-structure__list {
+	flex: 1;
+	list-style: none;
+	margin: 0;
+	min-height: 0;
+	overflow-y: auto;
+	padding: var(--wpds-dimension-padding-sm);
+	transition: background-color 120ms ease-out;
+}
+
+.admin-redesign-site-structure__section.is-system .admin-redesign-site-structure__list {
+	flex: none;
+}
+
+/* A section that takes the drop, when the pointer is over the list and not over one row. */
+.admin-redesign-site-structure__list.is-drop-target {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-interactive-brand);
+	border-radius: 0 0 var(--wpds-border-radius-lg) var(--wpds-border-radius-lg);
+}
+
+.admin-redesign-site-structure__empty {
+	border: var(--wpds-border-width-xs) dashed var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-md);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	margin: var(--wpds-dimension-gap-xs);
+	padding: var(--wpds-dimension-padding-xl);
+	text-align: center;
+}
+
+/* ── Rows ── */
+
+.admin-redesign-site-structure__row {
+	align-items: center;
+	border-radius: var(--wpds-border-radius-md);
+	display: flex;
+	gap: var(--wpds-dimension-gap-xs);
+	min-height: 40px;
+	padding: 0 var(--wpds-dimension-padding-xs);
+	position: relative;
+}
+
+.admin-redesign-site-structure__row:hover,
+.admin-redesign-site-structure__row:focus-within {
+	background: var(--wpds-color-background-surface-neutral-weak);
+}
+
+.admin-redesign-site-structure__row.is-dragging {
+	opacity: 0.4;
+}
+
+.admin-redesign-site-structure__handle {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	cursor: grab;
+	flex: none;
+	height: 20px;
+	opacity: 0;
+	width: 20px;
+}
+
+.admin-redesign-site-structure__row:hover .admin-redesign-site-structure__handle {
+	opacity: 1;
+}
+
+.admin-redesign-site-structure__section.is-system .admin-redesign-site-structure__row {
+	padding-inline-start: var(--wpds-dimension-padding-sm);
+}
+
+.admin-redesign-site-structure__section.is-system .admin-redesign-site-structure__handle {
+	display: none;
+}
+
+/* Hierarchy lines: one 24px column per level, a vertical rail where an ancestor continues below. */
+.admin-redesign-site-structure__rails {
+	align-self: stretch;
+	display: flex;
+	flex: none;
+}
+
+.admin-redesign-site-structure__rail {
+	position: relative;
+	width: 24px;
+}
+
+.admin-redesign-site-structure__rail.is-continuing::before,
+.admin-redesign-site-structure__rail.is-branch::before {
+	border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	bottom: 0;
+	content: "";
+	inset-inline-start: 10px;
+	position: absolute;
+	top: 0;
+}
+
+.admin-redesign-site-structure__rail.is-branch.is-last::before {
+	bottom: 50%;
+}
+
+.admin-redesign-site-structure__rail.is-branch::after {
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	content: "";
+	inset-inline: 10px 2px;
+	position: absolute;
+	top: 50%;
+}
+
+.admin-redesign-site-structure__main {
+	align-items: center;
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-content-neutral);
+	display: flex;
+	flex: 1;
+	gap: var(--wpds-dimension-gap-sm);
+	min-width: 0;
+	padding: var(--wpds-dimension-padding-xs);
+	text-decoration: none;
+}
+
+a.admin-redesign-site-structure__main:hover {
+	color: var(--wpds-color-foreground-interactive-brand);
+}
+
+a.admin-redesign-site-structure__main:focus-visible {
+	box-shadow: 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
+	outline: none;
+}
+
+.admin-redesign-site-structure__icon {
+	fill: currentColor;
+	flex: none;
+	opacity: 0.7;
+}
+
+.admin-redesign-site-structure__label {
+	font-size: var(--wpds-typography-font-size-md);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-redesign-site-structure__status {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex: none;
+	font-size: var(--wpds-typography-font-size-sm);
+	padding: 0 var(--wpds-dimension-padding-xs);
+}
+
+/* The kind is there for screen readers always, and in sight on hover or keyboard focus. */
+.admin-redesign-site-structure__kind {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	flex: none;
+	font-size: var(--wpds-typography-font-size-sm);
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.admin-redesign-site-structure__row:hover .admin-redesign-site-structure__kind,
+.admin-redesign-site-structure__row:focus-within .admin-redesign-site-structure__kind {
+	opacity: 1;
+}
+
+.admin-redesign-site-structure__columns.is-dragging .admin-redesign-site-structure__kind {
+	opacity: 0;
+}
+
+.admin-redesign-site-structure__actions.admin-redesign-site-structure__actions {
+	flex: none;
+}
+
+/* ── Drop indicators ── */
+
+.admin-redesign-site-structure__row.is-drop-before::before,
+.admin-redesign-site-structure__row.is-drop-after::after {
+	background: var(--wpds-color-stroke-interactive-brand);
+	border-radius: 2px;
+	content: "";
+	height: 2px;
+	inset-inline: calc(28px + var(--level) * 24px) var(--wpds-dimension-padding-xs);
+	pointer-events: none;
+	position: absolute;
+}
+
+.admin-redesign-site-structure__row.is-drop-before::before {
+	top: -1px;
+}
+
+.admin-redesign-site-structure__row.is-drop-after::after {
+	bottom: -1px;
+}
+
+.admin-redesign-site-structure__row.is-drop-inside {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-interactive-brand);
+}
+
+/* ── Modals ── */
+
+.admin-redesign-site-structure__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+.admin-redesign-site-structure__confirm {
+	margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.admin-redesign-site-structure__list,
+	.admin-redesign-site-structure__kind {
+		transition: none;
+	}
+}

@@ -1,0 +1,6 @@
+{
+	"title": "Site structure",
+	"capability": "edit_theme_options",
+	"modes": ["wp-admin"],
+	"restPreload": []
+}

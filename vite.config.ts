@@ -59,6 +59,7 @@ const config: ViteUserConfig = {
 				'css/chrome-skin-toolbar': './assets/css/chrome-skin-toolbar.css',
 				'css/chrome-skin-menu': './assets/css/chrome-skin-menu.css',
 				'js/editor-media-upload': './assets/js/editor/media-upload.jsx',
+				'js/site-menu-block': './assets/js/blocks/site-menu.jsx',
 			},
 			output: {
 				entryFileNames: '[name].js',

@@ -1,0 +1,47 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "admin-redesign/site-menu",
+	"title": "Site Menu",
+	"category": "theme",
+	"description": "The site menu, managed on Pages › Site structure. There is one per site, so there is nothing to select.",
+	"keywords": ["navigation", "menu", "header"],
+	"textdomain": "admin-redesign-exploration",
+	"attributes": {
+		"overlayMenu": { "type": "string", "enum": ["never", "mobile", "always"], "default": "mobile" },
+		"submenuVisibility": { "type": "string", "enum": ["hover", "click", "always"], "default": "hover" },
+		"showSubmenuIcon": { "type": "boolean", "default": true },
+		"hasIcon": { "type": "boolean", "default": true },
+		"icon": { "type": "string", "default": "handle" },
+		"orientation": { "type": "string", "enum": ["horizontal", "vertical"], "default": "horizontal" },
+		"justifyContent": { "type": "string", "enum": ["left", "center", "right", "space-between"], "default": "left" },
+		"flexWrap": { "type": "string", "enum": ["wrap", "nowrap"], "default": "wrap" }
+	},
+	"supports": {
+		"anchor": true,
+		"align": ["wide", "full"],
+		"html": false,
+		"multiple": true,
+		"color": {
+			"text": true,
+			"background": true,
+			"link": false,
+			"__experimentalSkipSerialization": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalLetterSpacing": true,
+			"__experimentalSkipSerialization": true,
+			"__experimentalDefaultControls": { "fontSize": true }
+		},
+		"spacing": {
+			"blockGap": true,
+			"__experimentalSkipSerialization": true
+		}
+	}
+}
