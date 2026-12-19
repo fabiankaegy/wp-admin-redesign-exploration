@@ -11,7 +11,7 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { useCallback, useRef, useState } from '@wordpress/element';
+import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import {
 	Button,
@@ -20,6 +20,7 @@ import {
 	MenuItem,
 	Modal,
 	RadioControl,
+	SearchControl,
 	SelectControl,
 	TextControl,
 	__experimentalHStack as HStack, // eslint-disable-line @wordpress/no-unsafe-wp-apis -- the modal's button row.
@@ -30,6 +31,7 @@ import {
 	category,
 	dragHandle,
 	error as errorIcon,
+	external,
 	folder,
 	home,
 	link as linkIcon,
@@ -41,10 +43,11 @@ import {
 	tag,
 } from '@wordpress/icons';
 
-import AdminPageLayout from '../../admin-shared/AdminPageLayout';
 import { withColorScheme } from '../../admin-shared/color-scheme';
 import useNotices from '../../admin-shared/use-notices';
 import { find, flatten, insert, move, newUid, remove, shift, toStored, unwrap, update } from './tree';
+import '../../admin-shared/boot-layout.css';
+import '../../admin-shared/split-layout.css';
 import './admin.css';
 
 const CONFIG = window.adminRedesignSiteStructure ?? {};
@@ -284,17 +287,26 @@ const Rails = ({ level, rails, isLast }) => {
 	);
 };
 
-const Row = ({ row, section, actions, drag, drop, onDragStart, onDragEnd, onDragOver, onDrop }) => {
+const Row = ({ row, section, actions, drag, drop, selectedUid, canDrag: canDragHere, onSelect, onDragStart, onDragEnd, onDragOver, onDrop }) => {
 	const { node, level } = row;
-	const canDrag = section !== 'system';
+	const canDrag = canDragHere && section !== 'system';
+	const isSelected = selectedUid === node.uid;
+	const ref = useRef(null);
+
+	// Keep the selected row in sight when a move takes it out of the list's view.
+	useEffect(() => {
+		if (isSelected) {
+			ref.current?.scrollIntoView({ block: 'nearest' });
+		}
+	}, [isSelected, level, section]);
 	const dropHere = drop?.uid === node.uid ? drop.position : null;
 	const isDragging = drag?.uid === node.uid;
-	const hasLink = !!node.editUrl && node.canEdit !== false && (isPageLike(node) || node.type === 'system');
 
 	const className = [
 		'admin-redesign-site-structure__row',
 		dropHere && `is-drop-${dropHere}`,
 		isDragging && 'is-dragging',
+		isSelected && 'is-selected',
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -308,6 +320,7 @@ const Row = ({ row, section, actions, drag, drop, onDragStart, onDragEnd, onDrag
 
 	return (
 		<li
+			ref={ref}
 			className={className}
 			draggable={canDrag}
 			onDragStart={canDrag ? (event) => onDragStart(event, node, section) : undefined}
@@ -322,13 +335,14 @@ const Row = ({ row, section, actions, drag, drop, onDragStart, onDragEnd, onDrag
 				<span className="admin-redesign-site-structure__handle" />
 			)}
 			<Rails level={level} rails={row.rails} isLast={row.isLast} />
-			{hasLink ? (
-				<a className="admin-redesign-site-structure__main" href={node.editUrl} draggable={false}>
-					{label}
-				</a>
-			) : (
-				<span className="admin-redesign-site-structure__main">{label}</span>
-			)}
+			<button
+				type="button"
+				className="admin-redesign-site-structure__main"
+				aria-current={isSelected || undefined}
+				onClick={() => onSelect(node)}
+			>
+				{label}
+			</button>
 			{!!node.statusLabel && <span className="admin-redesign-site-structure__status">{node.statusLabel}</span>}
 			<span className="admin-redesign-site-structure__kind">{node.kindLabel}</span>
 			{actions.length > 0 && (
@@ -377,7 +391,6 @@ const Section = ({ id, title, count, hint, empty, className, children, onDragOve
 	<section className={`admin-redesign-site-structure__section ${className ?? ''}`} aria-labelledby={`${id}-title`}>
 		<header className="admin-redesign-site-structure__section-header">
 			<h2 id={`${id}-title`}>{title}</h2>
-			<span className="admin-redesign-site-structure__count">{count}</span>
 			{!!hint && <p>{hint}</p>}
 		</header>
 		<ul
@@ -392,6 +405,88 @@ const Section = ({ id, title, count, hint, empty, className, children, onDragOve
 );
 
 /* -------------------------------------------------------------------------------------------- */
+/* Preview                                                                                       */
+/* -------------------------------------------------------------------------------------------- */
+
+/** The URL the frame loads for a node, flagged so the front end drops the admin bar. */
+const previewUrl = (node) => {
+	const url = node?.previewUrl || node?.url;
+	if (!url || node.type === 'link' || node.type === 'folder') {
+		return '';
+	}
+	const next = new URL(url, window.location.origin);
+	if (next.origin !== window.location.origin) {
+		return '';
+	}
+	next.searchParams.set('site-structure-preview', '1');
+	return next.toString();
+};
+
+/** What the preview says about a row that has no page of its own to show. */
+const previewNote = (node) => {
+	if (node.type === 'folder') {
+		return __('A folder groups items under one heading in the site menu. It has no page of its own.', 'admin-redesign-exploration');
+	}
+	if (node.type === 'link') {
+		return __('A link takes visitors to another address. It has no page on this site.', 'admin-redesign-exploration');
+	}
+	return __('This page has no address to preview.', 'admin-redesign-exploration');
+};
+
+const Preview = ({ node, reloadKey }) => {
+	if (!node) {
+		return <div className="admin-redesign-site-structure__preview-empty">{__('Select a page to preview it.', 'admin-redesign-exploration')}</div>;
+	}
+
+	const src = previewUrl(node);
+	const path = node.path || (node.url ? new URL(node.url, window.location.origin).pathname + new URL(node.url, window.location.origin).search : '');
+	const edit = node.type === 'page' && node.canEdit && node.editUrl !== node.templateUrl ? node.editUrl : '';
+
+	return (
+		<>
+			<header className="admin-redesign-site-structure__preview-header">
+				<div className="admin-redesign-site-structure__preview-title">
+					<span className="admin-redesign-site-structure__preview-kind">{node.kindLabel}</span>
+					<h2>{node.label}</h2>
+					{!!path && node.type !== 'link' && <code>{path}</code>}
+				</div>
+				<HStack spacing={2} expanded={false}>
+					{node.type === 'link' && !!node.url && (
+						<Button variant="tertiary" href={node.url} target="_blank" icon={external} iconPosition="right" __next40pxDefaultSize>
+							{__('Open link', 'admin-redesign-exploration')}
+						</Button>
+					)}
+					{!!node.templateUrl && (
+						<Button variant={edit ? 'secondary' : 'primary'} href={node.templateUrl} __next40pxDefaultSize>
+							{__('Edit template', 'admin-redesign-exploration')}
+						</Button>
+					)}
+					{!!edit && (
+						<Button variant="primary" href={edit} __next40pxDefaultSize>
+							{__('Edit', 'admin-redesign-exploration')}
+						</Button>
+					)}
+				</HStack>
+			</header>
+			{src ? (
+				<iframe
+					key={`${src}-${reloadKey}`}
+					className="admin-redesign-site-structure__frame"
+					src={src}
+					title={sprintf(
+						/* translators: %s: page name. */
+						__('Preview of %s', 'admin-redesign-exploration'),
+						node.label,
+					)}
+				/>
+			) : (
+				<div className="admin-redesign-site-structure__preview-empty">{previewNote(node)}</div>
+			)}
+		</>
+	);
+};
+
+/* -------------------------------------------------------------------------------------------- */
 /* Screen                                                                                        */
 /* -------------------------------------------------------------------------------------------- */
 
@@ -400,6 +495,9 @@ const SiteStructureStage = () => {
 	const [modal, setModal] = useState(null);
 	const [drag, setDrag] = useState(null);
 	const [drop, setDrop] = useState(null);
+	const [selected, setSelected] = useState(() => CONFIG.structure?.menu?.[0] ?? null);
+	const [query, setQuery] = useState('');
+	const [reloadKey, setReloadKey] = useState(0);
 	const saveSequence = useRef(0);
 	const { notifySuccess, notifyError } = useNotices();
 
@@ -420,6 +518,7 @@ const SiteStructureStage = () => {
 				const response = await apiFetch({ path: CONFIG.path, method: 'PUT', data: { menu: toStored(menu) } });
 				if (sequence === saveSequence.current) {
 					setStructure(response);
+					setReloadKey((key) => key + 1);
 				}
 				(response.moved ?? []).forEach((moved) =>
 					notifySuccess(
@@ -447,6 +546,7 @@ const SiteStructureStage = () => {
 			try {
 				await request();
 				await refresh();
+				setReloadKey((key) => key + 1);
 				if (message) {
 					notifySuccess(message);
 				}
@@ -459,12 +559,29 @@ const SiteStructureStage = () => {
 
 	const { menu, notInMenu, system } = structure;
 
+	const current = useMemo(() => {
+		if (!selected) {
+			return null;
+		}
+		const all = [...flatten(menu).map(({ node }) => node), ...notInMenu, ...system];
+		return (
+			all.find((node) => node.uid === selected.uid) ??
+			(selected.identity ? all.find((node) => node.identity === selected.identity) : null) ??
+			null
+		);
+	}, [selected, menu, notInMenu, system]);
+
 	/* Menu changes -------------------------------------------------------------------------- */
 
-	const addToMenu = (item, targetUid = null, position = 'after') =>
-		saveMenu(insert(menu, { ...item, uid: newUid(), children: [] }, targetUid, position), {
+	const addToMenu = (item, targetUid = null, position = 'after') => {
+		const added = { ...item, uid: newUid(), children: [] };
+		if (selected?.uid === item.uid) {
+			setSelected(added);
+		}
+		return saveMenu(insert(menu, added, targetUid, position), {
 			notInMenu: notInMenu.filter((candidate) => candidate.uid !== item.uid),
 		});
+	};
 
 	/** Take a subtree out of the menu. Its pages and dynamic pages go to Not in menu; its links and folders are deleted. */
 	const takeOut = (uid, message) => {
@@ -754,15 +871,24 @@ const SiteStructureStage = () => {
 
 	/* Render -------------------------------------------------------------------------------- */
 
-	const rowProps = { drag, drop, onDragStart, onDragEnd, onDragOver: onRowDragOver, onDrop: onRowDrop };
-	const menuRows = flatten(menu);
+	const needle = query.trim().toLowerCase();
+	const matches = (node) => !needle || node.label.toLowerCase().includes(needle);
+	const rowProps = { drag, drop, selectedUid: current?.uid, canDrag: !needle, onSelect: setSelected, onDragStart, onDragEnd, onDragOver: onRowDragOver, onDrop: onRowDrop };
+
+	// Searching shows matching rows flat, without the tree around them, and turns dragging off.
+	const menuRows = needle
+		? flatten(menu)
+				.filter(({ node }) => matches(node))
+				.map((row) => ({ ...row, level: 0, rails: [] }))
+		: flatten(menu);
+	const notInMenuRows = notInMenu.filter(matches);
+	const systemRows = system.filter(matches);
 
 	const addMenu = (
 		<DropdownMenu
 			icon={plus}
 			label={__('Add', 'admin-redesign-exploration')}
-			text={__('Add', 'admin-redesign-exploration')}
-			toggleProps={{ variant: 'primary', __next40pxDefaultSize: true }}
+			toggleProps={{ size: 'compact' }}
 			popoverProps={{ placement: 'bottom-end' }}
 			controls={[
 				{
@@ -807,68 +933,82 @@ const SiteStructureStage = () => {
 	);
 
 	return (
-		<AdminPageLayout
-			title={CONFIG.title}
-			description={__(
-				'Every page on your site, and the site menu the Site Menu block shows. Drag a page into the menu to add it, or onto another page to nest it under that page.',
-				'admin-redesign-exploration',
-			)}
-			actions={
-				<>
-					<Button variant="tertiary" href={CONFIG.pagesUrl} __next40pxDefaultSize>
-						{__('Manage pages', 'admin-redesign-exploration')}
-					</Button>
-					{addMenu}
-				</>
-			}
-			contentClassName="admin-redesign-site-structure"
-		>
-			<div className={`admin-redesign-site-structure__columns${drag ? ' is-dragging' : ''}`}>
-				<Section
-					id="site-menu"
-					className="is-menu"
-					title={__('Site menu', 'admin-redesign-exploration')}
-					count={menuRows.length}
-					hint={__('What the Site Menu block shows, in this order. Nested items become submenus.', 'admin-redesign-exploration')}
-					empty={__('Drag pages here to add them to the menu.', 'admin-redesign-exploration')}
-					onDragOver={onMenuListDragOver}
-					onDrop={onMenuListDrop}
-					isDropTarget={drop?.section === 'menu'}
-				>
-					{menuRows.map((row) => (
-						<Row key={row.node.uid} row={row} section="menu" actions={actionsFor(row, 'menu')} {...rowProps} />
-					))}
-				</Section>
+		<div className="admin-redesign-boot admin-redesign-boot--split">
+			<div className="admin-redesign-split admin-redesign-site-structure">
+				<section className={`admin-redesign-split__list admin-redesign-site-structure__panel${drag ? ' is-dragging' : ''}`}>
+					<header className="admin-redesign-site-structure__panel-header">
+						<div className="admin-redesign-site-structure__panel-title">
+							<h1>{__('Pages', 'admin-redesign-exploration')}</h1>
+							{addMenu}
+						</div>
+						<p>
+							{__(
+								'Every page on your site, including archives and system pages. Drag items in or out of the site menu to change what the Site Menu block shows.',
+								'admin-redesign-exploration',
+							)}
+						</p>
+						<SearchControl
+							value={query}
+							onChange={setQuery}
+							label={__('Search pages', 'admin-redesign-exploration')}
+							placeholder={__('Search', 'admin-redesign-exploration')}
+							size="compact"
+							__nextHasNoMarginBottom
+						/>
+					</header>
 
-				<Section
-					id="not-in-menu"
-					className="is-not-in-menu"
-					title={__('Not in menu', 'admin-redesign-exploration')}
-					count={notInMenu.length}
-					hint={__('Pages visitors can reach, but not from the menu. New pages start here.', 'admin-redesign-exploration')}
-					empty={__('Every page is in the menu.', 'admin-redesign-exploration')}
-					onDragOver={onNotInMenuDragOver}
-					onDrop={onNotInMenuDrop}
-					isDropTarget={drop?.section === 'notInMenu'}
-				>
-					{notInMenu.map((node, index) => {
-						const row = { node, level: 0, rails: [], isFirst: index === 0, isLast: index === notInMenu.length - 1 };
-						return <Row key={node.uid} row={row} section="notInMenu" actions={actionsFor(row, 'notInMenu')} {...rowProps} />;
-					})}
-				</Section>
+					<Section
+						id="site-menu"
+						className="is-menu"
+						title={__('Site menu', 'admin-redesign-exploration')}
+						count={menuRows.length}
+						hint={__('Shown by the Site Menu block', 'admin-redesign-exploration')}
+						empty={needle ? __('No matches.', 'admin-redesign-exploration') : __('Drag pages here to add them to the menu.', 'admin-redesign-exploration')}
+						onDragOver={onMenuListDragOver}
+						onDrop={onMenuListDrop}
+						isDropTarget={drop?.section === 'menu'}
+					>
+						{menuRows.map((row) => (
+							<Row key={row.node.uid} row={row} section="menu" actions={actionsFor(row, 'menu')} {...rowProps} />
+						))}
+					</Section>
 
-				<Section
-					id="system-pages"
-					className="is-system"
-					title={__('System pages', 'admin-redesign-exploration')}
-					count={system.length}
-					hint={__('Shown when a visitor searches or follows a broken link. They can’t be in the menu.', 'admin-redesign-exploration')}
-				>
-					{system.map((node) => {
-						const row = { node, level: 0, rails: [] };
-						return <Row key={node.uid} row={row} section="system" actions={actionsFor(row, 'system')} {...rowProps} />;
-					})}
-				</Section>
+					<Section
+						id="not-in-menu"
+						className="is-not-in-menu"
+						title={__('Not in menu', 'admin-redesign-exploration')}
+						count={notInMenuRows.length}
+						hint={__('Still published', 'admin-redesign-exploration')}
+						empty={needle ? __('No matches.', 'admin-redesign-exploration') : __('Every page is in the menu.', 'admin-redesign-exploration')}
+						onDragOver={onNotInMenuDragOver}
+						onDrop={onNotInMenuDrop}
+						isDropTarget={drop?.section === 'notInMenu'}
+					>
+						{notInMenuRows.map((node, index) => {
+							const row = { node, level: 0, rails: [], isFirst: index === 0, isLast: index === notInMenuRows.length - 1 };
+							return <Row key={node.uid} row={row} section="notInMenu" actions={actionsFor(row, 'notInMenu')} {...rowProps} />;
+						})}
+					</Section>
+
+					{systemRows.length > 0 && (
+						<Section
+							id="system-pages"
+							className="is-system"
+							title={__('System pages', 'admin-redesign-exploration')}
+							count={systemRows.length}
+							hint={__('Can’t be added to the menu', 'admin-redesign-exploration')}
+						>
+							{systemRows.map((node) => {
+								const row = { node, level: 0, rails: [] };
+								return <Row key={node.uid} row={row} section="system" actions={actionsFor(row, 'system')} {...rowProps} />;
+							})}
+						</Section>
+					)}
+				</section>
+
+				<section className="admin-redesign-split__preview admin-redesign-site-structure__preview" aria-label={__('Preview', 'admin-redesign-exploration')}>
+					<Preview node={current} reloadKey={reloadKey} />
+				</section>
 			</div>
 
 			{modal?.kind === 'text' && <TextModal {...modal} onClose={() => setModal(null)} />}
@@ -885,7 +1025,7 @@ const SiteStructureStage = () => {
 					}
 				/>
 			)}
-		</AdminPageLayout>
+		</div>
 	);
 };
 

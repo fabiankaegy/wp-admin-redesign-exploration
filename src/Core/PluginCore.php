@@ -54,6 +54,7 @@ class PluginCore {
 		\AdminRedesign\Admin\BootPages\UsersScreen::class,
 		\AdminRedesign\Admin\BootPages\WritingSettingsScreen::class,
 		\AdminRedesign\SiteMenu\PageMoveRedirects::class,
+		\AdminRedesign\SiteMenu\PreviewFrame::class,
 		\AdminRedesign\SiteMenu\SiteMenuBlock::class,
 		\AdminRedesign\SiteMenu\SiteMenuController::class,
 		\AdminRedesign\SiteMenu\SiteStructureScreen::class,
